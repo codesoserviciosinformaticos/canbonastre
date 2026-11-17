@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+<%- include('_item-head') %>
+<% var goal = item.cfg.goal || 0; var pct = goal ? Math.min(100, Math.round(count * 100 / goal)) : 100; %>
+<div class="cols cols-main">
+  <article class="card prose">
+    <%- paragraphs(item.body) || '<p class="muted">Sin descripción.</p>' %>
+  </article>
+
+  <aside>
+    <div class="card counter">
+      <div class="big"><%= count %></div>
+      <div class="muted"><%= count === 1 ? 'firma' : 'firmas' %><% if (goal) { %> de <%= goal %> necesarias<% } %></div>
+      <div class="progress"><span style="width: <%= pct %>%"></span></div>
+    </div>
+
+    <div class="card">
+      <% if (mine) { %>
+        <h2>Ya has firmado</h2>
+        <p class="muted">Registramos tu firma el <%= fmtDate(mine.created_at) %>. ¡Gracias! Compártela con tus vecinos.</p>
+      <% } else if (item.state !== 'abierto') { %>
+        <h2><%= item.state === 'proximo' ? 'Aún no se puede firmar' : 'Recogida cerrada' %></h2>
+        <p class="muted"><%= item.state === 'proximo' ? 'La recogida de firmas abrirá el ' + fmtDate(item.opens_at) + '.' : 'Esta recogida de firmas ya no admite más firmas.' %></p>
+      <% } else if (item.cfg.require_login && !user) { %>
+        <h2>Firma esta petición</h2>
+        <p class="muted">Para firmar necesitas tu cuenta de vecino/a.</p>
+        <a class="btn btn-block" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">Entrar para firmar</a>
+        <p class="small center"><a href="/registro?next=<%= encodeURIComponent(currentUrl) %>">Crear cuenta</a></p>
+      <% } else { %>
+        <h2>Firma esta petición</h2>
+        <form method="post" action="<%= base %>/i/<%= item.id %>/firmar" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (user) { %>
+            <p class="small">Firmas como <strong><%= user.name %></strong> (<%= user.email %>).</p>
+          <% } else { %>
+            <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required maxlength="120" autocomplete="name" value="<%= v.name || '' %>"></div>
+            <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email" value="<%= v.email || '' %>"></div>
+          <% } %>
+          <% if (item.cfg.require_dni && !(user && user.dni)) { %>
+            <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" required maxlength="12" value="<%= v.dni || '' %>"></div>
+          <% } %>
+          <% if (item.cfg.require_address && !(user && user.address)) { %>
+            <div class="field"><label for="address">Dirección</label><input id="address" name="address" required maxlength="200" placeholder="Calle, número" value="<%= v.address || '' %>"></div>
+          <% } %>
+          <div class="field"><label for="comment">Comentario <span class="opt">(opcional)</span></label><textarea id="comment" name="comment" rows="2" maxlength="1000"><%= v.comment || '' %></textarea></div>
+          <% if (item.cfg.show_signers) { %>
+            <label class="check"><input type="checkbox" name="public_name" value="1" <%= v.public_name === 0 ? '' : 'checked' %>> <span>Mostrar mi nombre en la lista pública de firmantes</span></label>
+          <% } %>
+          <%- include('../partials/consent') %>
+          <button class="btn btn-block" type="submit">Firmar</button>
+        </form>
+      <% } %>
+    </div>
+
+    <% if (item.cfg.show_signers && signers.length) { %>
+      <div class="card">
+        <h3>Últimos firmantes</h3>
+        <ul class="plain signers">
+          <% signers.forEach(function (s) { var parts = s.name.split(' '); %>
+            <li><%= parts[0] %><%= parts[1] ? ' ' + parts[1].charAt(0) + '.' : '' %> <span class="muted small"><%= fmtDay(s.created_at) %></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

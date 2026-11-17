@@ -1,0 +1,20 @@
+{
+  "name": "portal-canbonastre",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portal vecinal multi-subdominio de la AAVV Can Bonastre: recogida de firmas, votaciones y buzón de sugerencias con panel de administración.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --watch src/server.js",
+    "create-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/create-admin.js",
+    "seed-demo": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/seed-demo.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^5.1.0"
+  }
+}

@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+<%- include('_item-head') %>
+<% var max = Math.max(1, parseInt(item.cfg.max_choices, 10) || 1); %>
+<div class="cols cols-main">
+  <article class="card prose">
+    <%- paragraphs(item.body) || '<p class="muted">Sin descripción.</p>' %>
+  </article>
+
+  <aside>
+    <div class="card">
+      <% if (voted) { %>
+        <h2>Ya has votado</h2>
+        <p class="muted">Registramos tu participación el <%= fmtDate(voted.created_at) %>. Tu voto es secreto: nadie, ni la junta, puede ver qué has votado.</p>
+      <% } else if (item.state !== 'abierto') { %>
+        <h2><%= item.state === 'proximo' ? 'Votación aún no abierta' : 'Votación cerrada' %></h2>
+        <% if (item.state === 'proximo') { %><p class="muted">Se podrá votar a partir del <%= fmtDate(item.opens_at) %>.</p><% } %>
+      <% } else if (!user) { %>
+        <h2>Vota</h2>
+        <p class="muted">Solo pueden votar vecinos registrados y validados por la junta. Un voto por persona.</p>
+        <a class="btn btn-block" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">Entrar para votar</a>
+        <p class="small center"><a href="/registro?next=<%= encodeURIComponent(currentUrl) %>">Crear cuenta</a></p>
+      <% } else if (user.status !== 'activo') { %>
+        <h2>Vota</h2>
+        <p class="muted">Tu cuenta está pendiente de validación. Cuando la junta la valide podrás votar.</p>
+      <% } else { %>
+        <h2>Tu voto</h2>
+        <form method="post" action="<%= base %>/i/<%= item.id %>/votar" class="form" data-max-choices="<%= max %>"
+              data-confirm="¿Confirmas tu voto? Una vez enviado no se puede cambiar.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <p class="small muted"><%= max === 1 ? 'Elige una opción.' : 'Puedes elegir hasta ' + max + ' opciones.' %></p>
+          <div class="options">
+            <% options.forEach(function (o) { %>
+              <label class="option">
+                <input type="<%= max === 1 ? 'radio' : 'checkbox' %>" name="option" value="<%= o.id %>" <%= max === 1 ? 'required' : '' %>>
+                <span><%= o.label %></span>
+              </label>
+            <% }) %>
+          </div>
+          <button class="btn btn-block" type="submit">Votar</button>
+          <p class="hint">Voto secreto: se guarda que has votado, pero no qué has votado.</p>
+        </form>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h3>Resultados</h3>
+      <p class="small muted"><strong><%= total %></strong> <%= total === 1 ? 'vecino ha votado' : 'vecinos han votado' %>.</p>
+      <% if (showResults) { %>
+        <% var sum = options.reduce(function (a, o) { return a + o.votes; }, 0); %>
+        <% if (isStaff && item.state !== 'cerrado' && item.cfg.results !== 'siempre') { %><p class="hint">Solo la junta ve estos resultados mientras la votación está abierta.</p><% } %>
+        <ul class="results">
+          <% options.slice().sort(function (a, b) { return b.votes - a.votes; }).forEach(function (o) { var p = sum ? Math.round(o.votes * 1000 / sum) / 10 : 0; %>
+            <li>
+              <div class="res-label"><span><%= o.label %></span><span><%= o.votes %> · <%= p %>%</span></div>
+              <div class="progress"><span style="width: <%= p %>%"></span></div>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p class="muted small"><%= item.cfg.results === 'nunca' ? 'Los resultados los comunicará la junta.' : 'Los resultados se publicarán al cerrar la votación.' %></p>
+      <% } %>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,84 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <% if (!isNew) { %><a href="/admin/espacios/<%= s.id %>"><%= s.title %></a> › Editar<% } else { %>Nuevo<% } %></nav>
+<h1><%= isNew ? 'Nuevo espacio' : 'Editar espacio' %></h1>
+
+<form method="post" action="<%= isNew ? '/admin/espacios' : '/admin/espacios/' + s.id %>" class="form card">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <% if (isNew) { %>
+  <fieldset class="field">
+    <legend>Tipo de espacio</legend>
+    <div class="type-picker">
+      <% Object.keys(TYPES).forEach(function (k) { %>
+        <label class="type-opt">
+          <input type="radio" name="type" value="<%= k %>" <%= s.type === k ? 'checked' : '' %> required>
+          <span><strong><%= TYPES[k].label %></strong><small><%= TYPES[k].hint %></small></span>
+        </label>
+      <% }) %>
+    </div>
+  </fieldset>
+  <% } else { %>
+    <p class="small muted">Tipo: <strong><%= TYPES[s.type].label %></strong> (no se puede cambiar).</p>
+  <% } %>
+
+  <div class="field">
+    <label for="slug">Subdominio</label>
+    <div class="slug-input">
+      <% if (cfg.useSubdomains) { %>
+        <input id="slug" name="slug" required pattern="[a-z0-9]([a-z0-9\-]{0,40}[a-z0-9])?" maxlength="42" value="<%= s.slug || '' %>" placeholder="votos" data-slug-preview>
+        <span class="suffix">.<%= cfg.baseDomain %></span>
+      <% } else { %>
+        <span class="suffix">/s/</span>
+        <input id="slug" name="slug" required pattern="[a-z0-9]([a-z0-9\-]{0,40}[a-z0-9])?" maxlength="42" value="<%= s.slug || '' %>" placeholder="votos" data-slug-preview>
+      <% } %>
+    </div>
+    <span class="hint">Minúsculas, números y guiones. <% if (!isNew) { %><strong>Si lo cambias, la dirección antigua dejará de funcionar.</strong><% } %></span>
+  </div>
+
+  <div class="field">
+    <label for="title">Título</label>
+    <input id="title" name="title" required maxlength="150" value="<%= s.title || '' %>" placeholder="Votaciones vecinales">
+  </div>
+  <div class="field">
+    <label for="description">Descripción <span class="opt">(se muestra en la portada del espacio)</span></label>
+    <textarea id="description" name="description" rows="4" maxlength="3000"><%= s.description || '' %></textarea>
+  </div>
+  <div class="grid3">
+    <div class="field">
+      <label for="status">Estado</label>
+      <select id="status" name="status">
+        <option value="borrador" <%= s.status === 'borrador' ? 'selected' : '' %>>Borrador (solo la junta lo ve)</option>
+        <option value="activo" <%= s.status === 'activo' ? 'selected' : '' %>>Activo (publicado)</option>
+        <option value="archivado" <%= s.status === 'archivado' ? 'selected' : '' %>>Archivado (solo lectura)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="access">Quién puede verlo</label>
+      <select id="access" name="access">
+        <option value="publico" <%= s.access === 'publico' ? 'selected' : '' %>>Cualquiera</option>
+        <option value="vecinos" <%= s.access === 'vecinos' ? 'selected' : '' %>>Solo vecinos validados</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="color">Color</label>
+      <input id="color" name="color" type="color" value="<%= s.color || '#1f6f5c' %>">
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit"><%= isNew ? 'Crear espacio' : 'Guardar' %></button>
+    <a class="btn btn-ghost" href="<%= isNew ? '/admin/espacios' : '/admin/espacios/' + s.id %>">Cancelar</a>
+  </div>
+</form>
+
+<% if (!isNew && user.role === 'admin') { %>
+<details class="card danger-zone">
+  <summary>Borrar este espacio</summary>
+  <p class="small">Se borrarán <strong>todos</strong> sus elementos y los datos de los vecinos (firmas, votos, sugerencias). Si solo quieres cerrarlo, ponlo en «Archivado». Exporta antes los CSV que necesites.</p>
+  <form method="post" action="/admin/espacios/<%= s.id %>/eliminar" class="form inline-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input name="confirm" placeholder="Escribe «<%= s.slug %>» para confirmar" required>
+    <button class="btn btn-danger" type="submit">Borrar definitivamente</button>
+  </form>
+</details>
+<% } %>
+<%- include('../partials/admin-bottom') %>

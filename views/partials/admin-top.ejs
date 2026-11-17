@@ -1,0 +1,14 @@
+<%- include('header', { wide: true, bodyClass: 'admin' }) %>
+<div class="admin-layout">
+  <aside class="admin-nav">
+    <p class="admin-nav-title">Panel de la junta</p>
+    <a class="<%= adminSection === 'inicio' ? 'on' : '' %>" href="/admin">Escritorio</a>
+    <a class="<%= adminSection === 'espacios' || adminSection === 'items' ? 'on' : '' %>" href="/admin/espacios">Espacios y subdominios</a>
+    <a class="<%= adminSection === 'vecinos' ? 'on' : '' %>" href="/admin/vecinos">Vecinos</a>
+    <% if (user.role === 'admin') { %>
+      <a class="<%= adminSection === 'ajustes' ? 'on' : '' %>" href="/admin/ajustes">Ajustes</a>
+      <a class="<%= adminSection === 'actividad' ? 'on' : '' %>" href="/admin/actividad">Registro de actividad</a>
+    <% } %>
+    <a href="/">Ver el portal ↗</a>
+  </aside>
+  <div class="admin-main">

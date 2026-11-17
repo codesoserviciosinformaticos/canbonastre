@@ -1,0 +1,11 @@
+<% (flash || []).forEach(function (f) { %>
+  <div class="alert alert-<%= f.type === 'error' ? 'error' : 'ok' %>" role="status"><%= f.msg %></div>
+<% }) %>
+<% if (locals.errors && errors.length) { %>
+  <div class="alert alert-error" role="alert">
+    <% if (errors.length === 1) { %><%= errors[0] %><% } else { %>
+      <ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul>
+    <% } %>
+  </div>
+<% } %>
+<% if (locals.error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>

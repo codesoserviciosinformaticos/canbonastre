@@ -1,0 +1,53 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <%= s.title %></nav>
+<div class="page-head">
+  <div>
+    <h1><span class="swatch swatch-lg" style="background: <%= s.color %>"></span><%= s.title %></h1>
+    <p class="muted">
+      <%= TYPES[s.type].label %> ·
+      <span class="badge badge-<%= s.status %>"><%= s.status %></span> ·
+      <%= s.access === 'vecinos' ? 'Solo vecinos validados' : 'Acceso público' %>
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/espacios/<%= s.id %>/editar">Editar espacio</a>
+    <a class="btn" href="/admin/espacios/<%= s.id %>/items/nuevo">+ <%= TYPES[s.type].item %></a>
+  </div>
+</div>
+
+<div class="card url-card">
+  <span class="small muted">Dirección pública</span>
+  <div class="url-row">
+    <a href="<%= spaceUrl(s.slug) %>" target="_blank" rel="noopener" class="url-big"><%= spaceUrl(s.slug) %></a>
+    <button class="btn btn-sm btn-ghost" type="button" data-copy="<%= spaceUrl(s.slug) %>">Copiar</button>
+  </div>
+  <% if (s.status === 'borrador') { %><p class="small">Está en <strong>borrador</strong>: solo la junta (con sesión iniciada) puede verlo. Cámbialo a «Activo» para publicarlo.</p><% } %>
+</div>
+
+<h2 class="section-title"><%= TYPES[s.type].items %></h2>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Título</th><th>Estado</th><th>Apertura</th><th>Cierre</th><th class="num">Datos</th><th></th></tr></thead>
+  <tbody>
+  <% if (!items.length) { %><tr><td colspan="6" class="muted">Todavía no hay ninguno. <a href="/admin/espacios/<%= s.id %>/items/nuevo">Crea el primero</a>.</td></tr><% } %>
+  <% items.forEach(function (i) { %>
+    <tr>
+      <td><a href="/admin/items/<%= i.id %>"><strong><%= i.title %></strong></a></td>
+      <td><span class="state state-<%= i.state %>"><%= STATE[i.state] %></span></td>
+      <td class="small"><%= i.opens_at ? fmtDate(i.opens_at) : '—' %></td>
+      <td class="small"><%= i.closes_at ? fmtDate(i.closes_at) : '—' %></td>
+      <td class="num">
+        <% if (s.type === 'peticion') { %><%= i.n_signatures %> firmas
+        <% } else if (s.type === 'votacion') { %><%= i.n_ballots %> votos
+        <% } else { %><%= i.n_suggestions %><% if (i.n_new) { %> <span class="badge badge-nueva"><%= i.n_new %> nuevas</span><% } %><% } %>
+      </td>
+      <td class="right nowrap">
+        <a class="btn btn-sm" href="/admin/items/<%= i.id %>/datos">Ver datos</a>
+        <a class="btn btn-sm btn-ghost" href="<%= spaceUrl(s.slug, '/i/' + i.id) %>" target="_blank" rel="noopener">Ver ↗</a>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/admin-bottom') %>

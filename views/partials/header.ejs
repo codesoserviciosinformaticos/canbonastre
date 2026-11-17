@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title ? title + ' · ' : '' %><%= space && title !== space.title ? space.title + ' · ' : '' %><%= site.site_name %></title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="<%= locals.bodyClass || '' %>" style="--accent: <%= space ? space.color : '#1f6f5c' %>">
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <% if (space) { %>
+      <a class="brand" href="<%= base || '/' %>"><span class="brand-mark"></span><span><small><%= TYPES[space.type].label %></small><%= space.title %></span></a>
+    <% } else { %>
+      <a class="brand" href="<%= portalUrl('/') %>"><span class="brand-mark"></span><span><small><%= site.site_tagline %></small><%= site.site_name %></span></a>
+    <% } %>
+    <nav class="topnav">
+      <% if (space) { %><a href="<%= portalUrl('/') %>">Portal vecinal</a><% } %>
+      <% if (user) { %>
+        <% if (isStaff) { %><a href="<%= portalUrl('/admin') %>">Panel</a><% } %>
+        <a href="<%= portalUrl('/cuenta') %>">Mi cuenta</a>
+        <form method="post" action="/salir" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="next" value="<%= space ? (base || '/') : '/' %>">
+          <button class="linklike" type="submit">Salir</button>
+        </form>
+      <% } else { %>
+        <a href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">Entrar</a>
+        <a class="btn btn-sm" href="/registro?next=<%= encodeURIComponent(currentUrl) %>">Registrarse</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<% if (user && user.status === 'pendiente') { %>
+  <div class="banner banner-warn"><div class="wrap">Tu cuenta está <strong>pendiente de validación</strong> por la junta. Mientras tanto puedes firmar y enviar sugerencias, pero no votar.</div></div>
+<% } %>
+<% if (locals.staffPreview) { %>
+  <div class="banner banner-info"><div class="wrap">Vista previa de la junta: este espacio está en <strong>borrador</strong> y los vecinos no lo ven.</div></div>
+<% } %>
+<main class="<%= locals.wide ? 'wrap-wide' : 'wrap' %> main">
+<%- include('flash') %>

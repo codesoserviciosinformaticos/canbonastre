@@ -1,0 +1,82 @@
+<%- include('../partials/admin-top') %>
+<% var isAdmin = user.role === 'admin'; var canEdit = isNew || isAdmin || u.role === 'vecino'; %>
+<nav class="crumbs"><a href="/admin/vecinos">Vecinos</a> › <%= isNew ? 'Alta' : u.name %></nav>
+<h1><%= isNew ? 'Dar de alta a un vecino' : u.name %></h1>
+<% if (!isNew) { %><p class="muted">Alta: <%= fmtDate(u.created_at) %> · Último acceso: <%= u.last_login_at ? fmtDate(u.last_login_at) : 'nunca' %></p><% } %>
+
+<div class="cols">
+  <form method="post" action="<%= isNew ? '/admin/vecinos' : '/admin/vecinos/' + u.id %>" class="form card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset <%= canEdit ? '' : 'disabled' %> class="plain-fieldset">
+      <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required value="<%= u.name || '' %>"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required value="<%= u.email || '' %>"></div>
+      <div class="field"><label for="address">Dirección</label><input id="address" name="address" value="<%= u.address || '' %>"></div>
+      <div class="grid2">
+        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= u.phone || '' %>"></div>
+        <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" value="<%= u.dni || '' %>"></div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="status">Estado</label>
+          <select id="status" name="status">
+            <option value="pendiente" <%= u.status === 'pendiente' ? 'selected' : '' %>>Pendiente de validar</option>
+            <option value="activo" <%= u.status === 'activo' ? 'selected' : '' %>>Validado (puede votar)</option>
+            <option value="bloqueado" <%= u.status === 'bloqueado' ? 'selected' : '' %>>Bloqueado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="role">Rol</label>
+          <% if (isAdmin) { %>
+            <select id="role" name="role">
+              <option value="vecino" <%= u.role === 'vecino' ? 'selected' : '' %>>Vecino/a</option>
+              <option value="gestor" <%= u.role === 'gestor' ? 'selected' : '' %>>Gestor/a (junta: espacios, datos y vecinos)</option>
+              <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Administrador/a (todo)</option>
+            </select>
+          <% } else { %>
+            <input id="role" value="<%= u.role %>" disabled>
+          <% } %>
+        </div>
+      </div>
+      <div class="field"><label for="notes">Notas internas <span class="opt">(solo la junta)</span></label><textarea id="notes" name="notes" rows="3"><%= u.notes || '' %></textarea></div>
+      <% if (isNew) { %><p class="hint">Se generará una contraseña provisional que podrás entregar al vecino.</p><% } %>
+      <div class="actions"><button class="btn" type="submit"><%= isNew ? 'Dar de alta' : 'Guardar' %></button></div>
+    </fieldset>
+  </form>
+
+  <% if (!isNew) { %>
+  <div>
+    <% if (canEdit) { %>
+    <section class="card">
+      <h2>Contraseña</h2>
+      <p class="small muted">Genera una contraseña provisional nueva y cierra sus sesiones abiertas.</p>
+      <form method="post" action="/admin/vecinos/<%= u.id %>/password" data-confirm="¿Generar una contraseña nueva para <%= u.name %>?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-ghost" type="submit">Restablecer contraseña</button>
+      </form>
+    </section>
+    <% } %>
+    <% if (activity) { %>
+    <section class="card">
+      <h2>Participación</h2>
+      <p class="small"><strong><%= activity.signatures.length %></strong> firmas · <strong><%= activity.ballots.length %></strong> votaciones · <strong><%= activity.suggestions.length %></strong> sugerencias</p>
+      <ul class="plain small">
+        <% activity.signatures.forEach(function (a) { %><li>Firmó <a href="/admin/items/<%= a.id %>/datos"><%= a.title %></a> · <%= fmtDay(a.created_at) %></li><% }) %>
+        <% activity.ballots.forEach(function (a) { %><li>Votó en <a href="/admin/items/<%= a.id %>/datos"><%= a.title %></a> · <%= fmtDay(a.created_at) %></li><% }) %>
+        <% activity.suggestions.forEach(function (a) { %><li>Sugerencia «<a href="/admin/items/<%= a.id %>/datos"><%= a.subject || 'sin asunto' %></a>» · <%= SUGGESTION_STATUS[a.status] %></li><% }) %>
+      </ul>
+    </section>
+    <% } %>
+    <% if (isAdmin && u.id !== user.id) { %>
+    <details class="card danger-zone">
+      <summary>Eliminar cuenta</summary>
+      <p class="small">Sus firmas y sugerencias se conservan sin vínculo a la cuenta. Para impedir el acceso sin borrar, usa «Bloqueado».</p>
+      <form method="post" action="/admin/vecinos/<%= u.id %>/eliminar" data-confirm="¿Eliminar la cuenta de <%= u.name %>? No se puede deshacer.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-danger" type="submit">Eliminar cuenta</button>
+      </form>
+    </details>
+    <% } %>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/admin-bottom') %>

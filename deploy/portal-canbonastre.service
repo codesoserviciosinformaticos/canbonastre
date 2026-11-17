@@ -1,0 +1,23 @@
+# /etc/systemd/system/portal-canbonastre.service
+# sudo systemctl enable --now portal-canbonastre
+[Unit]
+Description=Portal vecinal Can Bonastre
+After=network.target
+
+[Service]
+Type=simple
+User=portal
+WorkingDirectory=/opt/portal-canbonastre
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+# Endurecimiento
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/portal-canbonastre/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

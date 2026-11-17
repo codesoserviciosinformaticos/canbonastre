@@ -1,0 +1,110 @@
+<%- include('../partials/admin-top') %>
+<% var t = s.type; var c = item.cfg || {}; %>
+<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <a href="/admin/espacios/<%= s.id %>"><%= s.title %></a> › <%= isNew ? 'Nuevo' : item.title %></nav>
+<div class="page-head">
+  <h1><%= isNew ? 'Nueva ' + TYPES[t].item.toLowerCase() : item.title %></h1>
+  <% if (!isNew) { %>
+    <div class="actions">
+      <a class="btn" href="/admin/items/<%= item.id %>/datos">Ver datos de los vecinos</a>
+      <a class="btn btn-ghost" href="<%= spaceUrl(s.slug, '/i/' + item.id) %>" target="_blank" rel="noopener">Ver ↗</a>
+    </div>
+  <% } %>
+</div>
+
+<form method="post" action="<%= isNew ? '/admin/espacios/' + s.id + '/items' : '/admin/items/' + item.id %>" class="form card">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="field">
+    <label for="title">Título</label>
+    <input id="title" name="title" required maxlength="200" value="<%= item.title || '' %>"
+      placeholder="<%= t === 'peticion' ? 'Pedimos un paso de peatones en la calle…' : t === 'votacion' ? '¿Qué hacemos con la parcela de…?' : 'Buzón de sugerencias' %>">
+  </div>
+  <div class="field">
+    <label for="summary">Resumen <span class="opt">(una frase, sale en los listados)</span></label>
+    <input id="summary" name="summary" maxlength="400" value="<%= item.summary || '' %>">
+  </div>
+  <div class="field">
+    <label for="body">Texto completo</label>
+    <textarea id="body" name="body" rows="9"><%= item.body || '' %></textarea>
+    <span class="hint">Texto plano. Deja una línea en blanco entre párrafos. Los enlaces (https://…) se convierten en clicables.</span>
+  </div>
+
+  <div class="grid3">
+    <div class="field">
+      <label for="status">Estado</label>
+      <select id="status" name="status">
+        <option value="borrador" <%= item.status === 'borrador' ? 'selected' : '' %>>Borrador</option>
+        <option value="abierto" <%= item.status === 'abierto' ? 'selected' : '' %>>Abierto</option>
+        <option value="cerrado" <%= item.status === 'cerrado' ? 'selected' : '' %>>Cerrado</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="opens_at">Abre <span class="opt">(opcional)</span></label>
+      <input id="opens_at" name="opens_at" type="datetime-local" value="<%= toLocalInput(item.opens_at) %>">
+    </div>
+    <div class="field">
+      <label for="closes_at">Cierra <span class="opt">(opcional)</span></label>
+      <input id="closes_at" name="closes_at" type="datetime-local" value="<%= toLocalInput(item.closes_at) %>">
+    </div>
+  </div>
+  <p class="hint">Con estado «Abierto», las fechas limitan automáticamente cuándo se puede participar.</p>
+
+  <% if (t === 'peticion') { %>
+    <fieldset class="fieldset">
+      <legend>Recogida de firmas</legend>
+      <div class="field"><label for="goal">Objetivo de firmas <span class="opt">(0 = sin objetivo)</span></label><input id="goal" name="goal" type="number" min="0" value="<%= c.goal || 0 %>"></div>
+      <label class="check"><input type="checkbox" name="require_login" value="1" <%= c.require_login ? 'checked' : '' %>> <span>Solo vecinos con cuenta validada pueden firmar</span></label>
+      <label class="check"><input type="checkbox" name="require_dni" value="1" <%= c.require_dni ? 'checked' : '' %>> <span>Pedir DNI/NIE (necesario si se va a presentar ante el Ayuntamiento)</span></label>
+      <label class="check"><input type="checkbox" name="require_address" value="1" <%= c.require_address ? 'checked' : '' %>> <span>Pedir dirección</span></label>
+      <label class="check"><input type="checkbox" name="show_signers" value="1" <%= c.show_signers ? 'checked' : '' %>> <span>Mostrar lista pública de firmantes (solo de quien lo acepte; nombre y inicial)</span></label>
+    </fieldset>
+  <% } else if (t === 'votacion') { %>
+    <fieldset class="fieldset">
+      <legend>Votación</legend>
+      <div class="field">
+        <label for="options">Opciones <span class="opt">(una por línea)</span></label>
+        <% if (locked) { %>
+          <ul class="plain"><% options.forEach(function (o) { %><li>• <%= o.label %></li><% }) %></ul>
+          <p class="hint">Ya hay votos: las opciones no se pueden cambiar.</p>
+        <% } else { %>
+          <textarea id="options" name="options" rows="5" placeholder="Sí&#10;No&#10;Abstención"><%= options.map(function (o) { return o.label; }).join('\n') %></textarea>
+        <% } %>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="max_choices">Opciones que puede elegir cada vecino</label><input id="max_choices" name="max_choices" type="number" min="1" value="<%= c.max_choices || 1 %>"></div>
+        <div class="field">
+          <label for="results">Resultados visibles para los vecinos</label>
+          <select id="results" name="results">
+            <option value="al_cerrar" <%= c.results === 'al_cerrar' ? 'selected' : '' %>>Al cerrar la votación</option>
+            <option value="siempre" <%= c.results === 'siempre' ? 'selected' : '' %>>En todo momento</option>
+            <option value="nunca" <%= c.results === 'nunca' ? 'selected' : '' %>>Nunca (solo la junta)</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">Voto secreto: el sistema guarda quién ha votado (para impedir votos dobles) y los totales por opción, pero nunca qué ha votado cada persona. Solo votan vecinos con cuenta validada.</p>
+    </fieldset>
+  <% } else { %>
+    <fieldset class="fieldset">
+      <legend>Buzón</legend>
+      <label class="check"><input type="checkbox" name="allow_anonymous" value="1" <%= c.allow_anonymous ? 'checked' : '' %>> <span>Permitir sugerencias sin cuenta (anónimas)</span></label>
+    </fieldset>
+  <% } %>
+
+  <div class="field narrow-field"><label for="sort">Orden <span class="opt">(menor = primero)</span></label><input id="sort" name="sort" type="number" value="<%= item.sort || 0 %>"></div>
+
+  <div class="actions">
+    <button class="btn" type="submit"><%= isNew ? 'Crear' : 'Guardar' %></button>
+    <a class="btn btn-ghost" href="/admin/espacios/<%= s.id %>">Volver</a>
+  </div>
+</form>
+
+<% if (!isNew && user.role === 'admin') { %>
+<details class="card danger-zone">
+  <summary>Borrar</summary>
+  <p class="small">Se borrarán también todos los datos asociados (firmas, votos o sugerencias). Exporta antes el CSV si lo necesitas.</p>
+  <form method="post" action="/admin/items/<%= item.id %>/eliminar" data-confirm="¿Borrar «<%= item.title %>» y todos sus datos? No se puede deshacer.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger" type="submit">Borrar definitivamente</button>
+  </form>
+</details>
+<% } %>
+<%- include('../partials/admin-bottom') %>

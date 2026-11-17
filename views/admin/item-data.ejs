@@ -1,0 +1,117 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <a href="/admin/espacios/<%= item.space_id %>"><%= item.space_title %></a> › <a href="/admin/items/<%= item.id %>"><%= item.title %></a> › Datos</nav>
+<div class="page-head">
+  <div>
+    <h1><%= item.title %></h1>
+    <p class="muted"><span class="state state-<%= item.state %>"><%= STATE[item.state] %></span> · <%= rows.length %> registro(s)</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/admin/items/<%= item.id %>/csv">Descargar CSV (Excel)</a>
+    <a class="btn btn-ghost" href="/admin/items/<%= item.id %>">Editar</a>
+  </div>
+</div>
+
+<% if (item.type === 'peticion') { %>
+  <% var goal = item.cfg.goal || 0; %>
+  <div class="stats">
+    <div class="stat"><span class="stat-n"><%= rows.length %></span><span>Firmas<% if (goal) { %> de <%= goal %><% } %></span></div>
+    <div class="stat"><span class="stat-n"><%= rows.filter(function (r) { return r.user_id; }).length %></span><span>De vecinos con cuenta</span></div>
+    <div class="stat"><span class="stat-n"><%= rows.filter(function (r) { return r.dni; }).length %></span><span>Con DNI/NIE</span></div>
+  </div>
+  <div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>DNI/NIE</th><th>Dirección</th><th>Comentario</th><th>Cuenta</th><th></th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="8" class="muted">Aún no hay firmas.</td></tr><% } %>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td class="small nowrap"><%= fmtDate(r.created_at) %></td>
+        <td><% if (r.user_id) { %><a href="/admin/vecinos/<%= r.user_id %>"><%= r.name %></a><% } else { %><%= r.name %><% } %></td>
+        <td class="small"><%= r.email %></td>
+        <td class="small"><%= r.dni || '—' %></td>
+        <td class="small"><%= r.address || '—' %></td>
+        <td class="small"><%= r.comment || '' %></td>
+        <td class="small"><%= r.user_id ? (r.user_status === 'activo' ? 'Validada' : 'Pendiente') : 'Sin cuenta' %></td>
+        <td>
+          <form method="post" action="/admin/firmas/<%= r.id %>/eliminar" data-confirm="¿Anular la firma de <%= r.name %>?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Anular</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+
+<% } else if (item.type === 'votacion') { %>
+  <% var sum = options.reduce(function (a, o) { return a + o.votes; }, 0); %>
+  <div class="stats">
+    <div class="stat"><span class="stat-n"><%= rows.length %></span><span>Votantes</span></div>
+    <div class="stat"><span class="stat-n"><%= census ? Math.round(rows.length * 1000 / census) / 10 : 0 %>%</span><span>Participación (sobre <%= census %> vecinos validados)</span></div>
+  </div>
+  <div class="cols">
+    <section class="card">
+      <h2>Resultados</h2>
+      <ul class="results">
+        <% options.forEach(function (o) { var p = sum ? Math.round(o.votes * 1000 / sum) / 10 : 0; %>
+          <li><div class="res-label"><span><%= o.label %></span><span><strong><%= o.votes %></strong> · <%= p %>%</span></div><div class="progress"><span style="width: <%= p %>%"></span></div></li>
+        <% }) %>
+      </ul>
+      <% if (item.cfg.max_choices > 1) { %><p class="hint">Voto múltiple (hasta <%= item.cfg.max_choices %>): los porcentajes son sobre el total de opciones marcadas (<%= sum %>).</p><% } %>
+    </section>
+    <section class="card">
+      <h2>Participación</h2>
+      <p class="hint">Voto secreto: aquí ves quién ha votado, pero no qué ha votado.</p>
+      <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Vecino</th><th>Fecha</th></tr></thead>
+        <tbody>
+        <% if (!rows.length) { %><tr><td colspan="2" class="muted">Nadie ha votado aún.</td></tr><% } %>
+        <% rows.forEach(function (r) { %>
+          <tr><td><% if (r.user_id) { %><a href="/admin/vecinos/<%= r.user_id %>"><%= r.user_name %></a><% } else { %><%= r.user_name %> <span class="muted small">(cuenta borrada)</span><% } %><br><span class="small muted"><%= r.user_email %></span></td><td class="small nowrap"><%= fmtDate(r.created_at) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table>
+      </div>
+    </section>
+  </div>
+
+<% } else { %>
+  <nav class="tabs">
+    <a class="<%= !filter ? 'on' : '' %>" href="?">Todas</a>
+    <% Object.keys(SUGGESTION_STATUS).forEach(function (k) { %>
+      <a class="<%= filter === k ? 'on' : '' %>" href="?estado=<%= k %>"><%= SUGGESTION_STATUS[k] %></a>
+    <% }) %>
+  </nav>
+  <% if (!rows.length) { %><p class="muted">No hay sugerencias<%= filter ? ' con ese estado' : '' %>.</p><% } %>
+  <% rows.forEach(function (r) { %>
+    <article class="card sugg-admin" id="s<%= r.id %>">
+      <div class="sugg-head">
+        <div>
+          <strong><%= r.subject || 'Sin asunto' %></strong>
+          <span class="badge badge-<%= r.status %>"><%= SUGGESTION_STATUS[r.status] %></span>
+        </div>
+        <span class="small muted"><%= fmtDate(r.created_at) %> ·
+          <% if (r.user_id) { %><a href="/admin/vecinos/<%= r.user_id %>"><%= r.name %></a><% } else { %><%= r.name || 'Anónimo' %><% } %>
+          <% if (r.email) { %> · <a href="mailto:<%= r.email %>"><%= r.email %></a><% } %>
+        </span>
+      </div>
+      <div class="prose"><%- paragraphs(r.message) %></div>
+      <form method="post" action="/admin/sugerencias/<%= r.id %>" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="estado" value="<%= filter %>">
+        <div class="field">
+          <label for="reply<%= r.id %>">Respuesta de la junta <span class="opt">(la verá el vecino en su cuenta<%= r.user_id ? '' : '; este envío no tiene cuenta, contesta por email si lo dejó' %>)</span></label>
+          <textarea id="reply<%= r.id %>" name="reply" rows="3"><%= r.reply || '' %></textarea>
+        </div>
+        <div class="inline-form">
+          <select name="status" aria-label="Estado">
+            <% Object.keys(SUGGESTION_STATUS).forEach(function (k) { %><option value="<%= k %>" <%= r.status === k ? 'selected' : '' %>><%= SUGGESTION_STATUS[k] %></option><% }) %>
+          </select>
+          <button class="btn btn-sm" type="submit">Guardar</button>
+        </div>
+      </form>
+    </article>
+  <% }) %>
+<% } %>
+<%- include('../partials/admin-bottom') %>

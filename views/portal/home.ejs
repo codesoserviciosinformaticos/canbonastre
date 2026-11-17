@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+<section class="hero">
+  <h1><%= site.site_name %></h1>
+  <p class="lead"><%= site.site_tagline %>. Firma peticiones, vota en las consultas y haz llegar tus propuestas a la junta.</p>
+  <% if (!user) { %>
+    <p class="hero-actions">
+      <a class="btn" href="/registro">Hazte tu cuenta de vecino/a</a>
+      <a class="btn btn-ghost" href="/entrar">Ya tengo cuenta</a>
+    </p>
+  <% } %>
+</section>
+
+<% if (items.length) { %>
+<section>
+  <h2 class="section-title">Abierto ahora</h2>
+  <div class="cards">
+    <% items.forEach(function (i) { %>
+      <a class="card card-link" style="--accent: <%= i.color %>" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>">
+        <span class="tag"><%= TYPES[i.type].item %> · <%= i.space_title %></span>
+        <h3><%= i.title %></h3>
+        <% if (i.summary) { %><p class="muted"><%= i.summary %></p><% } %>
+        <% if (i.closes_at) { %><p class="small">Hasta el <%= fmtDay(i.closes_at) %></p><% } %>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<section>
+  <h2 class="section-title">Espacios de participación</h2>
+  <% if (!spaces.length) { %>
+    <p class="muted">Todavía no hay espacios publicados.</p>
+  <% } %>
+  <div class="cards">
+    <% spaces.forEach(function (s) { %>
+      <a class="card card-link card-space" style="--accent: <%= s.color %>" href="<%= spaceUrl(s.slug) %>">
+        <span class="tag"><%= TYPES[s.type].label %><% if (s.access === 'vecinos') { %> · solo vecinos<% } %></span>
+        <h3><%= s.title %></h3>
+        <% if (s.description) { %><p class="muted"><%= s.description.length > 160 ? s.description.slice(0, 160) + '…' : s.description %></p><% } %>
+        <span class="url"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

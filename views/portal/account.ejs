@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+<h1>Mi cuenta</h1>
+<p class="muted">
+  Estado: <span class="badge badge-<%= user.status %>"><%= user.status === 'activo' ? 'Vecino/a validado/a' : user.status === 'pendiente' ? 'Pendiente de validación' : user.status %></span>
+  <% if (user.role !== 'vecino') { %> · <span class="badge"><%= user.role === 'admin' ? 'Administrador/a' : 'Gestor/a de la junta' %></span><% } %>
+</p>
+
+<div class="cols">
+  <section class="card">
+    <h2>Mis datos</h2>
+    <form method="post" action="/cuenta" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label>Email</label><input value="<%= user.email %>" disabled><span class="hint">Para cambiarlo, pídeselo a la junta.</span></div>
+      <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required value="<%= user.name %>"></div>
+      <div class="field"><label for="address">Dirección</label><input id="address" name="address" value="<%= user.address || '' %>"></div>
+      <div class="grid2">
+        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= user.phone || '' %>"></div>
+        <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" value="<%= user.dni || '' %>"></div>
+      </div>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Cambiar contraseña</h2>
+    <form method="post" action="/cuenta/password" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="current">Contraseña actual</label><input id="current" name="current" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="password">Nueva contraseña</label><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"></div>
+      <div class="field"><label for="password2">Repítela</label><input id="password2" name="password2" type="password" minlength="8" required autocomplete="new-password"></div>
+      <button class="btn" type="submit">Cambiar</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Mi participación</h2>
+  <div class="cols3">
+    <div>
+      <h3>Firmas</h3>
+      <% if (!signatures.length) { %><p class="muted small">Ninguna todavía.</p><% } %>
+      <ul class="plain"><% signatures.forEach(function (s) { %>
+        <li><a href="<%= spaceUrl(s.slug, '/i/' + s.item_id) %>"><%= s.title %></a> <span class="muted small"><%= fmtDay(s.created_at) %></span></li>
+      <% }) %></ul>
+    </div>
+    <div>
+      <h3>Votaciones</h3>
+      <% if (!ballots.length) { %><p class="muted small">Ninguna todavía.</p><% } %>
+      <ul class="plain"><% ballots.forEach(function (b) { %>
+        <li><a href="<%= spaceUrl(b.slug, '/i/' + b.item_id) %>"><%= b.title %></a> <span class="muted small"><%= fmtDay(b.created_at) %></span></li>
+      <% }) %></ul>
+      <p class="hint">El voto es secreto: solo se guarda que has participado, no qué has votado.</p>
+    </div>
+    <div>
+      <h3>Sugerencias</h3>
+      <% if (!suggestions.length) { %><p class="muted small">Ninguna todavía.</p><% } %>
+      <ul class="plain"><% suggestions.forEach(function (s) { %>
+        <li>
+          <a href="<%= spaceUrl(s.slug, '/i/' + s.item_id) %>"><%= s.subject || s.message.slice(0, 50) + (s.message.length > 50 ? '…' : '') %></a>
+          <span class="badge badge-<%= s.status %>"><%= SUGGESTION_STATUS[s.status] %></span>
+        </li>
+      <% }) %></ul>
+    </div>
+  </div>
+</section>
+
+<details class="card danger-zone">
+  <summary>Eliminar mi cuenta</summary>
+  <p class="small">Se borrarán tus datos de cuenta. Las firmas y sugerencias que hayas enviado se conservan sin vínculo a tu cuenta; si quieres que se borren también, pídeselo a la junta.</p>
+  <form method="post" action="/cuenta/eliminar" class="form inline-form" data-confirm="¿Seguro que quieres eliminar tu cuenta? No se puede deshacer.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input name="password" type="password" placeholder="Tu contraseña" required autocomplete="current-password">
+    <button class="btn btn-danger" type="submit">Eliminar cuenta</button>
+  </form>
+</details>
+<%- include('../partials/footer') %>

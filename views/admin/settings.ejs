@@ -1,0 +1,28 @@
+<%- include('../partials/admin-top') %>
+<h1>Ajustes</h1>
+<form method="post" action="/admin/ajustes" class="form card">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="grid2">
+    <div class="field"><label for="site_name">Nombre de la asociación</label><input id="site_name" name="site_name" value="<%= s.site_name %>"></div>
+    <div class="field"><label for="site_tagline">Lema del portal</label><input id="site_tagline" name="site_tagline" value="<%= s.site_tagline %>"></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="main_site_url">Web principal</label><input id="main_site_url" name="main_site_url" type="url" value="<%= s.main_site_url %>"></div>
+    <div class="field"><label for="contact_email">Email de contacto</label><input id="contact_email" name="contact_email" type="email" value="<%= s.contact_email %>"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="auto_approve" value="1" <%= s.auto_approve === '1' ? 'checked' : '' %>> <span>Validar automáticamente a los vecinos que se registran (si no, la junta los valida a mano antes de que puedan votar)</span></label>
+  <div class="field"><label for="privacy_text">Texto de privacidad (RGPD)</label><textarea id="privacy_text" name="privacy_text" rows="6"><%= s.privacy_text %></textarea></div>
+  <div class="actions"><button class="btn" type="submit">Guardar</button></div>
+</form>
+
+<section class="card">
+  <h2>Configuración del servidor</h2>
+  <p class="small muted">Se cambia en el fichero <code>.env</code> del servidor.</p>
+  <dl class="creds">
+    <dt>Dominio base</dt><dd><code><%= cfg.baseDomain %></code></dd>
+    <dt>Portal</dt><dd><code><%= cfg.portalUrl('/') %></code></dd>
+    <dt>Espacios</dt><dd><code><%= cfg.spaceUrl('ejemplo') %></code> (<%= cfg.useSubdomains ? 'subdominios' : 'modo ruta' %>)</dd>
+    <dt>Cookie de sesión</dt><dd><code><%= cfg.cookieDomain || '(solo el host actual)' %></code></dd>
+  </dl>
+</section>
+<%- include('../partials/admin-bottom') %>

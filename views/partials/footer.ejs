@@ -1,0 +1,12 @@
+</main>
+<footer class="footer">
+  <div class="wrap footer-in">
+    <span><%= site.site_name %><% if (site.contact_email) { %> · <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %></span>
+    <span>
+      <% if (site.main_site_url) { %><a href="<%= site.main_site_url %>">Web de la asociación</a> · <% } %>
+      <a href="<%= portalUrl('/') %>">Portal vecinal</a>
+    </span>
+  </div>
+</footer>
+</body>
+</html>

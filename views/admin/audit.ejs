@@ -1,0 +1,14 @@
+<%- include('../partials/admin-top') %>
+<h1>Registro de actividad</h1>
+<p class="muted">Últimas 300 acciones de la junta y altas de vecinos.</p>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Detalle</th></tr></thead>
+  <tbody>
+  <% rows.forEach(function (r) { %>
+    <tr><td class="small nowrap"><%= fmtDate(r.created_at) %></td><td class="small"><%= r.user_name || '—' %></td><td><code><%= r.action %></code></td><td class="small"><%= r.detail || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/admin-bottom') %>

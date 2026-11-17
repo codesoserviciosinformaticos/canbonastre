@@ -1,0 +1,29 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <h1>Espacios y subdominios</h1>
+  <a class="btn" href="/admin/espacios/nuevo">+ Nuevo espacio</a>
+</div>
+<p class="muted">Cada espacio vive en su propio subdominio de <strong><%= cfg.baseDomain %></strong> (por ejemplo <em>votos.<%= cfg.baseDomain %></em>) y puede contener varias peticiones, votaciones o buzones.</p>
+
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Espacio</th><th>Tipo</th><th>Subdominio</th><th>Acceso</th><th>Estado</th><th class="num">Elementos</th><th class="num">Participación</th></tr></thead>
+  <tbody>
+  <% if (!spaces.length) { %><tr><td colspan="7" class="muted">Aún no hay espacios. Crea el primero.</td></tr><% } %>
+  <% spaces.forEach(function (s) { %>
+    <tr>
+      <td><span class="swatch" style="background: <%= s.color %>"></span><a href="/admin/espacios/<%= s.id %>"><strong><%= s.title %></strong></a></td>
+      <td class="small"><%= TYPES[s.type].label %></td>
+      <td class="small"><a href="<%= spaceUrl(s.slug) %>" target="_blank" rel="noopener"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %></a></td>
+      <td class="small"><%= s.access === 'vecinos' ? 'Solo vecinos' : 'Público' %></td>
+      <td><span class="badge badge-<%= s.status %>"><%= s.status %></span></td>
+      <td class="num"><%= s.n_items %></td>
+      <td class="num small">
+        <% if (s.type === 'peticion') { %><%= s.n_signatures %> firmas<% } else if (s.type === 'votacion') { %><%= s.n_ballots %> votos<% } else { %><%= s.n_suggestions %> sugerencias<% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/admin-bottom') %>

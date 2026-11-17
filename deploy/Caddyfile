@@ -1,0 +1,24 @@
+# Caddy con certificados automáticos "on demand":
+# cada vez que la junta crea un espacio nuevo (p. ej. parque.canbonastre.org),
+# Caddy pide su certificado HTTPS la primera vez que alguien entra.
+# Antes pregunta al portal (/_tls-check) si ese subdominio existe, para que
+# nadie pueda forzar certificados de subdominios inventados.
+
+{
+	email junta@canbonastre.org
+	on_demand_tls {
+		ask http://127.0.0.1:3000/_tls-check
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

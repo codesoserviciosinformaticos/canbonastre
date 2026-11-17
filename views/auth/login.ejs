@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<section class="card narrow">
+  <h1>Entrar</h1>
+  <p class="muted">Accede con tu cuenta de vecino/a. Es la misma para todos los espacios del portal.</p>
+  <form method="post" action="/entrar" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required value="<%= email %>" autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn-block" type="submit">Entrar</button>
+  </form>
+  <hr>
+  <p class="small">¿No tienes cuenta? <a href="/registro?next=<%= encodeURIComponent(next) %>">Regístrate como vecino/a</a>.</p>
+  <p class="small muted">¿Has olvidado la contraseña? Pide a la junta que te la restablezca<% if (site.contact_email) { %> escribiendo a <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %>.</p>
+</section>
+<%- include('../partials/footer') %>

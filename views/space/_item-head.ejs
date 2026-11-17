@@ -1,0 +1,11 @@
+<nav class="crumbs"><a href="<%= base || '/' %>"><%= space.title %></a> › <span><%= item.title %></span></nav>
+<header class="item-head">
+  <span class="state state-<%= item.state %>"><%= STATE[item.state] %></span>
+  <h1><%= item.title %></h1>
+  <% if (item.summary) { %><p class="lead"><%= item.summary %></p><% } %>
+  <p class="small muted">
+    <% if (item.opens_at) { %>Abre: <%= fmtDate(item.opens_at) %> · <% } %>
+    <% if (item.closes_at) { %>Cierra: <%= fmtDate(item.closes_at) %><% } else if (item.state === 'abierto') { %>Sin fecha de cierre<% } %>
+    <% if (isStaff) { %> · <a href="<%= portalUrl('/admin/items/' + item.id) %>">Editar</a> · <a href="<%= portalUrl('/admin/items/' + item.id + '/datos') %>">Ver datos</a><% } %>
+  </p>
+</header>

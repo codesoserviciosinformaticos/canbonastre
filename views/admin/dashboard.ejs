@@ -1,0 +1,69 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <h1>Escritorio</h1>
+  <a class="btn" href="/admin/espacios/nuevo">+ Nuevo espacio</a>
+</div>
+
+<div class="stats">
+  <a class="stat" href="/admin/vecinos?estado=activo"><span class="stat-n"><%= stats.vecinos %></span><span>Vecinos validados</span></a>
+  <a class="stat <%= stats.pendientes ? 'stat-alert' : '' %>" href="/admin/vecinos?estado=pendiente"><span class="stat-n"><%= stats.pendientes %></span><span>Pendientes de validar</span></a>
+  <a class="stat" href="/admin/espacios"><span class="stat-n"><%= stats.espacios %></span><span>Espacios activos</span></a>
+  <div class="stat"><span class="stat-n"><%= stats.firmas %></span><span>Firmas recogidas</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.votos %></span><span>Votos emitidos</span></div>
+  <div class="stat <%= stats.sugerencias ? 'stat-alert' : '' %>"><span class="stat-n"><%= stats.sugerencias %></span><span>Sugerencias nuevas</span></div>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Vecinos pendientes de validar</h2>
+    <% if (!pending.length) { %><p class="muted">No hay nadie pendiente.</p><% } else { %>
+    <table class="table">
+      <thead><tr><th>Nombre</th><th>Dirección</th><th>Alta</th><th></th></tr></thead>
+      <tbody>
+      <% pending.forEach(function (u) { %>
+        <tr>
+          <td><a href="/admin/vecinos/<%= u.id %>"><%= u.name %></a><br><span class="small muted"><%= u.email %></span></td>
+          <td class="small"><%= u.address || '—' %></td>
+          <td class="small"><%= fmtDay(u.created_at) %></td>
+          <td>
+            <form method="post" action="/admin/vecinos/<%= u.id %>/aprobar" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin">
+              <button class="btn btn-sm" type="submit">Validar</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Sugerencias sin atender</h2>
+    <% if (!latestSuggestions.length) { %><p class="muted">Todo al día.</p><% } %>
+    <% latestSuggestions.forEach(function (s) { %>
+      <div class="sugg">
+        <div class="sugg-head"><a href="/admin/items/<%= s.item_id %>/datos#s<%= s.id %>"><strong><%= s.subject || 'Sin asunto' %></strong></a> <span class="small muted"><%= s.space_title %> · <%= fmtDay(s.created_at) %></span></div>
+        <p class="small"><%= s.message.length > 140 ? s.message.slice(0, 140) + '…' : s.message %></p>
+      </div>
+    <% }) %>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Espacios recientes</h2>
+  <table class="table">
+    <thead><tr><th>Espacio</th><th>Tipo</th><th>Dirección</th><th>Estado</th></tr></thead>
+    <tbody>
+    <% spaces.forEach(function (s) { %>
+      <tr>
+        <td><span class="swatch" style="background: <%= s.color %>"></span><a href="/admin/espacios/<%= s.id %>"><%= s.title %></a></td>
+        <td class="small"><%= TYPES[s.type].label %></td>
+        <td class="small"><a href="<%= spaceUrl(s.slug) %>" target="_blank" rel="noopener"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %></a></td>
+        <td><span class="badge badge-<%= s.status %>"><%= s.status %></span></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include('../partials/admin-bottom') %>
