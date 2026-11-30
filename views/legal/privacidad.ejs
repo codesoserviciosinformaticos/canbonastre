@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+<article class="card prose legal-page">
+  <h1>Política de privacidad</h1>
+  <p class="muted small">Última actualización: <%= updated %></p>
+
+  <h2>1. Responsable del tratamiento</h2>
+  <p><strong><%= site.legal_name %></strong><br>NIF: <%= site.legal_nif %><br>Domicilio: <%= site.legal_address %>
+    <% if (site.contact_email) { %><br>Email: <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %></p>
+
+  <h2>2. Qué datos tratamos y para qué</h2>
+  <table class="table">
+    <thead><tr><th>Actividad</th><th>Datos</th><th>Finalidad</th><th>Base jurídica</th></tr></thead>
+    <tbody>
+      <tr><td>Cuenta de vecino/a</td><td>Nombre y apellidos, email, contraseña (cifrada), DNI/NIE, dirección, número de personas en la vivienda, teléfono y referencia catastral (opcionales), y la ubicación de la vivienda en el mapa (coordenadas).</td>
+        <td>Gestionar tu cuenta, comprobar que resides en Can Bonastre, impedir cuentas duplicadas, permitir tu participación y situar las viviendas en un mapa interno que solo ve la junta.</td><td>Consentimiento (art. 6.1.a RGPD) e interés legítimo en prevenir el fraude en las votaciones (art. 6.1.f).</td></tr>
+      <tr><td>Socios/as</td><td>Los de la cuenta, número de socio, cuota, periodos pagados, historial de cobros, prueba de la autorización de cobro recurrente. Datos de la tarjeta: solo marca, últimos 4 dígitos y caducidad.</td>
+        <td>Gestionar la relación asociativa, el cobro anual de la cuota y el derecho a voto.</td><td>Relación asociativa (art. 6.1.b RGPD) y obligaciones contables y fiscales (art. 6.1.c).</td></tr>
+      <tr><td>Socios/as colaboradores de Can Bonastre Felino</td><td>Nombre y apellidos, email, teléfono, importe y forma de pago, historial de aportaciones y la hoja de alta y consentimiento (con la firma, si se firma en pantalla). Si te das de alta con tarjeta: solo marca, últimos 4 dígitos y caducidad.</td>
+        <td>Gestionar tu alta y tus aportaciones, darte acceso al mapa de colonias felinas y, si lo autorizas, enviarte información del programa.</td><td>Consentimiento (art. 6.1.a RGPD), relación de colaboración (art. 6.1.b) y obligaciones contables y fiscales (art. 6.1.c).</td></tr>
+      <tr><td>Votaciones</td><td>Que has participado y cuándo. <strong>No se guarda qué has votado</strong> (voto secreto).</td>
+        <td>Garantizar un voto por persona y calcular la participación.</td><td>Interés legítimo (art. 6.1.f) y relación asociativa (art. 6.1.b).</td></tr>
+      <tr><td>Recogidas de firmas</td><td>Nombre, email y, según el tipo de recogida, DNI/NIE, nacionalidad, domicilio y, en las iniciativas ciudadanas, fecha de nacimiento y declaración responsable de empadronamiento; comentario opcional. En las peticiones ante una administración, la firma manuscrita en el pliego.</td>
+        <td>Registrar tu adhesión y presentarla ante el destinatario de la petición.</td><td>Consentimiento (art. 6.1.a).</td></tr>
+      <tr><td>Sugerencias</td><td>Mensaje y, si los facilitas, nombre y email.</td><td>Atender y responder tu sugerencia.</td><td>Consentimiento (art. 6.1.a).</td></tr>
+      <tr><td>Seguridad</td><td>Registro de accesos y acciones de la junta; huella anónima (hash) de la dirección IP.</td><td>Proteger el portal y detectar abusos.</td><td>Interés legítimo (art. 6.1.f).</td></tr>
+    </tbody>
+  </table>
+  <p>Los datos de la tarjeta bancaria los introduces directamente en la página de la pasarela de pago, que los guarda de forma segura (estándar PCI DSS). La asociación <strong>nunca ve ni almacena el número completo de tu tarjeta ni el código de seguridad</strong>.</p>
+
+  <h2>3. Destinatarios</h2>
+  <p>No cedemos tus datos a terceros salvo obligación legal. Acceden a ellos, como encargados del tratamiento y con el contrato exigido por el art. 28 RGPD, el proveedor de alojamiento del portal y, en el caso de los socios, la entidad que gestiona los pagos con tarjeta. Para situar la vivienda en el mapa interno se consulta únicamente la dirección o la referencia catastral, <strong>sin tu nombre ni otros datos</strong>, a servicios públicos de la Administración española: CartoCiudad (Instituto Geográfico Nacional) y la Sede Electrónica del Catastro. Las firmas de una petición se entregan a su destinatario (por ejemplo, el Ayuntamiento de Piera) con los datos que la propia petición indica. Tu nombre solo se muestra públicamente si lo autorizas al firmar, y nunca se publica tu DNI.</p>
+
+  <h2>4. Cuánto tiempo los conservamos</h2>
+  <ul>
+    <li>Cuenta de vecino/a: mientras no la elimines. Puedes borrarla en cualquier momento desde «Mi cuenta».</li>
+    <li>Datos de socios y cobros: mientras seas socio/a y, después, durante los plazos legales de conservación contable y fiscal (hasta 6 años), debidamente bloqueados.</li>
+    <li>Firmas: el plazo indicado en cada recogida (por defecto, un año desde su cierre; más si la petición sigue en trámite). Al terminar, los datos personales se borran automáticamente y solo se conserva el número de firmas.</li>
+    <li>Sugerencias: hasta dos años después de su respuesta.</li>
+  </ul>
+
+  <h2>5. Tus derechos</h2>
+  <p>Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, y retirar tu consentimiento en cualquier momento, <%= site.contact_email ? 'escribiendo a ' + site.contact_email : 'por escrito al domicilio de la asociación' %>, indicando qué derecho ejerces y acreditando tu identidad. Si consideras que no hemos atendido tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
+
+  <h2>6. Menores</h2>
+  <p>Para crear una cuenta hay que tener al menos 14 años (art. 7 LOPDGDD). Para hacerse socio/a y autorizar cobros hay que ser mayor de edad.</p>
+
+  <h2>7. Seguridad</h2>
+  <p>Aplicamos medidas técnicas y organizativas adecuadas: conexión cifrada (HTTPS), contraseñas almacenadas con cifrado irreversible, acceso al panel restringido por roles, registro de las acciones de la junta, copias de seguridad y voto secreto por diseño.</p>
+
+  <h2>8. Cookies</h2>
+  <p>Usamos cookies técnicas imprescindibles (sesión, protección de formularios, avisos) y, solo si las aceptas, una cookie de preferencias para recordar la versión de la web que prefieres. No usamos cookies de analítica ni de publicidad. Más detalles y cómo cambiar tu elección en la <a href="<%= portalUrl('/cookies') %>">política de cookies</a>.</p>
+
+  <h2>9. Normativa aplicable</h2>
+  <p>Reglamento (UE) 2016/679 General de Protección de Datos (RGPD); Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD); Ley 34/2002 de servicios de la sociedad de la información (LSSI-CE); Ley Orgánica 1/2002 reguladora del Derecho de Asociación y Libro tercero del Código civil de Cataluña (Ley 4/2008); y, para los pagos, el Real Decreto-ley 19/2018 de servicios de pago.</p>
+  <% if (site.privacy_text) { %><h2>10. Información adicional</h2><%- paragraphs(site.privacy_text) %><% } %>
+</article>
+<%- include('../partials/footer') %>

@@ -1,0 +1,111 @@
+<%- include('../partials/admin-top') %>
+<%
+  var item = function (p, child) {
+    var url = p.kind === 'link' ? p.url : '/web/' + p.slug;
+    var kids = (p.children || []);
+    return '<li class="mm-item' + (p.published ? '' : ' is-hidden') + (p.in_menu ? '' : ' is-out') + '" data-id="' + p.id + '" data-kind="' + p.kind + '" id="m' + p.id + '">' +
+      '<div class="mm-row">' +
+        '<span class="mm-handle" title="Arrastra para ordenar o meterlo dentro de otro apartado" aria-hidden="true">⠿</span>' +
+        '<span class="mm-ico" aria-hidden="true">' + (p.kind === 'link' ? '↗' : (kids.length ? '▾' : '▤')) + '</span>' +
+        '<span class="mm-main">' +
+          '<button type="button" class="mm-title" data-rename title="Pulsa para cambiar el nombre">' + escapeHtml(p.title) + '</button>' +
+          '<span class="mm-meta">' + (p.kind === 'link' ? 'Enlace → ' + escapeHtml(url) : '<a href="' + escapeHtml(portalUrl(url)) + '" target="_blank" rel="noopener">' + escapeHtml(url) + ' ↗</a>') + '</span>' +
+        '</span>' +
+        '<label class="mm-switch" title="Que salga en el menú de la web"><input type="checkbox" data-toggle="in_menu"' + (p.in_menu ? ' checked' : '') + '><span></span><small>En el menú</small></label>' +
+        '<label class="mm-switch" title="' + (p.kind === 'link' ? 'Activo' : 'Publicada: visible para todo el mundo') + '"><input type="checkbox" data-toggle="published"' + (p.published ? ' checked' : '') + '><span></span><small>' + (p.kind === 'link' ? 'Activo' : 'Publicada') + '</small></label>' +
+        '<span class="mm-actions">' +
+          (p.kind === 'page' ? '<a class="btn btn-sm" href="/admin/web/' + p.id + '/visual" title="Abrir el editor visual (arrastrar y soltar)">🎨 Diseñar</a>' : '') +
+          '<button type="button" class="icon-btn" data-indent title="Meter dentro del apartado de arriba">⇥</button>' +
+          '<button type="button" class="icon-btn" data-outdent title="Sacar al menú principal">⇤</button>' +
+          '<a class="icon-btn" href="/admin/web/' + p.id + '" title="Ajustes: dirección, idioma, foto, texto clásico">⚙</a>' +
+          '<button type="button" class="icon-btn" data-delete title="Eliminar">🗑</button>' +
+        '</span>' +
+      '</div>' +
+      (child ? '' : '<ol class="mm-children">' + kids.map(function (c) { return item(c, true); }).join('') + '</ol>') +
+    '</li>';
+  };
+  var escapeHtml = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+%>
+<div class="page-head">
+  <div>
+    <h1>Menú y páginas</h1>
+    <p class="muted">Así se ve el menú de la web. <strong>Arrastra</strong> los apartados para ordenarlos (o hacia la derecha para meterlos dentro de otro). Pulsa en un nombre para cambiarlo y en <strong>🎨 Diseñar</strong> para montar la página con columnas, elementos y efectos.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/') %>" target="_blank" rel="noopener">Ver la web ↗</a>
+    <a class="btn" href="#anadir" data-open-add>＋ Añadir al menú</a>
+  </div>
+</div>
+
+<div class="mm-layout">
+  <section class="card mm-card" data-mm data-csrf="<%= csrf %>">
+    <div class="mm-preview" aria-label="Vista previa del menú">
+      <span class="mm-preview-brand"><img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt=""> Can Bonastre</span>
+      <span class="mm-preview-items" data-preview></span>
+    </div>
+    <div class="mm-home">
+      <span class="mm-home-ico">🏠</span>
+      <span class="mm-home-txt"><strong>Portada (página de inicio)</strong><small>Mueve, quita o añade franjas, columnas y elementos arrastrando</small></span>
+      <a class="btn btn-sm" href="/admin/web/portada/visual" title="Abrir el editor visual de la portada">🎨 Diseñar</a>
+    </div>
+    <div class="mm-status" data-mm-status aria-live="polite"></div>
+    <% if (!tree.length) { %><p class="muted">Todavía no hay nada en el menú. Pulsa «＋ Añadir al menú».</p><% } %>
+    <ol class="mm-list" data-mm-list>
+      <%- tree.map(function (p) { return item(p, false); }).join('') %>
+    </ol>
+    <p class="small muted mm-legend">Lo que está en gris no sale en el menú (pero la página existe y puedes enlazarla). Lo tachado está oculto. «Votaciones», «Firmas» y «Sugerencias» forman el bloque aparte «Acciones vecinos» y se gestionan en sus apartados.</p>
+  </section>
+
+  <aside class="card mm-add" id="anadir">
+    <h2>＋ Añadir al menú</h2>
+    <form method="post" action="/admin/web/menu/nuevo" class="form" data-mm-add>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="mm-kinds" role="radiogroup" aria-label="Qué quieres añadir">
+        <label class="mm-kind"><input type="radio" name="kind" value="page" checked><span><strong>📄 Página nueva</strong><small>La diseñas con el editor visual</small></span></label>
+        <label class="mm-kind"><input type="radio" name="kind" value="link"><span><strong>🔗 Enlace</strong><small>A otra web, a un apartado del portal…</small></span></label>
+      </div>
+      <div class="field">
+        <label for="mm-title">Nombre en el menú</label>
+        <input id="mm-title" name="title" maxlength="120" required placeholder="Por ejemplo: Fiestas del barrio">
+      </div>
+      <div class="field">
+        <label for="mm-parent">Dónde</label>
+        <select id="mm-parent" name="parent_id">
+          <option value="">En el menú principal</option>
+          <% roots.forEach(function (r) { %><option value="<%= r.id %>">Dentro de «<%= r.title %>»</option><% }) %>
+        </select>
+      </div>
+      <div data-for-kind="page">
+        <div class="field">
+          <label>Empezar con</label>
+          <div class="mm-tpls">
+            <% Object.keys(templates).forEach(function (k, i) { %>
+              <label class="mm-tpl"><input type="radio" name="template" value="<%= k %>" <%= k === 'split' ? 'checked' : '' %>>
+                <span class="mm-tpl-pic mm-tpl-<%= k %>" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <strong><%= templates[k].label %></strong><small><%= templates[k].desc %></small></label>
+            <% }) %>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" name="publish" value="1"> <span>Publicarla ya (si no, queda oculta hasta que la publiques)</span></label>
+      </div>
+      <div data-for-kind="link" hidden>
+        <div class="field">
+          <label for="mm-special">Lleva a</label>
+          <select id="mm-special" name="link_special" data-link-special>
+            <% SPECIAL_LINKS.forEach(function (l) { %><option value="<%= l.value %>"><%= l.label %></option><% }) %>
+            <option value="otra" selected>Otra dirección…</option>
+          </select>
+        </div>
+        <div class="field" data-link-url>
+          <label for="mm-url">Dirección</label>
+          <input id="mm-url" name="url" placeholder="https://… o /web/…">
+        </div>
+      </div>
+      <button class="btn btn-block" type="submit" data-submit-label>Crear y diseñar la página</button>
+    </form>
+  </aside>
+</div>
+
+<form method="post" class="inline" data-mm-delete-form hidden><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+<script src="/static/js/menu.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

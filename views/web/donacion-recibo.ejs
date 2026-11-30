@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+<section class="w-page-hero">
+  <div class="w-wrap w-page-hero-in">
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>"><a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a><span>/</span><a href="<%= portalUrl('/donar') %>"><%= t('Donaciones') %></a></nav>
+    <h1><%= g.status === 'pagado' ? t('¡Gracias por tu donación!') : (g.status === 'pendiente' ? t('Tu donación está pendiente') : t('La donación no se ha completado')) %></h1>
+  </div>
+</section>
+<div class="w-wrap w-page-grid">
+  <article class="w-article">
+    <% if (g.status === 'pagado') { %>
+      <div class="card receipt">
+        <p class="receipt-head"><strong><%= site.legal_name %></strong><br>NIF <%= site.legal_nif %> · <%= site.legal_address %></p>
+        <h2><%= t('Recibo de donación') %> nº <%= String(g.id).padStart(5, '0') %></h2>
+        <dl class="receipt-dl">
+          <dt><%= t('Donante') %></dt><dd><%= g.name %><%= g.nif ? ' · NIF ' + g.nif : '' %></dd>
+          <% if (g.address) { %><dt><%= t('Domicilio') %></dt><dd><%= g.address %>, <%= g.postcode %> <%= g.town || '' %></dd><% } %>
+          <dt><%= t('Importe') %></dt><dd><strong><%= fmtMoney(g.amount_cents) %></strong></dd>
+          <dt><%= t('Fecha') %></dt><dd><%= fmtDate(g.paid_at) %></dd>
+          <dt><%= t('Concepto') %></dt><dd><%= concept %> — <%= t(PURPOSES[g.purpose] || PURPOSES.general) %></dd>
+          <dt><%= t('Forma de pago') %></dt><dd><%= g.card_last4 ? t('Tarjeta') + ' ···· ' + g.card_last4 : (g.provider === 'manual' ? t('Transferencia o efectivo') : t('Tarjeta')) %></dd>
+        </dl>
+        <p class="small muted"><%= t('La donación es irrevocable y no tiene contraprestación. Guarda este recibo.') %></p>
+        <button type="button" class="btn btn-ghost btn-sm" data-print><%= t('Imprimir o guardar en PDF') %></button>
+      </div>
+    <% } else if (g.status === 'pendiente') { %>
+      <p><%= t('Hemos registrado tu donación de') %> <strong><%= fmtMoney(g.amount_cents) %></strong>. <%= t('Cuando se confirme el pago, en esta misma página tendrás el recibo.') %></p>
+      <p class="small muted"><%= t('Guarda este enlace para consultarla más tarde.') %></p>
+    <% } else { %>
+      <p><%= t('No se ha cobrado nada. Si quieres, puedes volver a intentarlo.') %></p>
+      <p><a class="w-btn w-btn-primary" href="<%= portalUrl('/donar') %>"><%= t('Volver a donar') %></a></p>
+    <% } %>
+  </article>
+</div>
+<%- include('../partials/footer') %>

@@ -1,37 +1,58 @@
 <%- include('../partials/admin-top') %>
-<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <a href="/admin/espacios/<%= item.space_id %>"><%= item.space_title %></a> › <a href="/admin/items/<%= item.id %>"><%= item.title %></a> › Datos</nav>
+<nav class="crumbs"><a href="/admin/<%= SECTION_OF[item.type] %>"><%= SECTIONS[SECTION_OF[item.type]].label %></a> › <a href="/admin/espacios/<%= item.space_id %>"><%= item.space_title %></a> › <a href="/admin/items/<%= item.id %>"><%= item.title %></a> › Datos</nav>
 <div class="page-head">
   <div>
     <h1><%= item.title %></h1>
+    <a class="pub-url" href="<%= spaceUrl(item.slug, '/i/' + item.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva"><%= spaceUrl(item.slug, '/i/' + item.id).replace(/^https?:\/\//, '') %> ↗</a>
     <p class="muted"><span class="state state-<%= item.state %>"><%= STATE[item.state] %></span> · <%= rows.length %> registro(s)</p>
   </div>
   <div class="actions">
-    <a class="btn" href="/admin/items/<%= item.id %>/csv">Descargar CSV (Excel)</a>
+    <% if (item.type === 'peticion') { %>
+      <a class="btn" href="/admin/items/<%= item.id %>/pliegos" target="_blank" rel="noopener">Imprimir pliegos de firma</a>
+      <a class="btn btn-ghost" href="/admin/items/<%= item.id %>/certificado" target="_blank" rel="noopener">Certificado de la recogida</a>
+    <% } %>
+    <a class="btn <%= item.type === 'peticion' ? 'btn-ghost' : '' %>" href="/admin/items/<%= item.id %>/csv">Descargar CSV (Excel)</a>
     <a class="btn btn-ghost" href="/admin/items/<%= item.id %>">Editar</a>
   </div>
 </div>
 
 <% if (item.type === 'peticion') { %>
-  <% var goal = item.cfg.goal || 0; %>
+  <% var goal = item.cfg.goal || 0; var paper = rows.filter(function (r) { return r.paper_signed_at; }).length; var pendingSig = rows.filter(function (r) { return !r.confirmed_at; }).length; %>
+  <% if (pendingSig) { %><p class="notice small">📧 <strong><%= pendingSig %></strong> firma<%= pendingSig === 1 ? '' : 's' %> sin confirmar por correo: no cuenta<%= pendingSig === 1 ? '' : 'n' %> ni sale<%= pendingSig === 1 ? '' : 'n' %> en el certificado. Se borran solas a los 30 días si no se confirman.</p><% } %>
+  <div class="notice legal-mode">
+    <strong><%= MODALIDADES[reqs.modalidad].label %></strong> · se presentará ante <strong><%= reqs.destinatario %></strong>.
+    <%= MODALIDADES[reqs.modalidad].help %>
+    <% if (retainUntil) { %><br><span class="small">Los datos personales se borrarán el <strong><%= fmtDay(retainUntil) %></strong> (queda solo el recuento). Puedes alargar el plazo en «Editar».</span><% } %>
+  </div>
   <div class="stats">
-    <div class="stat"><span class="stat-n"><%= rows.length %></span><span>Firmas<% if (goal) { %> de <%= goal %><% } %></span></div>
+    <div class="stat"><span class="stat-n"><%= rows.length %></span><span><%= reqs.paperRequired ? 'Pre-adhesiones' : 'Firmas' %><% if (goal) { %> de <%= goal %><% } %></span></div>
+    <% if (reqs.paper) { %><div class="stat <%= reqs.paperRequired ? 'stat-ok' : '' %>"><span class="stat-n"><%= paper %></span><span>Firmadas a mano en el pliego<%= reqs.paperRequired ? ' (las que cuentan)' : '' %></span></div><% } %>
     <div class="stat"><span class="stat-n"><%= rows.filter(function (r) { return r.user_id; }).length %></span><span>De vecinos con cuenta</span></div>
     <div class="stat"><span class="stat-n"><%= rows.filter(function (r) { return r.dni; }).length %></span><span>Con DNI/NIE</span></div>
   </div>
   <div class="table-wrap card">
   <table class="table">
-    <thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>DNI/NIE</th><th>Dirección</th><th>Comentario</th><th>Cuenta</th><th></th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>DNI/NIE</th><th>Dirección</th><% if (reqs.birth) { %><th>Nacimiento</th><% } %><th>Comentario</th><th>Cuenta</th><% if (reqs.drawn) { %><th>Firma</th><% } %><% if (reqs.paper) { %><th>Pliego</th><% } %><th></th></tr></thead>
     <tbody>
-    <% if (!rows.length) { %><tr><td colspan="8" class="muted">Aún no hay firmas.</td></tr><% } %>
+    <% if (!rows.length) { %><tr><td colspan="10" class="muted">Aún no hay firmas.</td></tr><% } %>
     <% rows.forEach(function (r) { %>
-      <tr>
+      <tr id="f<%= r.id %>">
         <td class="small nowrap"><%= fmtDate(r.created_at) %></td>
         <td><% if (r.user_id) { %><a href="/admin/vecinos/<%= r.user_id %>"><%= r.name %></a><% } else { %><%= r.name %><% } %></td>
-        <td class="small"><%= r.email %></td>
+        <td class="small"><%= r.email %><br><% if (r.confirmed_at) { %><span class="badge badge-activo badge-text" title="Confirmada el <%= fmtDate(r.confirmed_at) %>">✓ Confirmada</span><% } else { %><span class="badge badge-pendiente badge-text" title="No cuenta hasta que la persona pulse el enlace del correo">Sin confirmar</span>
+          <form method="post" action="/admin/firmas/<%= r.id %>/reenviar" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Reenviar correo</button></form><% } %></td>
         <td class="small"><%= r.dni || '—' %></td>
-        <td class="small"><%= r.address || '—' %></td>
+        <td class="small"><%= r.address || '—' %><% if (r.nationality) { %><br><span class="muted"><%= r.nationality %></span><% } %></td>
+        <% if (reqs.birth) { %><td class="small nowrap"><%= r.birth_date ? r.birth_date.split('-').reverse().join('/') : '—' %></td><% } %>
         <td class="small"><%= r.comment || '' %></td>
-        <td class="small"><%= r.user_id ? (r.user_status === 'activo' ? 'Validada' : 'Pendiente') : 'Sin cuenta' %></td>
+        <td class="small"><%= r.anonymized_at ? 'Datos borrados' : r.user_id ? (r.user_status === 'activo' ? 'Validada' : 'Pendiente') : 'Sin cuenta' %></td>
+        <% if (reqs.drawn) { %><td><% if (r.signature_png) { %><img class="sig-thumb" src="<%= r.signature_png %>" alt="Firma de <%= r.name %>"><% } else { %><span class="small muted">—</span><% } %></td><% } %>
+        <% if (reqs.paper) { %><td>
+          <form method="post" action="/admin/firmas/<%= r.id %>/papel" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="badge-btn badge <%= r.paper_signed_at ? 'badge-activo' : 'badge-pendiente' %> badge-text" type="submit" title="<%= r.paper_signed_at ? 'Firmó el pliego el ' + fmtDay(r.paper_signed_at) + '. Pulsa para desmarcar' : 'Pulsa cuando haya firmado a mano el pliego' %>"><%= r.paper_signed_at ? '✓ Firmado' : 'Pendiente' %></button>
+          </form>
+        </td><% } %>
         <td>
           <form method="post" action="/admin/firmas/<%= r.id %>/eliminar" data-confirm="¿Anular la firma de <%= r.name %>?">
             <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Anular</button>
@@ -47,16 +68,12 @@
   <% var sum = options.reduce(function (a, o) { return a + o.votes; }, 0); %>
   <div class="stats">
     <div class="stat"><span class="stat-n"><%= rows.length %></span><span>Votantes</span></div>
-    <div class="stat"><span class="stat-n"><%= census ? Math.round(rows.length * 1000 / census) / 10 : 0 %>%</span><span>Participación (sobre <%= census %> vecinos validados)</span></div>
+    <div class="stat"><span class="stat-n"><%= census ? Math.round(rows.length * 1000 / census) / 10 : 0 %>%</span><span>Participación (sobre <%= census %> <%= (item.cfg.electorate || site.vote_electorate_default) === 'vecinos' ? 'vecinos validados' : 'socios al corriente' %>)</span></div>
   </div>
   <div class="cols">
     <section class="card">
       <h2>Resultados</h2>
-      <ul class="results">
-        <% options.forEach(function (o) { var p = sum ? Math.round(o.votes * 1000 / sum) / 10 : 0; %>
-          <li><div class="res-label"><span><%= o.label %></span><span><strong><%= o.votes %></strong> · <%= p %>%</span></div><div class="progress"><span style="width: <%= p %>%"></span></div></li>
-        <% }) %>
-      </ul>
+      <%- include('_results-table', { options: options, ballots: rows.length }) %>
       <% if (item.cfg.max_choices > 1) { %><p class="hint">Voto múltiple (hasta <%= item.cfg.max_choices %>): los porcentajes son sobre el total de opciones marcadas (<%= sum %>).</p><% } %>
     </section>
     <section class="card">

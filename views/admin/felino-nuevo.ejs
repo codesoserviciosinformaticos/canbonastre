@@ -1,0 +1,100 @@
+<%- include('../partials/admin-top') %>
+<% var v = form || {}; %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Añadir socio/a de Can Bonastre Felino</h1>
+    <p class="muted">Para quien se apunta en persona, por teléfono o por escrito y paga en efectivo o por transferencia. Quien se apunta desde la web con tarjeta aparece solo.</p>
+  </div>
+</div>
+<form method="post" action="/admin/felino/nuevo" class="form felino-new" data-felino-new>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="card">
+    <h2>1 · ¿Quién es?</h2>
+    <div class="field">
+      <label for="f-user">Vecino/a registrado/a en el portal <span class="opt">(opcional)</span></label>
+      <select id="f-user" name="user_id" data-user-pick>
+        <option value="">— Persona que no tiene cuenta en el portal —</option>
+        <% users.forEach(function (u) { %><option value="<%= u.id %>" data-name="<%= u.name %>" data-email="<%= u.email || '' %>" data-phone="<%= u.phone || '' %>" <%= String(v.user_id) === String(u.id) ? 'selected' : '' %> <%= u.felino ? 'disabled' : '' %>><%= u.name %><%= u.email ? ' · ' + u.email : '' %><%= u.felino ? ' · ya es socio/a' : '' %></option><% }) %>
+      </select>
+      <span class="hint">Al elegir a un vecino/a se rellenan sus datos y queda enlazado a su cuenta: así ve el mapa de colonias al entrar. Si no tiene cuenta, deja esto en blanco y escribe sus datos.</span>
+    </div>
+    <div class="grid3">
+      <div class="field"><label for="f-name">Nombre y apellidos</label><input id="f-name" name="name" required maxlength="120" value="<%= v.name || '' %>" data-f="name"></div>
+      <div class="field"><label for="f-email">Email <span class="opt">(recomendado)</span></label><input id="f-email" name="email" type="email" maxlength="160" value="<%= v.email || '' %>" data-f="email"></div>
+      <div class="field"><label for="f-phone">Teléfono</label><input id="f-phone" name="phone" maxlength="30" value="<%= v.phone || '' %>" data-f="phone"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>2 · Su aportación</h2>
+    <div class="grid2">
+      <div class="field"><label for="f-amount">Aportación al mes (€)</label><input id="f-amount" name="amount" type="number" min="5" max="5000" step="0.5" required value="<%= v.amount || 5 %>"><span class="hint">Mínimo 5 € al mes.</span></div>
+      <div class="field"><label for="f-method">Cómo paga</label><select id="f-method" name="method"><option value="efectivo" <%= v.method === 'efectivo' ? 'selected' : '' %>>En efectivo</option><option value="transferencia" <%= v.method === 'transferencia' ? 'selected' : '' %>>Por transferencia o Bizum</option><option value="otro" <%= v.method === 'otro' ? 'selected' : '' %>>Otro</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="first_payment" value="1" <%= v.first_payment ? 'checked' : '' %>> <span>Ya ha pagado la primera cuota: <strong>registrarla ahora</strong> (cuenta en la contabilidad y vence dentro de un mes)</span></label>
+    <p class="hint">Si no la marcas, queda como socio/a activo/a sin pago registrado. Sus aportaciones las anotas después en su ficha con «Registrar aportación».</p>
+    <div class="field"><label for="f-notes">Notas <span class="opt">(opcional)</span></label><textarea id="f-notes" name="notes" rows="2" maxlength="2000"><%= v.notes || '' %></textarea></div>
+  </section>
+  <section class="card">
+    <h2>3 · Consentimiento y protección de datos</h2>
+    <p class="hint">Antes de guardar, la persona tiene que leer la hoja de alta con la información de protección de datos (RGPD) y aceptarla: firmando ahora en la pantalla, firmando la hoja en papel o, por teléfono, aceptándola de palabra.</p>
+    <label class="check cs-trigger"><input type="checkbox" name="consent" value="1" data-cs-check> <span>La persona ha leído la hoja de alta y protección de datos y da su consentimiento <strong data-cs-state class="cs-state">· pendiente: pulsa para firmar</strong></span></label>
+    <input type="hidden" name="consent_method" value="" data-cs="method">
+    <input type="hidden" name="consent_sig" value="" data-cs="sig">
+    <input type="hidden" name="consent_signer" value="" data-cs="signer">
+    <input type="hidden" name="consent_comms" value="" data-cs="comms">
+    <input type="hidden" name="consent_copy" value="" data-cs="copy">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn btn-new" type="submit"><span aria-hidden="true">＋</span> Añadir socio/a</button>
+      <a class="btn btn-ghost" href="<%= v.back || '/admin/felino' %>">Cancelar</a>
+    </div>
+  </section>
+  <input type="hidden" name="back" value="<%= v.back || '' %>">
+</form>
+
+<dialog class="cs-dlg" data-cs-dlg aria-labelledby="cs-title">
+  <div class="cs-dlg-head">
+    <h2 id="cs-title">Hoja de alta y protección de datos</h2>
+    <button type="button" class="cs-x" data-cs-close aria-label="Cerrar">×</button>
+  </div>
+  <div class="cs-dlg-body">
+    <p class="cs-lead">Enséñale esta hoja a la persona (o léesela si es por teléfono). Para darse de alta tiene que aceptarla.</p>
+    <div class="cs-doc-wrap"><%- include('_felino-consent-doc', { live: true, p: {}, site: site, version: consentVersion }) %></div>
+
+    <fieldset class="cs-how">
+      <legend>¿Cómo da su consentimiento?</legend>
+      <label class="cs-opt"><input type="radio" name="cs_how" value="firma" checked> <span><strong>✍ Firma ahora en esta pantalla</strong><small>Recomendado: queda guardada la hoja con su firma.</small></span></label>
+      <label class="cs-opt"><input type="radio" name="cs_how" value="papel"> <span><strong>🖨 Firma la hoja en papel</strong><small>Imprímela, que la firme y guárdala en el archivo de la asociación.</small></span></label>
+      <label class="cs-opt"><input type="radio" name="cs_how" value="verbal"> <span><strong>📞 La acepta por teléfono</strong><small>Léele la información. Si tiene email, le enviamos una copia como justificante.</small></span></label>
+    </fieldset>
+
+    <div class="cs-pane" data-pane="firma">
+      <div class="field"><label for="cs-signer">Nombre de quien firma</label><input id="cs-signer" maxlength="120" data-cs-signer></div>
+      <div class="cs-pad-wrap">
+        <canvas class="cs-pad" data-cs-pad width="600" height="200" aria-label="Recuadro para firmar con el dedo o el ratón"></canvas>
+        <span class="cs-pad-hint" data-cs-pad-hint>Firma aquí con el dedo o con el ratón</span>
+        <button type="button" class="btn btn-sm btn-ghost cs-pad-clear" data-cs-clear>Borrar firma</button>
+      </div>
+    </div>
+    <div class="cs-pane" data-pane="papel" hidden>
+      <p><a class="btn btn-ghost" href="/admin/felino/consentimiento/imprimir" target="_blank" rel="noopener" data-cs-print>🖨 Abrir la hoja para imprimir</a></p>
+      <label class="check"><input type="checkbox" data-cs-paper> <span>Tengo la hoja firmada por la persona y la guardo en el archivo de la asociación.</span></label>
+    </div>
+    <div class="cs-pane" data-pane="verbal" hidden>
+      <label class="check"><input type="checkbox" data-cs-verbal> <span>Le he leído la información básica de protección de datos y ha dicho que la acepta.</span></label>
+    </div>
+
+    <div class="cs-final">
+      <label class="check"><input type="checkbox" data-cs-accept> <span><strong>La persona ha leído la información y da su consentimiento</strong> para el tratamiento de sus datos. <em>(Obligatorio)</em></span></label>
+      <label class="check"><input type="checkbox" data-cs-comms> <span>Acepta recibir avisos e información de Can Bonastre Felino. <em>(Opcional)</em></span></label>
+      <label class="check" data-cs-copy-row><input type="checkbox" data-cs-copy checked> <span>Enviarle una copia de la hoja por email</span></label>
+      <p class="cs-err" data-cs-err role="alert"></p>
+    </div>
+  </div>
+  <div class="cs-dlg-foot">
+    <button type="button" class="btn btn-ghost" data-cs-close>Cancelar</button>
+    <button type="button" class="btn btn-new" data-cs-ok>✔ Confirmar consentimiento</button>
+  </div>
+</dialog>
+<script src="/static/js/felino-alta.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

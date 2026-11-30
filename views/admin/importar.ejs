@@ -1,0 +1,26 @@
+<%- include('../partials/admin-top') %>
+<p class="small"><a href="/admin/web">← Web y secciones</a></p>
+<div class="page-head">
+  <div>
+    <h1>Importar desde canbonastre.org</h1>
+    <p class="muted">Copia el contenido de la web antigua (WordPress) a esta web. Se puede repetir: lo que ya está importado no se duplica.</p>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= counts.pages %></span><span>Secciones de la web</span></div>
+  <div class="stat"><span class="stat-n"><%= counts.events %></span><span>Eventos en la agenda</span></div>
+  <div class="stat"><span class="stat-n"><%= counts.media %></span><span>Imágenes en la biblioteca</span></div>
+</div>
+<form method="post" action="/admin/web/importar" class="form card" data-busy="Importando… puede tardar unos minutos, no cierres la página.">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2>Qué importar</h2>
+  <label class="check"><input type="checkbox" name="eventos" value="1" checked> <span><strong>Eventos de la agenda</strong> — todos los del calendario (Halloween, mercadillo, cursos, Fiestas…), con sus carteles. Las reservas privadas del local no se importan.</span></label>
+  <label class="check"><input type="checkbox" name="medios" value="1" checked> <span><strong>Biblioteca de imágenes</strong> — todas las fotos y carteles subidos a la web antigua.</span></label>
+  <label class="check"><input type="checkbox" name="colaboradores" value="1" checked> <span><strong>Logotipos de colaboradores</strong> — de la galería «Banners publicidad».</span></label>
+  <label class="check"><input type="checkbox" name="catalan" value="1"> <span><strong>Versión en catalán</strong> — el texto en catalán de cada sección (canbonastre.org/ca/…) y los títulos del menú en catalán. Solo rellena lo que aún no está traducido.</span></label>
+  <label class="check" style="margin-left:28px"><input type="checkbox" name="catalan_overwrite" value="1"> <span class="small">Sobrescribir también lo que ya está en catalán (se pierden los cambios hechos a mano)</span></label>
+  <p class="small muted">Las secciones (La asociación, Entidades, Servicios, Colaboradores, Local social, Agenda…) ya se importaron al crear esta web. La entrada de blog de la web antigua es la de ejemplo del hosting y no se importa.</p>
+  <button class="btn" type="submit" <%= running ? 'disabled' : '' %>><%= running ? 'Importación en marcha…' : 'Importar ahora' %></button>
+  <% if (last) { %><p class="small muted" style="margin-top:12px">Última importación: <%= fmtDate(last.created_at) %> — <%= last.detail %></p><% } %>
+</form>
+<%- include('../partials/admin-bottom') %>

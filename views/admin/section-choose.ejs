@@ -1,0 +1,15 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/<%= sec %>"><%= info.label %></a> › Nueva</nav>
+<h1>Nueva <%= info.one %></h1>
+<p class="muted">¿En qué espacio (subdominio) la publicas?</p>
+<div class="cards">
+  <% spaces.forEach(function (s) { %>
+    <a class="card card-link" style="--accent: <%= s.color %>" href="/admin/espacios/<%= s.id %>/items/nuevo">
+      <span class="tag"><%= s.status %></span>
+      <h3><%= s.title %></h3>
+      <span class="url"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %></span>
+    </a>
+  <% }) %>
+</div>
+<p class="small"><a href="/admin/espacios/nuevo?tipo=<%= info.type %>">o crea un espacio nuevo</a></p>
+<%- include('../partials/admin-bottom') %>

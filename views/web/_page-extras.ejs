@@ -1,0 +1,54 @@
+<%
+  // Partes automáticas de una sección hecha con bloques: tarjetas de subsecciones y franja con socio/contacto.
+  // En el editor visual se ven igual que en la web, marcadas como automáticas.
+  var ed = !!locals.editing;
+  var socioHref = sociosUrl || portalUrl('/hazte-socio');
+  var showKids = children.length && page.show_children !== 0;
+  var showAside = page.show_aside !== 0;
+%>
+<% if (children.length) { %>
+<section class="w-wrap b-extra b-children" data-vx-auto="children" <%= showKids ? '' : (ed ? 'data-vx-off' : 'hidden') %>>
+  <% if (ed) { %><div class="b-auto-tag">⚙ Automático · tarjetas de las subsecciones (cada una se edita en su propia ficha)</div><% } %>
+  <div class="w-cards w-cards-in-page">
+    <% children.forEach(function (c) { var ext = isExternal(c.href); %>
+      <a class="w-card <%= c.hero_image ? '' : 'w-card-plain' %>" href="<%= c.href %>" <% if (ext) { %>target="_blank" rel="noopener noreferrer"<% } %>>
+        <% if (c.hero_image) { %><span class="w-card-img"><img src="<%= c.hero_image %>" alt="" loading="lazy"></span><% } %>
+        <span class="w-card-body"><strong><%= c.title %><% if (ext) { %> ↗<% } %></strong><% if (c.summary) { %><span><%= c.summary %></span><% } %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<section class="w-wrap b-extra b-info" data-vx-auto="aside" <%= showAside ? '' : (ed ? 'data-vx-off' : 'hidden') %>>
+  <% if (ed) { %><div class="b-auto-tag">⚙ Automático · «Hazte socio/a» y contacto (los datos se cambian en Ajustes)</div><% } %>
+  <div class="b-info-grid">
+    <% if (siblings && siblings.length > 1) { %>
+      <nav class="w-aside-card w-aside-nav" aria-label="<%= parent.title %>"><h2><%= parent.title %></h2><ul>
+        <% siblings.forEach(function (s) { %><li><a class="<%= s.id === page.id ? 'on' : '' %>" href="<%= s.href %>"><%= s.title %></a></li><% }) %>
+      </ul></nav>
+    <% } %>
+<% if (locals.isMember) { %>
+    <div class="w-aside-card w-aside-socio w-aside-member">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+      <h2>✓ <%= t('Eres socio/a') %></h2>
+      <p><%= t('Gracias por tu apoyo. Únete al grupo de WhatsApp de socios.') %></p>
+      <%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa', label: t('Unirme al WhatsApp') }) %>
+    </div>
+    <% } else { %>
+    <div class="w-aside-card w-aside-socio">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+      <h2><%= t('Hazte socio/a') %></h2>
+      <p><%- t('ASIDE_SOCIO').replace('{fee}', fmtMoney(Number(site.fee_cents))) %></p>
+      <a class="w-btn w-btn-primary" href="<%= socioHref %>"><%= t('Quiero ser socio/a') %></a>
+    </div>
+    <% } %>
+    <div class="w-aside-card">
+      <h2><%= t('Contacto') %></h2>
+      <ul class="w-contact">
+        <li>C/ de l'Associació, 12 · Can Bonastre</li>
+        <% if (site.contact_phone) { %><li><a href="tel:+34<%= String(site.contact_phone).replace(/\D/g, '') %>"><%= site.contact_phone %></a></li><% } %>
+        <% if (site.contact_email) { %><li><a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></li><% } %>
+      </ul>
+    </div>
+  </div>
+</section>

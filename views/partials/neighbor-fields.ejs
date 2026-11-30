@@ -1,0 +1,82 @@
+<%# Campos de vecino. withAccount: incluye nombre, email y contraseña (alta de cuenta nueva). minAge: edad mínima. %>
+<% var withAccount = locals.withAccount; var minAge = locals.minAge || 14; %>
+<% if (withAccount) { %>
+  <div class="field">
+    <label for="name"><%= t('Nombre y apellidos') %></label>
+    <input id="name" name="name" required maxlength="120" autocomplete="name" value="<%= v.name || '' %>">
+  </div>
+  <div class="field">
+    <label for="email"><%= t('Email') %></label>
+    <input id="email" name="email" type="email" required autocomplete="email" value="<%= v.email || '' %>">
+  </div>
+  <div class="grid2">
+    <div class="field">
+      <label for="password"><%= t('Contraseña') %></label>
+      <input id="password" name="password" type="password" minlength="10" required autocomplete="new-password">
+      <span class="hint"><%= t('Mínimo 10 caracteres, con letras y números.') %></span>
+    </div>
+    <div class="field">
+      <label for="password2"><%= t('Repite la contraseña') %></label>
+      <input id="password2" name="password2" type="password" minlength="10" required autocomplete="new-password">
+    </div>
+  </div>
+<% } %>
+<%
+  // Dirección en tres campos en la misma línea: calle, número y piso/puerta (se guarda junta: «Calle, 12, 1º 2ª»)
+  var street = v.address_street, num = v.address_number, door = v.address_door;
+  if (street === undefined) {
+    var am = String(v.address || '').match(/^(.+?),\s*(\d+\s?[A-Za-z]?|s\/n)\s*(?:,\s*(.*))?$/i);
+    street = am ? am[1] : (v.address || ''); num = am ? am[2] : ''; door = am ? (am[3] || '') : '';
+  }
+%>
+<div class="field">
+  <label for="address"><%= t('Dirección de la vivienda en Can Bonastre') %></label>
+  <div class="addr-row">
+    <input id="address" name="address_street" required maxlength="160" autocomplete="address-line1" placeholder="<%= t('Calle') %>" aria-label="<%= t('Calle') %>" value="<%= street || '' %>">
+    <input id="address-number" name="address_number" required maxlength="10" inputmode="numeric" placeholder="<%= t('Nº') %>" aria-label="<%= t('Número') %>" value="<%= num || '' %>">
+    <input id="address-door" name="address_door" maxlength="30" placeholder="<%= t('Piso/puerta') %>" aria-label="<%= t('Piso y puerta (opcional)') %>" value="<%= door || '' %>">
+  </div>
+</div>
+<div class="grid2">
+  <div class="field"><label for="town"><%= t('Población') %></label>
+    <select id="town" name="town" required><option value="<%= site.local_town || 'Piera' %>" selected><%= site.local_town || 'Piera' %></option></select>
+    <span class="hint"><%= t('El registro es solo para la urbanización Can Bonastre.') %></span></div>
+  <div class="field"><label for="postcode"><%= t('Código postal') %></label>
+    <input id="postcode" name="postcode" required inputmode="numeric" maxlength="5" pattern="\d{5}" value="<%= v.postcode || site.local_postcode || '08784' %>"></div>
+</div>
+<div class="grid2">
+  <div class="field">
+    <label for="nationality"><%= t('Nacionalidad') %></label>
+    <select id="nationality" name="nationality" required>
+      <option value=""><%= t('Elige…') %></option>
+      <% ['Española', 'De otro país de la Unión Europea', 'De otro país'].forEach(function (n) { %><option value="<%= n %>" <%= v.nationality === n ? 'selected' : '' %>><%= t(n) %></option><% }) %>
+    </select>
+    <span class="hint"><%= t('Se rellena sola cuando firmes peticiones.') %></span>
+  </div>
+  <div class="field">
+    <label for="dni"><%= t('DNI / NIE') %></label>
+    <input id="dni" name="dni" required maxlength="12" autocomplete="off" value="<%= v.dni || '' %>">
+    <span class="hint"><%= t('Solo para comprobar tu identidad y que nadie tenga dos cuentas. Nunca se publica.') %></span>
+  </div>
+</div>
+<div class="grid2">
+  <div class="field">
+    <label for="household_size"><%= t('Personas que viven en la vivienda') %></label>
+    <input id="household_size" name="household_size" type="number" min="1" max="30" required value="<%= v.household_size || '' %>">
+    <span class="hint"><%= t('Contándote a ti. Solo el número, sin datos de las demás personas. Si otra persona de tu casa ya se ha registrado, indica el mismo número: la vivienda solo se cuenta una vez.') %></span>
+  </div>
+</div>
+<div class="grid2">
+  <div class="field">
+    <label for="cadastral_ref"><%= t('Referencia catastral') %> <span class="opt"><%= t('(opcional)') %></span></label>
+    <%- include('catastro-button') %>
+    <input id="cadastral_ref" name="cadastral_ref" maxlength="25" autocomplete="off" placeholder="<%= t('20 caracteres') %>" value="<%= v.cadastral_ref || '' %>">
+    <span class="hint"><%= t('También aparece en el recibo del IBI.') %></span>
+  </div>
+  <div class="field">
+    <label for="phone"><%= t('Teléfono móvil') %></label>
+    <input id="phone" name="phone" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" placeholder="6XX XXX XXX" pattern="[+0-9 ()\-]{9,20}" value="<%= v.phone || '' %>">
+    <span class="hint"><%= t('Para avisarte de lo importante. No se publica.') %></span>
+  </div>
+</div>
+<% if (withAccount) { %><%- include('captcha') %><% } %>

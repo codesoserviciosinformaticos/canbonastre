@@ -1,14 +1,109 @@
-<%- include('header', { wide: true, bodyClass: 'admin' }) %>
-<div class="admin-layout">
-  <aside class="admin-nav">
-    <p class="admin-nav-title">Panel de la junta</p>
-    <a class="<%= adminSection === 'inicio' ? 'on' : '' %>" href="/admin">Escritorio</a>
-    <a class="<%= adminSection === 'espacios' || adminSection === 'items' ? 'on' : '' %>" href="/admin/espacios">Espacios y subdominios</a>
-    <a class="<%= adminSection === 'vecinos' ? 'on' : '' %>" href="/admin/vecinos">Vecinos</a>
-    <% if (user.role === 'admin') { %>
-      <a class="<%= adminSection === 'ajustes' ? 'on' : '' %>" href="/admin/ajustes">Ajustes</a>
-      <a class="<%= adminSection === 'actividad' ? 'on' : '' %>" href="/admin/actividad">Registro de actividad</a>
-    <% } %>
-    <a href="/">Ver el portal ↗</a>
+<%
+  var ic = {
+    inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    votos: 'M4 13h16v7H4zM8 13V4h8v9M10 8.5l1.5 1.5L14.5 7',
+    sugerencias: 'M4 5h16v11H9l-5 4z M8 9h8M8 12h5',
+    firmas: 'M4 20h16M6 16L16 6l2 2L8 18H6z',
+    espacios: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    vecinos: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
+    ajustes: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+    actividad: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+    portal: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+    socios: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',
+    mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+    roles: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4',
+    web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    agenda: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    medios: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01',
+    importar: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+    reservas: 'M3 11l9-8 9 8M5 10v10h14V10M9 14h6M9 17h4',
+    colaboradores: 'M12 21l-8-8a5 5 0 0 1 7-7l1 1 1-1a5 5 0 0 1 7 7l-8 8zM9 11h6',
+    contabilidad: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',
+    felino: 'M4 5l3 4h10l3-4v8a8 8 0 0 1-16 0zM9 13h.01M15 13h.01M10 16.5q2 1.5 4 0'
+  };
+  var svg = function (n) { return '<svg class="ico" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ic[n] + '"/></svg>'; };
+  // Submenús del lateral: se despliegan al entrar en el apartado (navSub = subapartado abierto)
+  var SUBMENU = {
+    contabilidad: [['resumen', '/admin/contabilidad', 'Resumen y movimientos'], 
+      ['donaciones', '/admin/contabilidad/donaciones', 'Donaciones'], ['cierres', '/admin/contabilidad/cierres', 'Cierres contables'], ['fiscal', '/admin/contabilidad/fiscal', 'Datos fiscales']],
+    ajustes: [['portal', '/admin/ajustes/portal', 'Portal y registro'], ['legales', '/admin/ajustes/legales', 'Datos legales'], ['cuota', '/admin/ajustes/cuota', 'Cuota de socio'],
+      ['pasarelas', '/admin/ajustes/pasarelas', 'Pasarelas de pago'], ['marca', '/admin/ajustes/marca', 'Colores y marca'], ['correo', '/admin/ajustes/correo', 'Correo'], ['servidor', '/admin/ajustes/servidor', 'Servidor']],
+    felino: [['donantes', '/admin/felino', 'Socios y donantes'], ['colonias', '/admin/felino/colonias', 'Colonias felinas'], ['gatos', '/admin/felino/gatos', 'Gatos'], ['esterilizaciones', '/admin/felino/esterilizaciones', 'Esterilizaciones'], ['gastos', '/admin/felino/gastos', 'Gastos veterinarios'], ['clinicas', '/admin/felino/clinicas', 'Clínicas veterinarias']],
+    web: [['menu', '/admin/web', 'Menú y páginas'], ['portada', '/admin/web/portada', 'Portada y opciones'], ['pie', '/admin/web/pie', 'Pie de página'], ['importar', '/admin/web/importar', 'Importar de canbonastre.org']],
+  };
+  var LABELS = {};
+  var subnav = function (key) {
+    if (!SUBMENU[key]) return '';
+    var here = adminSection === key;
+    var cur = here ? (locals.navSub || SUBMENU[key][0][0]) : null;
+    return '<div class="side-sub" id="side-sub-' + key + '" role="group" aria-label="' + (LABELS[key] || key) + '" data-title="' + (LABELS[key] || '') + '"' + (here ? '' : ' hidden') + '>' + SUBMENU[key].map(function (s) {
+      return '<a class="side-sublink' + (cur === s[0] ? ' on" aria-current="page' : '') + '" href="' + s[1] + '"' + (s[3] ? ' target="_blank" rel="noopener"' : '') + '>' + s[2] + '</a>';
+    }).join('') + '</div>';
+  };
+  var nav = function (key, href, label, badge, alert) {
+    LABELS[key] = label;
+    if (SUBMENU[key]) {
+      return '<button type="button" class="side-link has-sub' + (adminSection === key ? ' on open' : '') + '" data-sub-toggle aria-controls="side-sub-' + key + '" aria-expanded="' + (adminSection === key) + '" title="' + label + (badge ? ' (' + badge + ')' : '') + '">' + svg(key) + '<span>' + label + '</span>' +
+        (badge ? '<span class="side-badge' + (alert ? ' alert' : '') + '">' + badge + '</span>' : '') + '<span class="side-caret" aria-hidden="true">›</span></button>';
+    }
+    return '<a class="side-link' + (adminSection === key ? ' on' : '') + (SUBMENU[key] ? ' has-sub' + (adminSection === key ? ' open' : '') : '') + '" href="' + href + '" title="' + label + (badge ? ' (' + badge + ')' : '') + '"' + (SUBMENU[key] ? ' aria-expanded="' + (adminSection === key) + '"' : '') + '>' + svg(key) + '<span>' + label + '</span>' +
+      (badge ? '<span class="side-badge' + (alert ? ' alert' : '') + '">' + badge + '</span>' : '') + (SUBMENU[key] ? '<span class="side-caret" aria-hidden="true">›</span>' : '') + '</a>';
+  };
+%><!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Panel · <%= site.site_name %></title>
+  <link rel="icon" type="image/png" href="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>">
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetV %>">
+  <% if (['web', 'agenda'].includes(adminSection)) { %><link rel="stylesheet" href="/static/web.css?v=<%= assetV %>"><% } %>
+  <script src="/static/js/side-init.js?v=<%= assetV %>"></script>
+  <script src="/static/app.js?v=<%= assetV %>" defer></script>
+  <style><%- locals.brandCss || "" %></style>
+</head>
+<body class="dash-body" data-cookie-domain="<%= locals.cookieDomain || '' %>">
+<div class="dash">
+  <aside class="side">
+<div class="side-top">
+    <a class="side-brand" href="/admin"><img class="brand-logo" src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="38" height="38"><span><small>Panel de la junta</small><%= site.site_name %></span></a>
+    <button type="button" class="side-collapse" data-side-collapse aria-label="Plegar el menú" title="Plegar el menú" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="side-toggle" data-side-toggle aria-expanded="false" aria-controls="side-menu" aria-label="Menú del panel"><span></span><span></span><span></span></button>
+    </div>
+    <div class="side-menu" id="side-menu">
+    <nav class="side-nav" aria-label="Panel">
+      <%- nav('inicio', '/admin', 'Escritorio') %>
+      <% if (can('votos') || can('sugerencias') || can('firmas')) { %><span class="side-label">Participación</span><% } %>
+      <% if (can('votos')) { %><%- nav('votos', '/admin/votos', 'Votaciones', navCounts.votosAbiertas) %><% } %>
+      <% if (can('sugerencias')) { %><%- nav('sugerencias', '/admin/sugerencias', 'Sugerencias', navCounts.sugerenciasNuevas, true) %><% } %>
+      <% if (can('firmas')) { %><%- nav('firmas', '/admin/firmas', 'Firmas', navCounts.firmasAbiertas) %><% } %>
+      <% if (can('vecinos') || can('socios') || can('espacios')) { %><span class="side-label">Comunidad</span><% } %>
+      <% if (can('vecinos')) { %><%- nav('vecinos', '/admin/vecinos', 'Vecinos', navCounts.pendientes, true) %><% } %>
+      <% if (can('socios')) { %><%- nav('socios', '/admin/socios', 'Socios y cuotas', navCounts.sociosPendientes, true) %><% } %>
+      <% if (can('socios') || can('vecinos')) { %><%- nav('mapa', '/admin/mapa', 'Mapa de la urbanización') %><% } %>
+      <% if (can('felino')) { %><%- nav('felino', '/admin/felino', 'Can Bonastre Felino', navCounts.felinoImpagados, true) %><%- subnav('felino') %><% } %>
+      <% if (can('reservas') || can('web')) { %><%- nav('reservas', '/admin/reservas', 'Reservas del local', navCounts.reservasPendientes, true) %><% } %>
+      <% if (can('web')) { %><%- nav('colaboradores', '/admin/colaboradores', 'Colaboradores', navCounts.colabNuevas, true) %><% } %>
+      <% if (can('espacios')) { %><%- nav('espacios', '/admin/espacios', 'Espacios y subdominios') %><% } %>
+      <% if (can('contabilidad')) { %><span class="side-label">Tesorería</span><%- nav('contabilidad', '/admin/contabilidad', 'Contabilidad') %><%- subnav('contabilidad') %><% } %>
+      <% if (can('web')) { %><span class="side-label">Web</span><%- nav('web', '/admin/web', 'Web: menú y páginas') %><%- subnav('web') %><%- nav('agenda', '/admin/agenda', 'Agenda') %><%- nav('medios', '/admin/medios', 'Biblioteca de medios') %><% } %>
+      <% if (can('ajustes') || can('actividad') || user.role === 'admin') { %><span class="side-label">Sistema</span><% } %>
+      <% if (can('ajustes')) { %><%- nav('ajustes', '/admin/ajustes', 'Ajustes') %><%- subnav('ajustes') %><% } %>
+      <% if (user.role === 'admin') { %><%- nav('roles', '/admin/roles', 'Roles y accesos') %><% } %>
+      <% if (can('actividad')) { %><%- nav('actividad', '/admin/actividad', 'Actividad') %><% } %>
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="/" target="_blank" rel="noopener" title="Ver el portal"><%- svg('portal') %><span>Ver el portal</span></a>
+      <div class="side-user">
+        <span class="avatar"><%= user.name.charAt(0).toUpperCase() %></span>
+        <span class="side-user-name"><%= user.name %><small><%= user.role === 'admin' ? 'Administrador/a' : (user.role_name || 'Junta') %> · <a href="/cuenta">Mi cuenta</a></small></span>
+        <form method="post" action="/salir" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="next" value="/">
+          <button class="side-logout" type="submit" title="Salir">Salir</button>
+        </form>
+      </div>
+    </div>
+    </div>
   </aside>
-  <div class="admin-main">
+  <main class="dash-main">
+<%- include('flash') %>

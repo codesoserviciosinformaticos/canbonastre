@@ -1,0 +1,140 @@
+<%- include('../partials/admin-top') %>
+<%
+  var isNew = !page.id;
+  var special = SPECIAL_LINKS.some(function (l) { return l.value === page.url; });
+%>
+<p class="small"><a href="/admin/web">← Web y secciones</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= isNew ? 'Nueva sección' : page.title %></h1>
+    <% if (publicUrl) { %><p class="small"><a href="<%= publicUrl %>" target="_blank" rel="noopener"><%= publicUrl.replace(/^https?:\/\//, '') %> ↗</a></p><% } %>
+  </div>
+</div>
+
+<form method="post" action="/admin/web<%= isNew ? '' : '/' + page.id %>" class="form web-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="web-form-grid">
+    <div>
+      <section class="card">
+        <div class="grid2">
+          <div class="field"><label for="title">Título</label><input id="title" name="title" required maxlength="120" value="<%= page.title || '' %>" data-slug-source></div>
+          <div class="field"><label for="slug">Dirección <span class="opt">(…/web/<em>esta-parte</em>)</span></label><input id="slug" name="slug" maxlength="60" value="<%= page.slug || '' %>" data-slug-preview data-slug-auto="<%= isNew ? '1' : '' %>"></div>
+        </div>
+        <fieldset class="field">
+          <legend>Tipo</legend>
+          <div class="provider-list">
+            <label class="type-opt"><input type="radio" name="kind" value="page" <%= page.kind !== 'link' ? 'checked' : '' %> data-kind><span><strong>Página</strong><small>Con su propio contenido: texto, imágenes, listas…</small></span></label>
+            <label class="type-opt"><input type="radio" name="kind" value="link" <%= page.kind === 'link' ? 'checked' : '' %> data-kind><span><strong>Enlace</strong><small>Lleva a otra parte del portal o a otra web.</small></span></label>
+          </div>
+        </fieldset>
+
+        <div data-kind-show="link" <%= page.kind === 'link' ? '' : 'hidden' %>>
+          <div class="grid2">
+            <div class="field"><label for="link_special">Lleva a</label>
+              <select id="link_special" name="link_special" data-link-special>
+                <% SPECIAL_LINKS.forEach(function (l) { %><option value="<%= l.value %>" <%= page.url === l.value ? 'selected' : '' %>><%= l.label %></option><% }) %>
+                <option value="otra" <%= page.url && !special ? 'selected' : '' %>>Otra dirección…</option>
+              </select>
+            </div>
+            <div class="field" data-link-other <%= page.url && !special ? '' : 'hidden' %>><label for="url">Dirección</label><input id="url" name="url" value="<%= special ? '' : (page.url || '') %>" placeholder="https://…"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-kind-show="page" <%= page.kind === 'link' ? 'hidden' : '' %>>
+        <%
+          var initialBlocks = [];
+          try { initialBlocks = page.blocks ? JSON.parse(page.blocks) : []; } catch (e) { initialBlocks = []; }
+          if (!initialBlocks.length && page.content) initialBlocks = page.hero_image
+            ? [{ type: 'image_text', effect: 'fade-up', bg: 'none', image: page.hero_image, alt: '', side: 'left', html: page.content }]
+            : [{ type: 'text', effect: 'fade-up', bg: 'none', width: 'narrow', html: page.content }];
+        %>
+        <% if (page.id) { %>
+          <a class="visual-cta" href="/admin/web/<%= page.id %>/visual">
+            <span class="visual-cta-ico">✦</span>
+            <span><strong>Abrir el editor visual</strong><small>Arrastra elementos sobre la página real, edita los textos sobre ella y mira cómo queda en móvil.</small></span>
+            <span class="visual-cta-go">Abrir →</span>
+          </a>
+        <% } else { %><p class="notice small">Guarda la sección una vez para poder abrir el <strong>editor visual</strong>.</p><% } %>
+        <div class="editor-head">
+          <h2>Contenido por bloques</h2>
+          <a class="small" href="<%= publicUrl || '#' %>" target="_blank" rel="noopener"><%= publicUrl ? 'Ver la sección ↗' : '' %></a>
+        </div>
+        <p class="hint">Construye la sección con bloques: añádelos, cámbialos de orden con las flechas y elige su fondo y su efecto al aparecer. En los bloques de texto puedes dar formato, <strong>arrastrar imágenes</strong> y <strong>pegar</strong> desde Word u otras webs.</p>
+        <div class="bb" data-bb data-csrf="<%= csrf %>">
+          <div class="bb-list" data-bb-list></div>
+          <div class="bb-add">
+            <span class="bb-add-label">Añadir bloque:</span>
+            <% Object.keys(blockMeta.types).filter(function (t) { return t !== 'row'; }).forEach(function (t) { %><button type="button" class="bb-add-btn" data-bb-add="<%= t %>"><%= blockMeta.types[t] %></button><% }) %>
+          </div>
+        </div>
+        <input type="hidden" name="blocks" data-bb-json>
+        <script type="application/json" id="bb-data"><%- JSON.stringify({ blocks: initialBlocks, meta: blockMeta, specials: SPECIAL_LINKS }).replace(/</g, '\\u003c') %></script>
+        <div class="field" style="margin-top: 14px"><label for="summary">Resumen <span class="opt">(opcional: se usa en las tarjetas; si lo dejas vacío se toma del texto)</span></label><input id="summary" name="summary" maxlength="300" value="<%= page.summary || '' %>"></div>
+      </section>
+      <section class="card ca-card">
+        <h2>Versión en catalán <span class="opt">(opcional: si falta, la web enseña el castellano)</span></h2>
+        <div class="grid2">
+          <div class="field"><label for="title_ca">Títol</label><input id="title_ca" name="title_ca" maxlength="120" value="<%= page.title_ca || '' %>" placeholder="<%= page.title || '' %>"></div>
+          <div class="field" data-kind-show="page" <%= page.kind === 'link' ? 'hidden' : '' %>><label for="summary_ca">Resum</label><input id="summary_ca" name="summary_ca" maxlength="300" value="<%= page.summary_ca || '' %>"></div>
+          <div class="field" data-kind-show="link" <%= page.kind === 'link' ? '' : 'hidden' %>><label for="url_ca">Adreça en català <span class="opt">(si és diferent)</span></label><input id="url_ca" name="url_ca" value="<%= page.url_ca || '' %>" placeholder="https://…"></div>
+        </div>
+        <div data-kind-show="page" <%= page.kind === 'link' ? 'hidden' : '' %>>
+          <% if (page.id) { %>
+            <a class="visual-cta" href="/admin/web/<%= page.id %>/visual?lang=ca">
+              <span class="visual-cta-ico">CA</span>
+              <span><strong>Editar en catalán con el editor visual</strong><small><%= page.blocks_ca ? 'La versión catalana está hecha con bloques.' : 'Parte de una copia del castellano: tradúcela y guarda.' %></small></span>
+              <span class="visual-cta-go">Abrir →</span>
+            </a>
+          <% } %>
+          <% if (!page.blocks_ca) { %>
+            <div class="field"><label>Text en català</label>
+              <div class="rich-lg" data-rich-target="content_ca" data-csrf="<%= csrf %>"></div>
+              <textarea name="content_ca" hidden data-rich-source="content_ca"><%= page.content_ca || '' %></textarea>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card">
+        <h2>Publicación</h2>
+        <label class="check"><input type="checkbox" name="published" value="1" <%= page.published ? 'checked' : '' %>> <span>Publicada (visible en la web)</span></label>
+        <label class="check"><input type="checkbox" name="in_menu" value="1" <%= page.in_menu ? 'checked' : '' %>> <span>Mostrar en el menú</span></label>
+        <div class="field"><label for="parent_id">Ubicación en el menú</label>
+          <select id="parent_id" name="parent_id" <%= hasChildren ? 'disabled' : '' %>>
+            <option value="">Menú principal</option>
+            <% parents.forEach(function (p) { %><option value="<%= p.id %>" <%= page.parent_id === p.id ? 'selected' : '' %>>Dentro de «<%= p.title %>»</option><% }) %>
+          </select>
+          <% if (hasChildren) { %><input type="hidden" name="parent_id" value=""><span class="hint">Tiene subsecciones, así que va en el menú principal.</span><% } %>
+        </div>
+        <button class="btn btn-block" type="submit"><%= isNew ? 'Crear sección' : 'Guardar cambios' %></button>
+      </section>
+      <section class="card">
+        <h2>Imagen de cabecera</h2>
+        <div class="img-pick img-pick-col">
+          <% if (page.hero_image) { %><img src="<%= page.hero_image %>" alt="" data-img-preview><% } else { %><img alt="" data-img-preview hidden><% } %>
+          <input name="hero_image" value="<%= page.hero_image || '' %>" placeholder="/media/… o https://…">
+          <button type="button" class="btn btn-sm btn-ghost" data-upload data-csrf="<%= csrf %>">Subir imagen</button>
+        </div>
+        <span class="hint">Aparece de fondo en la cabecera de la sección y en su tarjeta.</span>
+      </section>
+    </aside>
+  </div>
+</form>
+
+<% if (!isNew) { %>
+<details class="card danger-zone">
+  <summary>Eliminar esta sección</summary>
+  <p class="small">Se borra de la web y del menú. No se puede deshacer<% if (hasChildren) { %>; antes tienes que mover o borrar sus subsecciones<% } %>.</p>
+  <form method="post" action="/admin/web/<%= page.id %>/eliminar" data-confirm="¿Eliminar la sección «<%= page.title %>»? No se puede deshacer.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger" type="submit" <%= hasChildren ? 'disabled' : '' %>>Eliminar sección</button>
+  </form>
+</details>
+<% } %>
+<script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/bloques.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/formularios.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

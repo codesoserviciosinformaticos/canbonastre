@@ -1,0 +1,13 @@
+<div class="notice notice-strong" role="note">
+  <p class="notice-title"><%= t('Cobro anual automático en tu tarjeta') %></p>
+  <ul>
+    <li><%= t('Hoy se cobrarán') %> <strong><%= feeText %></strong> <%= t('y quedarás dado/a de alta durante un año.') %></li>
+    <li><%= t('Después,') %> <strong><%= t('cada año se cobrarán automáticamente') %> <%= feeText %> <%= t('en la misma tarjeta') %></strong><%= t(', en la misma fecha, hasta que canceles la renovación.') %></li>
+    <li><%= t('Puedes cancelar la renovación en cualquier momento desde esta página; seguirás siendo socio/a hasta el final del año pagado y no se te cobrará nada más.') %></li>
+    <li><%= t('Introducirás la tarjeta en la página segura de la pasarela de pago, que puede pedirte confirmación de tu banco. La asociación no ve ni guarda el número de tu tarjeta.') %></li>
+  </ul>
+</div>
+<% if (!locals.noCheck) { %>
+<label class="check check-key"><input type="checkbox" name="recurring" value="1" required>
+  <span><%= consent %></span></label>
+<% } %>

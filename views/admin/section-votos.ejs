@@ -1,0 +1,69 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <div>
+    <h1>Votaciones</h1>
+    <p class="muted">Todas las consultas de los espacios de votación<% if (spaces.length) { %> (<%= spaces.map(function (s) { return s.slug + '.' + cfg.baseDomain; }).join(', ') %>)<% } %>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/votos/csv<%= estado ? '?estado=' + estado : '' %>">Exportar resultados (CSV)</a>
+    <a class="btn" href="/admin/votos/nuevo">+ Nueva votación</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= items.length %></span><span>Votaciones<%= estado ? ' (' + STATE[estado].toLowerCase() + ')' : '' %></span></div>
+  <div class="stat"><span class="stat-n"><%= items.filter(function (i) { return i.state === 'abierto'; }).length %></span><span>Abiertas ahora</span></div>
+  <div class="stat"><span class="stat-n"><%= ballotsTotal %></span><span>Votos emitidos</span></div>
+  <div class="stat"><span class="stat-n"><%= census.socios %></span><span>Socios al corriente (pueden votar)</span></div>
+</div>
+
+<%- include('_state-tabs') %>
+
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Votación</th><th>Espacio</th><th>Estado</th><th>Cierre</th><th class="num">Votantes</th><th class="num">Participación</th><th>Opción más votada</th><th></th></tr></thead>
+  <tbody>
+  <% if (!items.length) { %><tr><td colspan="8" class="muted">No hay votaciones<%= estado ? ' en este estado' : '' %>. <a href="/admin/votos/nuevo">Crea una</a>.</td></tr><% } %>
+  <% items.forEach(function (i) { var top = i.options[0]; %>
+    <tr>
+      <td><a href="#v<%= i.id %>"><strong><%= i.title %></strong></a><br><a class="pub-url" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva"><%= spaceUrl(i.slug, '/i/' + i.id).replace(/^https?:\/\//, '') %> ↗</a></td>
+      <td class="small"><span class="swatch" style="background: <%= i.color %>"></span><%= i.space_title %></td>
+      <td><span class="state state-<%= i.state %>"><%= STATE[i.state] %></span></td>
+      <td class="small nowrap"><%= i.closes_at ? fmtDate(i.closes_at) : '—' %></td>
+      <td class="num"><strong><%= i.n_ballots %></strong></td>
+      <td class="num small"><%= i.census ? String(Math.round(i.n_ballots * 1000 / i.census) / 10).replace('.', ',') : 0 %>%<br><span class="muted"><%= (i.cfg.electorate || site.vote_electorate_default) === 'vecinos' ? 'vecinos' : 'socios' %></span></td>
+      <td class="small"><%= top && top.votes ? top.label + ' (' + top.votes + ')' : '—' %></td>
+      <td class="right nowrap">
+        <a class="btn btn-sm" href="/admin/items/<%= i.id %>/datos">Votantes</a>
+        <a class="btn btn-sm btn-ghost" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva">Ver ↗</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>">Editar</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>/csv" title="Exportar CSV">CSV</a>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+
+<% if (items.length) { %>
+<h2 class="section-title">Resultados</h2>
+<div class="results-grid">
+  <% items.forEach(function (i) { %>
+    <section class="card" id="v<%= i.id %>">
+      <div class="card-head">
+        <div>
+          <h3><%= i.title %></h3>
+          <a class="pub-url" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva"><%= spaceUrl(i.slug, '/i/' + i.id).replace(/^https?:\/\//, '') %> ↗</a>
+          <p class="small muted"><span class="state state-<%= i.state %>"><%= STATE[i.state] %></span> · <%= i.space_title %><%= i.cfg.max_choices > 1 ? ' · hasta ' + i.cfg.max_choices + ' opciones por vecino' : '' %></p>
+        </div>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>/csv">Exportar</a>
+      </div>
+      <% if (i.options.length) { %>
+        <%- include('_results-table', { options: i.options, ballots: i.n_ballots }) %>
+      <% } else { %><p class="muted small">Sin opciones definidas.</p><% } %>
+    </section>
+  <% }) %>
+</div>
+<p class="hint">Voto secreto: los totales no se pueden vincular con ningún vecino. En «Votantes» ves quién ha participado, nunca qué ha votado.</p>
+<% } %>
+<%- include('../partials/admin-bottom') %>

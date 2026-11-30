@@ -43,6 +43,11 @@
     <label for="description">Descripción <span class="opt">(se muestra en la portada del espacio)</span></label>
     <textarea id="description" name="description" rows="4" maxlength="3000"><%= s.description || '' %></textarea>
   </div>
+  <fieldset class="fieldset ca-card">
+    <legend>En catalán <span class="opt">(opcional)</span></legend>
+    <div class="field"><label for="title_ca">Títol</label><input id="title_ca" name="title_ca" maxlength="150" value="<%= s.title_ca || '' %>"></div>
+    <div class="field"><label for="description_ca">Descripció</label><textarea id="description_ca" name="description_ca" rows="3" maxlength="3000"><%= s.description_ca || '' %></textarea></div>
+  </fieldset>
   <div class="grid3">
     <div class="field">
       <label for="status">Estado</label>

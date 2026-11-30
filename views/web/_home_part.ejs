@@ -1,0 +1,237 @@
+<%
+  // Una parte fija de la portada (se coloca y ordena con el editor visual como un bloque más)
+  var PART = [
+    { type: 'votacion', title: t('Votaciones'), text: t('Decide con nosotros en las consultas de la asociación.'), cta: t('Ir a votar') },
+    { type: 'peticion', title: t('Firmas'), text: t('Apoya con tu firma las peticiones del barrio.'), cta: t('Firmar') },
+    { type: 'sugerencias', title: t('Sugerencias'), text: t('Haz llegar tus ideas, quejas y propuestas a la junta.'), cta: t('Enviar una idea') }
+  ];
+  var spaceOf = function (t) { return navSpaces.filter(function (n) { return n.type === t; })[0]; };
+  var slides = home.slides;
+  var socioHref = sociosUrl || portalUrl('/hazte-socio');
+%>
+<% if (part === 'carrusel') { %>
+<!-- Portada: carrusel -->
+<%- include('_carrusel', { slides: slides, car: home.car }) %>
+<% } else if (part === 'participa') { %>
+<!-- Participa: bloque del portal vecinal -->
+<section class="w-wrap w-part-cards" aria-label="Participa">
+  <% PART.forEach(function (p) { var sp = spaceOf(p.type); if (!sp) return; var open = openByType[p.type] || 0; %>
+    <a class="w-part-card w-part-<%= p.type %>" href="<%= spaceUrl(sp.slug) %>">
+      <span class="w-part-icon"><%- icon(p.type, 26) %></span>
+      <span class="w-part-body">
+        <strong><%= p.title %></strong>
+        <span><%= p.text %></span>
+        <em><%= open ? open + ' ' + (open === 1 ? t('abierta ahora') : t('abiertas ahora')) : p.cta %> →</em>
+      </span>
+    </a>
+  <% }) %>
+</section>
+<% } else if (part === 'intro') { %>
+<!-- Quiénes somos -->
+<section class="w-section">
+  <div class="w-wrap w-split">
+    <div class="w-split-media">
+      <span class="w-split-img"><img src="<%= intro && intro.hero_image ? intro.hero_image : slides[0] && slides[0].image %>" alt="<%= t('Vecinos y vecinas de Can Bonastre en una actividad de la asociación') %>" loading="lazy"></span>
+      <div class="w-badge-card">
+        <strong><%= feeText %></strong><span><%= t('al año, por toda la familia') %></span>
+      </div>
+    </div>
+    <div class="w-split-text">
+      <p class="w-eyebrow"><%= t('Quiénes somos') %></p>
+      <h2 class="w-h2"><%= t('Un barrio mejor, entre todos') %></h2>
+      <p class="w-lead"><%= t('Somos una asociación de vecinos enfocada en invertir recursos para organizar actividades para todas las edades.') %></p>
+      <p><%= t('Nuestro local social es un lugar de encuentro para todos nuestros socios, donde se puede pasar un buen rato entre vecinos y amigos. Y una de las tareas más importantes, y que menos se ven, es nuestra representación activa frente a entidades como el Ayuntamiento de Piera, buscando siempre mejorar nuestro barrio.') %></p>
+      <ul class="w-checks">
+        <li><%= t('Actividades gratuitas para los más pequeños') %></li>
+        <li><%= t('Fiesta Mayor, verbenas, música y espectáculos') %></li>
+        <li><%= t('Alumbrado, calles e instalaciones: velamos por todo') %></li>
+      </ul>
+      <a class="w-btn w-btn-outline" href="<%= portalUrl('/web/la-asociacion') %>"><%= t('Más sobre nosotros') %></a>
+    </div>
+  </div>
+</section>
+<% } else if (part === 'socio') { %>
+<!-- Hazte socio / ya eres socio -->
+<% if (locals.isMember) { %>
+<section class="w-socio">
+  <div class="w-wrap w-socio-in">
+    <div>
+      <p class="w-eyebrow w-eyebrow-gold">✓ <%= t('Ya eres socio/a') %></p>
+      <h2 class="w-h2"><%= t('Gracias por formar parte de la asociación') %></h2>
+      <p><%= t('Tu cuota hace posibles las fiestas, las actividades y la defensa del barrio. Únete al grupo de WhatsApp de socios para enterarte de todo antes que nadie.') %></p>
+    </div>
+    <div class="w-socio-actions">
+      <%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa w-btn-lg', label: t('Unirme al WhatsApp de socios') }) %>
+      <a class="w-btn w-btn-ghost-light" href="<%= portalUrl('/cuenta') %>"><%= t('Mi cuenta') %></a>
+    </div>
+  </div>
+</section>
+<% } else { %>
+<section class="w-socio">
+  <div class="w-wrap w-socio-in">
+    <div>
+      <p class="w-eyebrow w-eyebrow-gold"><%= t('Hazte socio/a') %></p>
+      <h2 class="w-h2"><%= t('Asociarte implica solidaridad') %></h2>
+      <p><%- t('SOCIO_TXT').replace('{fee}', feeText) %></p>
+      <ul class="w-checks w-checks-light">
+        <li><%- t('SOCIO_LOCAL') %></li>
+        <li><%= t('Votas en las consultas de la asociación y decides con nosotros.') %></li>
+        <% if (site.whatsapp_socios_url) { %><li><%= t('Acceso al grupo de WhatsApp exclusivo de socios.') %></li><% } %>
+      </ul>
+    </div>
+    <div class="w-socio-actions">
+      <a class="w-btn w-btn-gold w-btn-lg" href="<%= socioHref %>"><%= t('Quiero ser socio/a') %></a>
+      <span><%= t('Alta en 2 minutos · renovación automática') %></span>
+    </div>
+  </div>
+</section>
+<% } %>
+<% } else if (part === 'servicios') { %>
+<!-- Qué hacemos -->
+<section class="w-section">
+  <div class="w-wrap">
+    <div class="w-section-head">
+      <p class="w-eyebrow"><%= t('Qué hacemos') %></p>
+      <h2 class="w-h2"><%= t('Vida de barrio todo el año') %></h2>
+    </div>
+    <div class="w-features">
+      <a class="w-feature" href="<%= portalUrl('/web/agenda') %>">
+        <span class="w-feature-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span>
+        <h3><%= t('Actividades') %></h3>
+        <p><%= t('Organizamos todo tipo de actividades gratuitas para los más pequeños.') %></p>
+        <span class="w-more"><%= t('Ver la agenda →') %></span>
+      </a>
+      <a class="w-feature" href="<%= portalUrl('/web/agenda') %>">
+        <span class="w-feature-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg></span>
+        <h3><%= t('Eventos') %></h3>
+        <p><%= t('Fiesta Mayor, verbenas, música, espectáculos… para disfrutar en familia.') %></p>
+        <span class="w-more"><%= t('Próximos eventos →') %></span>
+      </a>
+      <a class="w-feature" href="<%= portalUrl('/web/local-social') %>">
+        <span class="w-feature-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></span>
+        <h3><%= t('Local social') %></h3>
+        <p><%= t('Punto de encuentro de los socios y espacio para tus celebraciones particulares.') %></p>
+        <span class="w-more"><%= t('Reservar el local →') %></span>
+      </a>
+      <a class="w-feature" href="<%= site.facebook_url || portalUrl('/web/la-asociacion') %>" <% if (site.facebook_url) { %>target="_blank" rel="noopener noreferrer"<% } %>>
+        <span class="w-feature-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg></span>
+        <h3><%= t('Representación') %></h3>
+        <p><%= t('Velamos por el bienestar de los vecinos y las instalaciones allá donde sea necesario.') %></p>
+        <span class="w-more"><%= t('Síguenos en Facebook →') %></span>
+      </a>
+    </div>
+  </div>
+</section>
+<% } else if (part === 'destacado') { %>
+<% if (home.featured) { %>
+<!-- Destacado (fiestas) -->
+<section class="w-featured">
+  <div class="w-wrap w-featured-in">
+    <img class="w-featured-img" src="<%= home.featured.image %>" alt="<%= t('Cartel') %>: <%= home.featured.title %>" loading="lazy">
+    <div class="w-featured-text">
+      <p class="w-eyebrow w-eyebrow-gold"><%= t('Destacado') %></p>
+      <h2 class="w-h2"><%= home.featured.title %></h2>
+      <p class="w-lead"><%= home.featured.text %></p>
+      <% if (home.featured.href) { %><a class="w-btn w-btn-gold w-btn-lg" href="<%= home.featured.href %>"><%= t('Ver todas las actividades') %></a><% } %>
+    </div>
+  </div>
+</section>
+<% } %>
+<% } else if (part === 'agenda') { %>
+<% var evs = (locals.events && events.length) ? events : (locals.pastEvents || []); %>
+<% if (evs.length) { %>
+<!-- Agenda -->
+<section class="w-section">
+  <div class="w-wrap">
+    <div class="w-section-head w-section-head-row">
+      <div><p class="w-eyebrow"><%= t('Agenda') %></p><h2 class="w-h2"><%= events.length ? t('Próximos eventos') : t('Últimos eventos') %></h2></div>
+      <a class="w-btn w-btn-outline" href="<%= portalUrl('/agenda') %>"><%= t('Toda la agenda') %></a>
+    </div>
+    <div class="ev-cards">
+      <% evs.forEach(function (e) { var d = new Date(e.starts_at); %>
+        <a class="ev-card" href="<%= portalUrl('/agenda/' + e.id) %>">
+          <span class="ev-card-img <%= e.image ? '' : 'ev-card-noimg' %>"><% if (e.image) { %><img src="<%= e.image %>" alt="" loading="lazy"><% } %></span>
+          <span class="ev-date"><strong><%= d.toLocaleDateString(dateLocale, { day: 'numeric', timeZone: 'Europe/Madrid' }) %></strong><%= (lang === 'ca' ? ['GEN','FEB','MAR','ABR','MAI','JUN','JUL','AGO','SET','OCT','NOV','DES'] : ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'])[Number(d.toLocaleDateString('en-US', { month: 'numeric', timeZone: 'Europe/Madrid' })) - 1] %><small><%= d.getFullYear() %></small></span>
+          <span class="ev-card-body"><strong><%= e.title %></strong><span><%= e.location || '' %></span></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+<% } else if (part === 'decide') { %>
+<!-- Decide con nosotros: lo que está abierto en el portal -->
+<section class="w-section w-section-alt">
+  <div class="w-wrap">
+    <div class="w-section-head w-section-head-row">
+      <div>
+        <p class="w-eyebrow"><%= t('Portal vecinal') %></p>
+        <h2 class="w-h2"><%= t('Decide con nosotros') %></h2>
+        <p class="w-muted"><%= t('Las decisiones del barrio se toman mejor entre todos. Vota, firma y propone desde casa.') %></p>
+      </div>
+      <a class="w-btn w-btn-outline" href="<%= portalUrl('/participa') %>"><%= t('Ir al portal vecinal') %></a>
+    </div>
+    <% if (items.length) { %>
+      <div class="w-items">
+        <% items.slice(0, 6).forEach(function (i) { %>
+          <a class="w-item" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>">
+            <span class="w-item-type w-type-<%= i.type %>"><%- icon(i.type, 15) %><%= TYPES[i.type].short %></span>
+            <strong><%= i.title %></strong>
+            <span class="w-item-meta">
+              <% if (i.type === 'peticion') { %><%= i.n_signatures %> <%= t('firmas') %><% } else if (i.type === 'votacion') { %><%= i.n_ballots %> <%= t('votos') %><% } else { %><%= t('Abierto a propuestas') %><% } %>
+              <% if (i.closes_at) { %> · <%= t('cierra el') %> <%= fmtDay(i.closes_at) %><% } %>
+            </span>
+          </a>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="w-empty"><%= t('Ahora mismo no hay consultas abiertas.') %> <a href="<%= vecinosUrl || '/registro' %>"><%= t('Regístrate gratis') %></a> <%= t('y te enterarás de las próximas.') %></div>
+    <% } %>
+    <% if (community.vecinos >= 25) { /* las cifras se muestran cuando ya son representativas */ %>
+    <ul class="w-stats">
+      <li><strong><%= community.vecinos %></strong><span><%= t('vecinos registrados') %></span></li>
+      <li><strong><%= community.socios %></strong><span><%= t('socios') %></span></li>
+      <li><strong><%= community.firmas %></strong><span><%= t('firmas recogidas') %></span></li>
+    </ul>
+    <% } %>
+  </div>
+</section>
+<% } else if (part === 'entidades') { %>
+<% if (entidades.length) { %>
+<!-- Entidades del barrio -->
+<section class="w-section">
+  <div class="w-wrap">
+    <div class="w-section-head w-section-head-row">
+      <div>
+        <p class="w-eyebrow"><%= t('Entidades') %></p>
+        <h2 class="w-h2"><%= t('El barrio, en movimiento') %></h2>
+      </div>
+      <a class="w-btn w-btn-outline" href="<%= portalUrl('/web/entidades') %>"><%= t('Todas las entidades') %></a>
+    </div>
+    <div class="w-cards">
+      <% entidades.forEach(function (e) { %>
+        <a class="w-card" href="<%= portalUrl('/web/' + e.slug) %>">
+          <% if (e.hero_image) { %><span class="w-card-img"><img src="<%= e.hero_image %>" alt="" loading="lazy"></span><% } %>
+          <span class="w-card-body"><strong><%= e.title %></strong><span><%= e.summary %></span></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+<% } else if (part === 'contacto') { %>
+<!-- Contacto -->
+<section class="w-contact-band">
+  <div class="w-wrap w-contact-band-in">
+    <div>
+      <h2 class="w-h2"><%= t('¿Hablamos?') %></h2>
+      <p><%= t('Estamos en el local social, C/ de l\'Associació, 12. Escríbenos o llámanos para lo que necesites.') %></p>
+    </div>
+    <div class="w-contact-actions">
+      <% if (site.contact_phone) { %><a class="w-btn w-btn-light w-btn-lg" href="tel:+34<%= String(site.contact_phone).replace(/\D/g, '') %>"><%= site.contact_phone %></a><% } %>
+      <% if (site.contact_email) { %><a class="w-btn w-btn-glass w-btn-lg" href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %>
+      <% if (site.whatsapp_url) { %><a class="w-btn w-btn-wa w-btn-lg" href="<%= site.whatsapp_url %>" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 18.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg> <%= t('Únete al grupo de WhatsApp') %></a><% } %>
+    </div>
+  </div>
+</section>
+<% } %>

@@ -1,0 +1,92 @@
+<%
+  // Formulario de donación mensual de Can Bonastre Felino (sección «Can Bonastre Felino»)
+  var F = felino; var v = F.v || {};
+  var amounts = [500, 1000, 1500, 2000];
+  var cur = parseInt(v.amount, 10) || 500;
+%>
+<section class="res-section" id="donar">
+  <div class="res-grid fel-grid">
+    <div class="card res-card">
+      <h2 class="w-h2"><%= t('Hazte padrino o madrina de los gatos') %></h2>
+      <p><%- t('FEL_INTRO') %></p>
+      <% if (F.cancelled) { %><div class="notice"><%= t('Has cancelado el pago. No se ha cobrado nada.') %></div><% } %>
+      <% if (F.errors && F.errors.length) { %><div class="alert alert-error"><ul><% F.errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div><% } %>
+      <form method="post" action="/felino/donar" class="form" data-felino>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <fieldset class="field fel-amounts">
+          <legend><%= t('Tu aportación mensual') %></legend>
+          <% amounts.forEach(function (a) { %>
+            <label class="fel-amount"><input type="radio" name="amount" value="<%= a / 100 %>" <%= cur === a ? 'checked' : '' %>><span><%= a / 100 %> €<small>/<%= t('mes') %></small></span></label>
+          <% }) %>
+          <label class="fel-amount fel-other"><input type="radio" name="amount" value="otra" <%= amounts.indexOf(cur) === -1 ? 'checked' : '' %>><span><%= t('Otra') %></span></label>
+          <input class="fel-other-input" name="amount_other" type="number" min="5" max="500" step="1" placeholder="<%= t('€ al mes (mín. 5)') %>" value="<%= amounts.indexOf(cur) === -1 ? cur / 100 : '' %>" aria-label="<%= t('Otra cantidad en euros al mes') %>">
+        </fieldset>
+        <div class="form-grid">
+          <div class="field"><label for="f-name"><%= t('Nombre y apellidos') %></label><input id="f-name" name="name" required maxlength="120" autocomplete="name" value="<%= v.name || (user && user.name) || '' %>"></div>
+          <div class="field"><label for="f-email"><%= t('Email') %></label><input id="f-email" name="email" type="email" required autocomplete="email" value="<%= v.email || (user && user.email) || '' %>"></div>
+          <div class="field"><label for="f-phone"><%= t('Teléfono') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="f-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="<%= v.phone || (user && user.phone) || '' %>"></div>
+        </div>
+        <%- include('../partials/legal-info', { ctx: 'felino' }) %>
+        <div class="checks">
+          <% if (F.recurring) { %>
+            <label class="check check-key"><input type="checkbox" name="recurring" value="1" required>
+              <span><%- t('FEL_AUTH').replace('{concept}', F.concept) %></span></label>
+          <% } %>
+          <label class="check"><input type="checkbox" name="accept" value="1" required>
+            <span><%= t('He leído la información sobre protección de datos y acepto la') %> <a href="<%= portalUrl('/privacidad') %>" target="_blank" rel="noopener"><%= t('política de privacidad') %></a>.</span></label>
+        </div>
+        <%- include('../partials/captcha') %>
+        <button class="btn sign-btn" type="submit"><%= F.recurring ? t('Continuar al pago seguro') : t('Quiero colaborar') %></button>
+        <p class="small muted"><%= t('El pago se hace en la página segura de la pasarela: la asociación no ve ni guarda el número de tu tarjeta.') %></p>
+      </form>
+    </div>
+    <aside class="card res-busy fel-aside">
+      <img src="/media/felino-gatito-durmiendo.jpg" alt="<%= t('Gatito durmiendo') %>" loading="lazy">
+      <% if (site.whatsapp_felino_url) { %><a class="w-btn w-btn-wa w-btn-block fel-wa" href="<%= site.whatsapp_felino_url %>" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg> <%= t('Grupo de WhatsApp de los gatos') %></a><% } %>
+      <h3><%= t('¿A qué se destina?') %></h3>
+      <ul class="plain fel-list">
+        <li><%= t('✂️ Esterilizaciones con clínicas veterinarias') %></li>
+        <li><%= t('🥣 Comida y agua para las colonias') %></li>
+        <li><%= t('🩺 Atención veterinaria de urgencia') %></li>
+        <li><%= t('🏠 A la larga, un hogar digno para todos') %></li>
+      </ul>
+      <p class="small muted"><%= t('¿Ya colaboras y quieres darte de baja? Usa el enlace que recibiste al darte de alta o escríbenos a') %> <%= site.contact_email %>.</p>
+    </aside>
+  </div>
+</section>
+<% if (!F.noMap && F.mapLocked) { %>
+<section class="res-section fel-map" id="colonias">
+  <div class="card res-card fel-lock">
+    <div class="fel-lock-icon">🔒</div>
+    <h2 class="w-h2"><%= t('Las colonias de gatos de Can Bonastre') %></h2>
+    <p><strong><%= t('Este mapa solo está disponible para los socios de Can Bonastre Felino.') %></strong></p>
+    <p class="muted"><%= t('Para proteger a los gatos, la ubicación de las colonias solo la ven quienes colaboran cada mes con Can Bonastre Felino.') %></p>
+    <p class="fel-lock-actions">
+      <a class="btn" href="<%= portalUrl('/felino/donar') %>"><%= t('Hazte socio/a de Can Bonastre Felino') %></a>
+      <% if (!F.loggedIn) { %><a class="btn btn-ghost" href="/entrar?next=<%= encodeURIComponent(currentUrl + '#colonias') %>"><%= t('Ya soy socio/a: entrar') %></a><% } %>
+    </p>
+  </div>
+</section>
+<% } %>
+<% if (!F.noMap && F.colonies && F.colonies.length) { var CT = F.colTotals; %>
+<section class="res-section fel-map" id="colonias">
+  <div class="card res-card">
+    <h2 class="w-h2"><%= t('Las colonias de gatos de Can Bonastre') %></h2>
+    <p class="muted"><%= t('Colonias activas que cuidamos entre todos. El número de cada punto es el total de gatos de la colonia.') %></p>
+    <div class="fel-kpis">
+      <div><strong><%= CT.colonias %></strong><span><%= t('colonias') %></span></div>
+      <div><strong><%= CT.machos %></strong><span>♂ <%= t('gatos') %></span></div>
+      <div><strong><%= CT.hembras %></strong><span>♀ <%= t('gatas') %></span></div>
+      <div><strong><%= CT.crias %></strong><span><%= t('crías') %></span></div>
+      <div><strong><%= CT.pct %> %</strong><span><%= t('esterilizados') %></span><span class="kpi-sub">♂ <%= CT.pctMachos %> % · ♀ <%= CT.pctHembras %> %</span></div>
+    </div>
+    <div id="mapa-colonias" class="fel-mapbox" data-center="41.5047,1.7743" data-static data-public></div>
+    <p class="small"><a href="<%= portalUrl('/colonias-felinas') %>" target="_blank" rel="noopener">⛶ <%= t('Ver el mapa a pantalla completa') %></a></p>
+    <p class="small muted"><span class="fel-dot fel-dot-ok"></span> <%= t('Todos esterilizados') %> <span class="fel-dot fel-dot-pend"></span> <%= t('Con gatos por esterilizar') %></p>
+  </div>
+</section>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<script type="application/json" id="colonias-data"><%- JSON.stringify({ approx: true, colonies: F.colonies, lang: lang }).replace(/</g, '\u003c') %></script>
+<script src="/static/vendor/leaflet/leaflet.js" defer></script>
+<script src="/static/js/colonias.js?v=<%= assetV %>" defer></script>
+<% } %>

@@ -1,42 +1,70 @@
 <!doctype html>
-<html lang="es">
+<html lang="<%= locals.lang || 'es' %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title ? title + ' · ' : '' %><%= space && title !== space.title ? space.title + ' · ' : '' %><%= site.site_name %></title>
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="icon" type="image/png" href="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>">
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetV %>">
+  <% if (locals.webMode) { %><link rel="stylesheet" href="/static/web.css?v=<%= assetV %>"><% } %>
+  <script src="/static/app.js?v=<%= assetV %>" defer></script>
+  <style><%- locals.brandCss || "" %></style>
 </head>
-<body class="<%= locals.bodyClass || '' %>" style="--accent: <%= space ? space.color : '#1f6f5c' %>">
-<header class="topbar">
-  <div class="wrap topbar-in">
-    <% if (space) { %>
-      <a class="brand" href="<%= base || '/' %>"><span class="brand-mark"></span><span><small><%= TYPES[space.type].label %></small><%= space.title %></span></a>
-    <% } else { %>
-      <a class="brand" href="<%= portalUrl('/') %>"><span class="brand-mark"></span><span><small><%= site.site_tagline %></small><%= site.site_name %></span></a>
-    <% } %>
-    <nav class="topnav">
-      <% if (space) { %><a href="<%= portalUrl('/') %>">Portal vecinal</a><% } %>
+<%
+  // Apartados del menú: si hay varios espacios del mismo tipo, se muestra su título
+  var typeCount = {};
+  navSpaces.forEach(function (n) { typeCount[n.type] = (typeCount[n.type] || 0) + 1; });
+  var onHome = !space && (path === '/' || path === '/participa') && !locals.webHome;
+  var switchNext = encodeURIComponent(currentUrl);
+%>
+<body data-cookie-domain="<%= locals.cookieDomain || '' %>" class="<%= locals.bodyClass || '' %> <%= locals.webMode ? 'theme-web' : '' %>" style="--accent: <%= space && !locals.webMode ? space.color : (locals.brand ? brand.primary : '#a3141b') %>">
+<% if (locals.webMode) { %>
+<%- include('web-header', { switchNext: switchNext, typeCount: typeCount }) %>
+<% } else { %>
+<header class="site-header">
+  <div class="wrap site-header-top">
+    <a class="brand" href="<%= portalUrl('/') %>">
+      <img class="brand-logo" src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="40" height="40">
+      <span class="brand-text"><small>Associació de Veïns</small>Can Bonastre</span>
+    </a>
+    <div class="account">
       <% if (user) { %>
-        <% if (isStaff) { %><a href="<%= portalUrl('/admin') %>">Panel</a><% } %>
-        <a href="<%= portalUrl('/cuenta') %>">Mi cuenta</a>
+        <% if (isStaff) { %><a class="account-link" href="<%= portalUrl('/admin') %>"><%- icon('panel', 18) %><span>Panel</span></a><% } %>
+        <a class="account-link" href="<%= portalUrl('/cuenta') %>"><%- icon('usuario', 18) %><span>Mi cuenta</span></a>
         <form method="post" action="/salir" class="inline">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="hidden" name="next" value="<%= space ? (base || '/') : '/' %>">
-          <button class="linklike" type="submit">Salir</button>
+          <button class="btn btn-sm btn-ghost" type="submit">Salir</button>
         </form>
       <% } else { %>
-        <a href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">Entrar</a>
-        <a class="btn btn-sm" href="/registro?next=<%= encodeURIComponent(currentUrl) %>">Registrarse</a>
+        <a class="account-link" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>"><%- icon('usuario', 18) %><span>Entrar</span></a>
+        <a class="btn btn-sm" href="<%= vecinosUrl || '/registro' %>">Registrarse</a>
       <% } %>
-    </nav>
+    </div>
   </div>
+  <nav class="site-nav" aria-label="Apartados del portal">
+    <div class="wrap site-nav-in">
+      <a class="site-nav-link <%= onHome ? 'on' : '' %>" href="<%= portalUrl('/') %>"><%- icon('inicio', 18) %><span>Inicio</span></a>
+      <% navSpaces.forEach(function (n) { %>
+        <a class="site-nav-link <%= space && space.id === n.id ? 'on' : '' %> <%= n.type === 'socios' ? 'is-cta' : '' %>" href="<%= spaceUrl(n.slug) %>">
+          <%- icon(n.type, 18) %><span><%= typeCount[n.type] > 1 ? n.title : TYPES[n.type].short %></span>
+        </a>
+      <% }) %>
+    </div>
+  </nav>
 </header>
+<% } %>
 <% if (user && user.status === 'pendiente') { %>
-  <div class="banner banner-warn"><div class="wrap">Tu cuenta está <strong>pendiente de validación</strong> por la junta. Mientras tanto puedes firmar y enviar sugerencias, pero no votar.</div></div>
+  <div class="banner banner-warn"><div class="wrap">Tu cuenta está <strong>pendiente de validación</strong> por la junta.</div></div>
 <% } %>
 <% if (locals.staffPreview) { %>
   <div class="banner banner-info"><div class="wrap">Vista previa de la junta: este espacio está en <strong>borrador</strong> y los vecinos no lo ven.</div></div>
 <% } %>
-<main class="<%= locals.wide ? 'wrap-wide' : 'wrap' %> main">
+<% if (locals.webHome) { %>
 <%- include('flash') %>
+<main class="main-web">
+<% } else { %>
+<% if (onHome) { %><%- include('flash') %><% } %>
+<main class="<%= locals.wide ? 'wrap-wide' : 'wrap' %> main <%= onHome ? 'main-home' : '' %> <%= locals.webMode ? 'main-in-web' : '' %>">
+<% if (!onHome) { %><%- include('flash') %><% } %>
+<% } %>

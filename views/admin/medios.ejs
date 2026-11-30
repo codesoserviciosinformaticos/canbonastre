@@ -1,0 +1,38 @@
+<%- include('../partials/admin-top') %>
+<% var confirmId = parseInt((locals.query && query.confirmar) || '0', 10); %>
+<div class="page-head">
+  <div>
+    <h1>Biblioteca de medios</h1>
+    <p class="muted">Todas las imágenes de la web. Puedes usarlas en las secciones, la agenda y la portada con el botón «Biblioteca».</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" data-library-upload data-csrf="<%= csrf %>">+ Subir imágenes</button>
+  </div>
+</div>
+<div class="media-drop" data-media-drop data-csrf="<%= csrf %>">Arrastra aquí imágenes desde tu ordenador para subirlas</div>
+<div class="media-grid">
+  <% if (!items.length) { %><p class="muted">No hay imágenes todavía. Súbelas o impórtalas desde canbonastre.org en «Importar».</p><% } %>
+  <% items.forEach(function (m) { %>
+    <figure class="media-item" id="m<%= m.id %>">
+      <a href="<%= m.url %>" target="_blank" rel="noopener"><img src="<%= m.url %>" alt="<%= m.title || '' %>" loading="lazy"></a>
+      <figcaption>
+        <form method="post" action="/admin/medios/<%= m.id %>" class="media-title">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="title" value="<%= m.title || '' %>" placeholder="Descripción" aria-label="Descripción de la imagen">
+        </form>
+        <span class="small muted"><%= m.size ? Math.round(m.size / 1024) + ' KB' : '' %><%= m.source_url ? ' · de la web antigua' : '' %></span>
+        <span class="media-actions">
+          <button type="button" class="btn btn-sm btn-ghost" data-copy="<%= m.url %>">Copiar dirección</button>
+          <form method="post" action="/admin/medios/<%= m.id %>/eliminar" class="inline" <%= confirmId === m.id ? '' : 'data-confirm="¿Eliminar esta imagen?"' %>>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <% if (confirmId === m.id) { %><input type="hidden" name="forzar" value="1"><button class="btn btn-sm btn-danger" type="submit">Borrar igualmente</button>
+            <% } else { %><button class="btn btn-sm btn-ghost" type="submit">Borrar</button><% } %>
+          </form>
+        </span>
+      </figcaption>
+    </figure>
+  <% }) %>
+</div>
+<script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/formularios.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,54 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <div>
+    <h1>Socios y cuotas</h1>
+    <p class="muted">Cuota actual: <strong><%= fmtMoney(fee) %>/año</strong> · Cobro: <strong><%= provider.label %></strong>
+      <% spaces.forEach(function (s) { %> · <a class="pub-url" href="<%= spaceUrl(s.slug) %>" target="_blank" rel="noopener"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %> ↗</a><% }) %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/admin/socios/nuevo">+ Nuevo socio/a</a>
+    <a class="btn btn-ghost" href="/admin/socios/pagos.csv">Exportar pagos (CSV)</a>
+    <a class="btn btn-ghost" href="/admin/socios/csv<%= estado ? '?estado=' + estado : '' %>">Exportar socios (CSV)</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat" href="?estado=activo"><span class="stat-n"><%= counts.activo || 0 %></span><span>Al corriente</span></a>
+  <a class="stat <%= counts.pendiente_pago ? 'stat-alert' : '' %>" href="?estado=pendiente_pago"><span class="stat-n"><%= counts.pendiente_pago || 0 %></span><span>Pendientes de pago</span></a>
+  <a class="stat <%= counts.impagado ? 'stat-alert' : '' %>" href="?estado=impagado"><span class="stat-n"><%= counts.impagado || 0 %></span><span>Cuota vencida</span></a>
+  <a class="stat" href="?estado=baja"><span class="stat-n"><%= counts.baja || 0 %></span><span>Bajas</span></a>
+  <div class="stat"><span class="stat-n"><%= fmtMoney(income) %></span><span>Cobrado en <%= year %></span></div>
+  <div class="stat"><span class="stat-n"><%= renewSoon %></span><span>Renuevan en 30 días</span></div>
+</div>
+
+<form method="get" class="filters card">
+  <input name="q" value="<%= q %>" placeholder="Buscar por nombre, email, DNI o nº de socio" aria-label="Buscar">
+  <select name="estado" aria-label="Estado">
+    <option value="">Todos los estados</option>
+    <% Object.keys(MEMBER_STATUS).forEach(function (k) { %><option value="<%= k %>" <%= estado === k ? 'selected' : '' %>><%= MEMBER_STATUS[k] %></option><% }) %>
+  </select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Socio/a</th><th>DNI/NIE</th><th>Estado</th><th>Pagado hasta</th><th>Renovación</th><th>Tarjeta</th><th class="num">Total pagado</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="8" class="muted">No hay socios con este filtro.</td></tr><% } %>
+  <% rows.forEach(function (m) { %>
+    <tr>
+      <td><a href="/admin/socios/<%= m.id %>"><strong><%= m.member_number ? 'Nº ' + m.member_number + ' · ' : '' %><%= m.name %></strong></a><br><span class="small muted"><%= m.email %></span></td>
+      <td class="small"><%= m.dni || '—' %></td>
+      <td><span class="badge badge-m-<%= m.status %>"><%= MEMBER_STATUS[m.status] %></span></td>
+      <td class="small nowrap"><%= m.current_period_end ? fmtDay(m.current_period_end) : '—' %></td>
+      <td class="small"><%= m.auto_renew ? 'Automática' : 'Cancelada' %></td>
+      <td class="small"><%= m.card_last4 ? (m.card_brand || '').toUpperCase() + ' •••• ' + m.card_last4 : '—' %></td>
+      <td class="num"><%= fmtMoney(m.paid_total) %></td>
+      <td class="right"><a class="btn btn-sm" href="/admin/socios/<%= m.id %>">Ver</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<p class="hint">Nunca se guardan números de tarjeta: solo la marca y los 4 últimos dígitos que facilita la pasarela de pago.</p>
+<%- include('../partials/admin-bottom') %>

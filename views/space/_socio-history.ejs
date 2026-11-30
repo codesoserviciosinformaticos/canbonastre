@@ -1,0 +1,18 @@
+<div class="card">
+  <h3><%= t('Mis pagos') %></h3>
+  <% if (!history.length) { %><p class="muted small"><%= t('Todavía no hay pagos.') %></p><% } else { %>
+  <table class="table">
+    <thead><tr><th><%= t('Fecha') %></th><th><%= t('Concepto') %></th><th class="num"><%= t('Importe') %></th></tr></thead>
+    <tbody>
+    <% history.forEach(function (p) { %>
+      <tr>
+        <td class="small nowrap"><%= fmtDay(p.created_at) %></td>
+        <td class="small"><%= p.kind === 'renovacion' ? t('Renovación') : p.kind === 'manual' ? t('Pago registrado por la junta') : t('Alta') %><% if (p.status !== 'pagado') { %> · <span class="badge badge-bloqueado"><%= p.status %></span><% } else if (p.period_end) { %><br><span class="muted"><%= t('hasta') %> <%= fmtDay(p.period_end) %></span><% } %></td>
+        <td class="num"><%= fmtMoney(p.amount_cents) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } %>
+  <% if (member && member.consent_at) { %><p class="hint"><%= t('Autorización aceptada el') %> <%= fmtDate(member.consent_at) %>.</p><% } %>
+</div>

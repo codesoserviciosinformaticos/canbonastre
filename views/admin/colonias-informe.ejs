@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de colonias felinas · <%= site.legal_name %></title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/colonias-pop.css?v=<%= assetV %>">
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+<style>
+  @page { size: A4 portrait; margin: 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #111; margin: 0; font-size: 10.5pt; line-height: 1.45; background: #eceae6; }
+  .sheet { background: #fff; max-width: 210mm; margin: 16px auto; padding: 14mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .bar { position: sticky; top: 0; z-index: 1000; background: #1d2426; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .bar button { background: #d4a84f; color: #2b1d05; border: 0; padding: 8px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+  header.doc { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #a3141b; padding-bottom: 8px; margin-bottom: 12px; }
+  header.doc img { width: 46px; height: 46px; }
+  header.doc .org { font-size: 9pt; color: #444; }
+  header.doc .org strong { display: block; font-size: 11pt; color: #a3141b; }
+  h1 { font-size: 15pt; margin: 6px 0 4px; }
+  h2 { font-size: 12pt; margin: 18px 0 6px; color: #a3141b; }
+  .meta { color: #444; font-size: 9.5pt; margin: 0 0 10px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .kpi { border: 1px solid #ddd; border-radius: 6px; padding: 8px; text-align: center; }
+  .kpi strong { display: block; font-size: 16pt; color: #a3141b; }
+  .kpi span { font-size: 8.5pt; color: #555; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f1ece4; }
+  td.n, th.n { text-align: right; }
+  tfoot td { font-weight: 700; background: #faf7f2; }
+  #mapa-colonias { height: 95mm; border: 1px solid #ccc; border-radius: 6px; margin: 8px 0; }
+  .col-pin span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  /* Tabla por colonia: cabecera agrupada, símbolos claros y ceros atenuados */
+  table.det th { vertical-align: bottom; font-size: 8.5pt; line-height: 1.2; }
+  table.det thead tr:first-child th { text-align: center; text-transform: uppercase; letter-spacing: .04em; font-size: 8pt; }
+  table.det th.g-ad, table.det td.g-ad { background: #f7f5f1; }
+  table.det th.g-st, table.det td.g-st { background: #eef7f1; }
+  table.det th.g-k, table.det td.g-k { background: #fff8e6; }
+  table.det tfoot td.g-ad { background: #efebe4; } table.det tfoot td.g-st { background: #dff0e5; } table.det tfoot td.g-k { background: #fdefc7; }
+  table.det td.n, table.det th.n { text-align: center; }
+  .sx { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-weight: 700; white-space: nowrap; }
+  .sx i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-style: normal; font-size: 10pt; line-height: 1; }
+  table.det td.n { white-space: nowrap; width: 7%; }
+  table.det td:nth-child(2) { min-width: 30mm; }
+  .sx-m i { background: #2f6db5; } .sx-f i { background: #c2417a; } .sx-u i { background: #8a8f98; }
+  td.z { color: #b5b5b5; }
+  .pct { font-weight: 700; } .pct-ok { color: #1e7a45; } .pct-mid { color: #9a6700; } .pct-bad { color: #b42318; }
+  .yes { color: #1e7a45; font-weight: 700; } .no { color: #9aa0a6; }
+  .legend-t { font-size: 8pt; color: #555; margin: 4px 0 0; display: flex; gap: 14px; flex-wrap: wrap; }
+  .zone-lbl { background: #fff; border: 2px solid #555; border-radius: 999px; min-width: 24px; height: 24px; padding: 0 7px; display: grid !important; place-items: center; white-space: nowrap; font: 800 11px/1 "Segoe UI", Arial, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .zone-lbl::before { display: none; }
+  .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 16mm; }
+  .signs div { border-top: 1px solid #333; padding-top: 4px; font-size: 9pt; text-align: center; }
+  .small { font-size: 8.5pt; color: #444; }
+  @media print { body { background: #fff; } .bar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<div class="bar"><span><strong>Informe de colonias felinas</strong> · para el Ayuntamiento de Piera</span><button type="button" data-print>Imprimir o guardar en PDF</button></div>
+<section class="sheet">
+  <header class="doc">
+    <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="">
+    <div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %><% if (site.contact_email) { %> · <%= site.contact_email %><% } %></div>
+  </header>
+  <h1>Informe de gestión de colonias felinas en Can Bonastre</h1>
+  <p class="meta">Destinatario: Ayuntamiento de Piera · Fecha: <%= new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) %> · Programa: Can Bonastre Felino</p>
+
+  <h2>1. Objeto</h2>
+  <p>La <%= site.legal_name %>, a través de su programa <strong>Can Bonastre Felino</strong>, gestiona las colonias de gatos de la urbanización mediante el método <strong>CER (captura, esterilización y retorno)</strong>, con la colaboración de vecinos voluntarios coordinados en un grupo de comunicación. El objetivo es controlar la población felina, mejorar el bienestar de los animales y la convivencia vecinal, y a largo plazo alimentarlos y proporcionarles un hogar digno. Este informe recoge el censo actual para solicitar el apoyo y las subvenciones municipales previstas para la gestión de colonias felinas.</p>
+
+  <h2>2. Resumen del censo</h2>
+  <div class="kpis">
+    <div class="kpi"><strong><%= tot.colonias %></strong><span>Colonias activas</span></div>
+    <div class="kpi"><strong><%= tot.total %></strong><span>Gatos censados</span></div>
+    <div class="kpi"><strong><%= tot.esterilizados %></strong><span>Esterilizados (<%= tot.pct %> %)<br>♂ <%= tot.estMachos %> de <%= tot.machos %> (<%= tot.pctMachos %> %) · ♀ <%= tot.estHembras %> de <%= tot.hembras %> (<%= tot.pctHembras %> %)</span></div>
+    <div class="kpi"><strong><%= tot.pendientes %></strong><span>Adultos por esterilizar<br>♂ <%= tot.pendMachos %> · ♀ <%= tot.pendHembras %></span></div>
+  </div>
+  <p class="small">Machos: <%= tot.machos %> (esterilizados <%= tot.estMachos %>) · Hembras: <%= tot.hembras %> (esterilizadas <%= tot.estHembras %>) · Crías: <%= tot.crias %><% if (tot.crias) { %> (<%= tot.criasM || 0 %> machos, <%= tot.criasF || 0 %> hembras, <%= tot.criasU != null ? tot.criasU : tot.crias %> sin identificar)<% } %> · Puntos de alimentación: <%= tot.puntos %></p>
+
+  <h2>3. Ubicación de las colonias</h2>
+  <div id="mapa-colonias" data-center="41.5047,1.7743" data-static></div>
+  <p class="small"><strong>Ubicación aproximada.</strong> El círculo rojo marca la zona.</p>
+
+  <h2>4. Detalle por colonia</h2>
+  <%
+    var SX = { m: '<span class="sx sx-m" title="Machos"><i>♂</i></span>', f: '<span class="sx sx-f" title="Hembras"><i>♀</i></span>', u: '<span class="sx sx-u" title="Sin identificar"><i>?</i></span>' };
+    var nz = function (n, cls) { return '<td class="n ' + (cls || '') + (n ? '' : ' z') + '">' + (n || 0) + '</td>'; };
+    var pctOf = function (s, a) { if (!a) return '<td class="n">—</td>'; var p = Math.round(s * 100 / a); return '<td class="n"><span class="pct ' + (p >= 80 ? 'pct-ok' : p >= 40 ? 'pct-mid' : 'pct-bad') + '">' + p + ' %</span></td>'; };
+    var streetOnly = function (c) { return c.street || String(c.address || '').replace(/[\s,]+(n[º°o.]?\s*)?\d+\s*[a-zA-Z]?(\s*[-–]\s*\d+[a-zA-Z]?)?\s*$/, ''); };
+    var kU = function (c) { return c.kittens_u != null ? c.kittens_u : c.kittens; };
+    var T = { km: 0, kf: 0, ku: 0 }; list.forEach(function (c) { T.km += c.kittens_m || 0; T.kf += c.kittens_f || 0; T.ku += kU(c) || 0; });
+  %>
+  <table class="det">
+    <thead>
+      <tr><th rowspan="2">#</th><th rowspan="2">Colonia</th><th rowspan="2">Calle</th>
+        <th colspan="3" class="g-ad">Adultos</th><th colspan="3" class="g-st">Esterilizados</th><th colspan="4" class="g-k">Crías</th><th rowspan="2" class="n">Punto de<br>alimentación<br>autorizado</th></tr>
+      <tr><th class="n g-ad"><%- SX.m %></th><th class="n g-ad"><%- SX.f %></th><th class="n g-ad"><%- SX.u %></th>
+        <th class="n g-st"><%- SX.m %></th><th class="n g-st"><%- SX.f %></th><th class="n g-st">%</th>
+        <th class="n g-k"><%- SX.m %></th><th class="n g-k"><%- SX.f %></th><th class="n g-k"><%- SX.u %></th><th class="n g-k">Total</th></tr>
+    </thead>
+    <tbody>
+      <% if (!list.length) { %><tr><td colspan="14">No hay colonias registradas.</td></tr><% } %>
+      <% list.forEach(function (c, i) { %>
+        <tr><td><%= i + 1 %></td><td><%= c.name %></td><td><%= streetOnly(c) %></td>
+          <%- nz(c.males, 'g-ad') %><%- nz(c.females, 'g-ad') %><%- nz(c.adults_u, 'g-ad') %>
+          <%- nz(c.sterilized_males, 'g-st') %><%- nz(c.sterilized_females, 'g-st') %><%- pctOf(c.sterilized_males + c.sterilized_females, c.males + c.females + (c.adults_u || 0)).replace('<td class="n">', '<td class="n g-st">') %>
+          <%- nz(c.kittens_m, 'g-k') %><%- nz(c.kittens_f, 'g-k') %><%- nz(kU(c), 'g-k') %><%- nz(c.kittens, 'g-k') %>
+          <td class="n"><%- c.feeding_point ? '<span class="yes">✔ Sí</span>' : '<span class="no">No</span>' %></td></tr>
+      <% }) %>
+    </tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="n g-ad"><%= tot.machos %></td><td class="n g-ad"><%= tot.hembras %></td><td class="n g-ad"><%= tot.sinId || 0 %></td>
+      <td class="n g-st"><%= tot.estMachos %></td><td class="n g-st"><%= tot.estHembras %></td><td class="n g-st"><%= tot.pct %> %</td>
+      <td class="n g-k"><%= T.km %></td><td class="n g-k"><%= T.kf %></td><td class="n g-k"><%= T.ku %></td><td class="n g-k"><%= tot.crias %></td><td class="n"><%= tot.puntos %></td></tr></tfoot>
+  </table>
+  <p class="legend-t"><span><span class="sx sx-m"><i>♂</i></span> machos</span><span><span class="sx sx-f"><i>♀</i></span> hembras</span><span><span class="sx sx-u"><i>?</i></span> sin identificar</span><span>%: adultos esterilizados sobre el total de adultos de la colonia (verde 80 % o más · ámbar 40–79 % · rojo menos del 40 %).</span><span>Las crías se esterilizan al alcanzar la edad adecuada.</span></p>
+
+  <h2>5. Necesidades y solicitud</h2>
+  <p>Para completar la esterilización de las colonias quedan <strong><%= tot.pendientes %> gatos adultos</strong> por esterilizar<% if (tot.crias) { %>, además de <%= tot.crias %> crías que deberán esterilizarse al alcanzar la edad adecuada<% } %>. Solicitamos al Ayuntamiento de Piera el apoyo económico y logístico disponible para la gestión de colonias felinas (esterilizaciones, atención veterinaria, identificación y puntos de alimentación autorizados), de acuerdo con la normativa de protección y bienestar de los animales.</p>
+  <p>Financiación propia del programa: donaciones mensuales de vecinos (<%= stats.activos %> donantes activos, <%= fmtMoney(stats.mensual) %> al mes; <%= fmtMoney(stats.cobradoAnio) %> recaudados este año).</p>
+
+  <div class="signs"><div>El/La Secretario/a</div><div>Vº Bº El/La Presidente/a</div></div>
+</section>
+<script type="application/json" id="colonias-data"><%- JSON.stringify({ approx: true, colonies: list.filter(function (x) { return x.lat; }).map(function (x) { return { id: x.id, n: x.name, a: x.street || '', lat: x.ap_lat, lng: x.ap_lng, r: x.ap_r, m: x.males, f: x.females, u: x.adults_u || 0, k: x.kittens, km: x.kittens_m || 0, kf: x.kittens_f || 0, ku: x.kittens_u != null ? x.kittens_u : x.kittens, s: x.sterilized_males + x.sterilized_females, sm: x.sterilized_males, sf: x.sterilized_females, active: true }; }) }).replace(/</g, '\\u003c') %></script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/colonias.js?v=<%= assetV %>"></script>
+</body>
+</html>

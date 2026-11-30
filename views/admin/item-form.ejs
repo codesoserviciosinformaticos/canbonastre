@@ -1,8 +1,8 @@
 <%- include('../partials/admin-top') %>
-<% var t = s.type; var c = item.cfg || {}; %>
-<nav class="crumbs"><a href="/admin/espacios">Espacios</a> › <a href="/admin/espacios/<%= s.id %>"><%= s.title %></a> › <%= isNew ? 'Nuevo' : item.title %></nav>
+<% var ty = s.type; var c = item.cfg || {}; %>
+<nav class="crumbs"><a href="/admin/<%= SECTION_OF[ty] %>"><%= SECTIONS[SECTION_OF[ty]].label %></a> › <a href="/admin/espacios/<%= s.id %>"><%= s.title %></a> › <%= isNew ? 'Nuevo' : item.title %></nav>
 <div class="page-head">
-  <h1><%= isNew ? 'Nueva ' + TYPES[t].item.toLowerCase() : item.title %></h1>
+  <h1><%= isNew ? 'Nueva ' + TYPES[ty].item.toLowerCase() : item.title %></h1>
   <% if (!isNew) { %>
     <div class="actions">
       <a class="btn" href="/admin/items/<%= item.id %>/datos">Ver datos de los vecinos</a>
@@ -16,17 +16,33 @@
   <div class="field">
     <label for="title">Título</label>
     <input id="title" name="title" required maxlength="200" value="<%= item.title || '' %>"
-      placeholder="<%= t === 'peticion' ? 'Pedimos un paso de peatones en la calle…' : t === 'votacion' ? '¿Qué hacemos con la parcela de…?' : 'Buzón de sugerencias' %>">
+      placeholder="<%= ty === 'peticion' ? 'Pedimos un paso de peatones en la calle…' : ty === 'votacion' ? '¿Qué hacemos con la parcela de…?' : 'Buzón de sugerencias' %>">
   </div>
   <div class="field">
     <label for="summary">Resumen <span class="opt">(una frase, sale en los listados)</span></label>
     <input id="summary" name="summary" maxlength="400" value="<%= item.summary || '' %>">
   </div>
   <div class="field">
+    <label>Foto de la tarjeta <span class="opt">(sale arriba en la vista previa y en la página)</span></label>
+    <div class="img-pick img-pick-col">
+      <% var im = (item.cfg && item.cfg.image) || ''; %>
+      <% if (im) { %><img src="<%= im %>" alt="" data-img-preview><% } else { %><img alt="" data-img-preview hidden><% } %>
+      <input name="image" value="<%= im %>" placeholder="/media/… o https://…">
+      <div class="actions"><button type="button" class="btn btn-sm btn-ghost" data-upload data-csrf="<%= csrf %>">Subir imagen</button><button type="button" class="btn btn-sm btn-ghost" data-pick-media>Biblioteca</button></div>
+    </div>
+    <input name="image_credit" maxlength="200" value="<%= (item.cfg && item.cfg.image_credit) || '' %>" placeholder="Crédito de la foto (opcional): autor · licencia" aria-label="Crédito de la foto" style="margin-top:8px">
+  </div>
+  <div class="field">
     <label for="body">Texto completo</label>
     <textarea id="body" name="body" rows="9"><%= item.body || '' %></textarea>
     <span class="hint">Texto plano. Deja una línea en blanco entre párrafos. Los enlaces (https://…) se convierten en clicables.</span>
   </div>
+  <fieldset class="fieldset ca-card">
+    <legend>Versión en catalán <span class="opt">(opcional: si falta, se muestra en castellano)</span></legend>
+    <div class="field"><label for="title_ca">Títol</label><input id="title_ca" name="title_ca" maxlength="200" value="<%= item.title_ca || '' %>"></div>
+    <div class="field"><label for="summary_ca">Resum</label><input id="summary_ca" name="summary_ca" maxlength="400" value="<%= item.summary_ca || '' %>"></div>
+    <div class="field"><label for="body_ca">Text complet</label><textarea id="body_ca" name="body_ca" rows="7"><%= item.body_ca || '' %></textarea></div>
+  </fieldset>
 
   <div class="grid3">
     <div class="field">
@@ -48,16 +64,42 @@
   </div>
   <p class="hint">Con estado «Abierto», las fechas limitan automáticamente cuándo se puede participar.</p>
 
-  <% if (t === 'peticion') { %>
+  <% if (ty === 'peticion') { %>
     <fieldset class="fieldset">
       <legend>Recogida de firmas</legend>
+      <% var MOD = { apoyo: ['Apoyo vecinal', 'La asociación presenta la petición en su nombre; las firmas muestran el respaldo. Datos mínimos y sin firma a mano.'],
+        peticion: ['Petición colectiva ante una administración', 'Ley Orgánica 4/2001. Se piden nombre, DNI/NIE, nacionalidad y domicilio. Para plena validez, imprime los pliegos y que cada persona firme a mano (o preséntalo con firma electrónica).'],
+        iniciativa: ['Iniciativa o consulta ciudadana municipal', 'Art. 70 bis Ley 7/1985 y Ley catalana 10/2014. Solo empadronados en Piera con la edad mínima; se pide también fecha de nacimiento y declaración responsable. La firma del portal es una pre-adhesión: cuenta la firma a mano en el pliego.'] };
+        var curMod = c.modalidad || 'apoyo'; %>
+      <div class="field">
+        <label>Validez legal de las firmas</label>
+        <div class="provider-list modalidades">
+          <% Object.keys(MOD).forEach(function (k) { %>
+            <label class="type-opt"><input type="radio" name="modalidad" value="<%= k %>" <%= curMod === k ? 'checked' : '' %>><span><strong><%= MOD[k][0] %></strong><small><%= MOD[k][1] %></small></span></label>
+          <% }) %>
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label for="destinatario">Se presentará ante</label><input id="destinatario" name="destinatario" list="destinatarios" maxlength="150" value="<%= c.destinatario || 'Ayuntamiento de Piera' %>">
+          <datalist id="destinatarios"><option>Ayuntamiento de Piera</option><option>Generalitat de Catalunya</option><option>Diputació de Barcelona</option><option>Consell Comarcal de l'Anoia</option></datalist></div>
+        <div class="field"><label for="min_age">Edad mínima <span class="opt">(iniciativas)</span></label>
+          <select id="min_age" name="min_age"><option value="18" <%= String(c.min_age) !== '16' ? 'selected' : '' %>>18 años (iniciativa municipal)</option><option value="16" <%= String(c.min_age) === '16' ? 'selected' : '' %>>16 años (consulta o proceso participativo)</option></select></div>
+        <div class="field"><label for="retain_days">Borrar los datos tras el cierre</label>
+          <select id="retain_days" name="retain_days">
+            <% [[90, '3 meses'], [180, '6 meses'], [365, '1 año'], [730, '2 años']].forEach(function (o) { %><option value="<%= o[0] %>" <%= Number(c.retain_days || 365) === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %>
+          </select><span class="hint">Después solo queda el número de firmas. Alarga el plazo si la petición sigue en trámite.</span></div>
+      </div>
+      <p class="hint">Antes de una iniciativa o consulta, pide al Ayuntamiento el modelo de pliego y el número de firmas que exige su reglamento: según la Ley 7/1985, en municipios de 5.001 a 20.000 habitantes, el 15 % de los vecinos; para una consulta ciudadana en Piera, el 10 % de las personas llamadas a participar (mínimo 150) en 60 días.</p>
       <div class="field"><label for="goal">Objetivo de firmas <span class="opt">(0 = sin objetivo)</span></label><input id="goal" name="goal" type="number" min="0" value="<%= c.goal || 0 %>"></div>
-      <label class="check"><input type="checkbox" name="require_login" value="1" <%= c.require_login ? 'checked' : '' %>> <span>Solo vecinos con cuenta validada pueden firmar</span></label>
-      <label class="check"><input type="checkbox" name="require_dni" value="1" <%= c.require_dni ? 'checked' : '' %>> <span>Pedir DNI/NIE (necesario si se va a presentar ante el Ayuntamiento)</span></label>
-      <label class="check"><input type="checkbox" name="require_address" value="1" <%= c.require_address ? 'checked' : '' %>> <span>Pedir dirección</span></label>
-      <label class="check"><input type="checkbox" name="show_signers" value="1" <%= c.show_signers ? 'checked' : '' %>> <span>Mostrar lista pública de firmantes (solo de quien lo acepte; nombre y inicial)</span></label>
+      <label class="check"><input type="checkbox" name="drawn" value="1" <%= (c.drawn === undefined ? (c.modalidad && c.modalidad !== 'apoyo') : c.drawn) ? 'checked' : '' %>> <span>Pedir la <strong>firma dibujada</strong> en pantalla (con el dedo o el ratón). Se imprime en los pliegos y en el certificado.</span></label>
+      <label class="check"><input type="checkbox" name="confirm_email" value="1" <%= c.confirm_email !== false ? 'checked' : '' %>> <span><strong>Confirmar cada firma por correo electrónico</strong>: quien firma recibe un correo y la firma solo cuenta cuando pulsa «Validar mi firma». Da autenticidad a la lista (demuestra que cada firmante controla su email).</span></label>
+      <% if (!locals.mailReady) { %><p class="notice small">⚠ El correo del portal aún no está configurado: mientras tanto, las firmas se aceptan sin confirmar. <a href="/admin/ajustes/correo">Configurar el correo</a></p><% } %>
+      <p class="small muted">🔒 Para firmar siempre hay que entrar con la cuenta de vecino/a validada.</p>
+      <label class="check"><input type="checkbox" name="require_dni" value="1" <%= c.require_dni ? 'checked' : '' %>> <span>Pedir DNI/NIE <span class="opt">(en peticiones e iniciativas se pide siempre)</span></span></label>
+      <label class="check"><input type="checkbox" name="require_address" value="1" <%= c.require_address ? 'checked' : '' %>> <span>Pedir dirección <span class="opt">(en peticiones e iniciativas se pide siempre)</span></span></label>
+      <p class="hint">Quien firma acepta siempre aparecer en la lista pública de firmantes (nombre y la inicial del apellido).</p>
     </fieldset>
-  <% } else if (t === 'votacion') { %>
+  <% } else if (ty === 'votacion') { %>
     <fieldset class="fieldset">
       <legend>Votación</legend>
       <div class="field">
@@ -68,6 +110,17 @@
         <% } else { %>
           <textarea id="options" name="options" rows="5" placeholder="Sí&#10;No&#10;Abstención"><%= options.map(function (o) { return o.label; }).join('\n') %></textarea>
         <% } %>
+      </div>
+      <div class="field ca-card">
+        <label for="options_ca">Opcions en català <span class="opt">(una per línia, en el mateix ordre)</span></label>
+        <textarea id="options_ca" name="options_ca" rows="5"><%= options.map(function (o) { return o.label_ca || ''; }).join('\n') %></textarea>
+      </div>
+      <div class="field">
+        <label for="electorate">Quién puede votar</label>
+        <select id="electorate" name="electorate">
+          <option value="socios" <%= (c.electorate || site.vote_electorate_default) === 'socios' ? 'selected' : '' %>>Socios y socias al corriente de la cuota</option>
+          <option value="vecinos" <%= (c.electorate || site.vote_electorate_default) === 'vecinos' ? 'selected' : '' %>>Cualquier vecino/a validado/a</option>
+        </select>
       </div>
       <div class="grid2">
         <div class="field"><label for="max_choices">Opciones que puede elegir cada vecino</label><input id="max_choices" name="max_choices" type="number" min="1" value="<%= c.max_choices || 1 %>"></div>
@@ -80,7 +133,7 @@
           </select>
         </div>
       </div>
-      <p class="hint">Voto secreto: el sistema guarda quién ha votado (para impedir votos dobles) y los totales por opción, pero nunca qué ha votado cada persona. Solo votan vecinos con cuenta validada.</p>
+      <p class="hint">Voto secreto: el sistema guarda quién ha votado (para impedir votos dobles) y los totales por opción, pero nunca qué ha votado cada persona. Cada persona (un DNI) vota una sola vez.</p>
     </fieldset>
   <% } else { %>
     <fieldset class="fieldset">
@@ -107,4 +160,6 @@
   </form>
 </details>
 <% } %>
+<script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/formularios.js?v=<%= assetV %>" defer></script>
 <%- include('../partials/admin-bottom') %>

@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <div>
+    <h1>Reservas del local social</h1>
+    <p class="muted">Solicitudes hechas desde la sección «Local social» de la web. Las aceptadas aparecen en el calendario como «Local reservado», sin nombres.</p>
+  </div>
+  <a class="btn btn-ghost" href="<%= portalUrl('/web/local-social') %>#reservar" target="_blank" rel="noopener">Ver el formulario ↗</a>
+</div>
+<div class="filters card">
+  <% [['', 'Todas'], ['pendiente', 'Pendientes'], ['aprobada', 'Aceptadas'], ['rechazada', 'Rechazadas'], ['cancelada', 'Canceladas']].forEach(function (f) { %>
+    <a class="btn btn-sm <%= estado === f[0] ? '' : 'btn-ghost' %>" href="/admin/reservas<%= f[0] ? '?estado=' + f[0] : '' %>"><%= f[1] %><% if (f[0] === 'pendiente' && counts.pendiente) { %> (<%= counts.pendiente %>)<% } %></a>
+  <% }) %>
+</div>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Fecha</th><th>Horario</th><th>Solicitante</th><th>Contacto</th><th class="num">Personas</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="8" class="muted">No hay solicitudes.</td></tr><% } %>
+  <% rows.forEach(function (r) { var clash = r.clash; %>
+    <tr id="r<%= r.id %>">
+      <td class="nowrap"><strong><%= new Date(r.date + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) %></strong><% if (clash) { %><br><span class="badge badge-bloqueado badge-text">Choca con otra aceptada</span><% } %></td>
+      <td class="nowrap small"><%= r.start_time %>–<%= r.end_time %></td>
+      <td><%= r.name %><br><span class="small muted"><%= r.is_member ? 'Familia ' + r.family + (r.member_number ? ' · socio/a nº ' + r.member_number : ' · dice ser socio/a (compruébalo)') : 'No socio/a' %></span>
+        <br><span class="badge <%= r.is_member ? 'badge-activo' : 'badge-pendiente' %> badge-text"><%= r.is_member ? 'Cobrar 25 € de limpieza' : 'Cobrar 60 € de alquiler' %></span></td>
+      <td class="small"><a href="mailto:<%= r.email %>"><%= r.email %></a><br><a href="tel:<%= r.phone %>"><%= r.phone %></a></td>
+      <td class="num"><%= r.people %></td>
+      <td class="small"><%= r.reason %><% if (r.comment) { %><br><span class="muted"><%= r.comment %></span><% } %></td>
+      <td><span class="badge <%= { pendiente: 'badge-pendiente', aprobada: 'badge-activo', rechazada: 'badge-bloqueado', cancelada: 'badge-archivado' }[r.status] %> badge-text"><%= STATUS[r.status] %></span><% if (r.admin_note) { %><br><span class="small muted"><%= r.admin_note %></span><% } %></td>
+      <td class="right">
+        <form method="post" action="/admin/reservas/<%= r.id %>" class="res-actions">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="admin_note" placeholder="Nota (opcional)" maxlength="300" value="<%= r.admin_note || '' %>">
+          <% if (r.status !== 'aprobada') { %><button class="btn btn-sm" name="status" value="aprobada" <%= clash ? 'disabled title="Ya hay otra reserva aceptada en ese horario"' : '' %>>Aceptar</button><% } %>
+          <% if (r.status === 'pendiente') { %><button class="btn btn-sm btn-ghost" name="status" value="rechazada">Rechazar</button><% } %>
+          <% if (r.status === 'aprobada') { %><button class="btn btn-sm btn-ghost" name="status" value="cancelada">Cancelar</button><% } %>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<p class="small muted">Los datos de las solicitudes se borran automáticamente un año después de la fecha reservada.</p>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,7 @@
+<% var cap = newCaptcha(); %>
+<div class="field captcha-field">
+  <label for="captcha">🛡 <%= t('Comprobación de seguridad') %>: <strong><%= cap.question %></strong></label>
+  <input id="captcha" name="captcha" required inputmode="numeric" maxlength="3" autocomplete="off" placeholder="<%= t('Resultado') %>">
+  <input type="hidden" name="captcha_token" value="<%= cap.token %>">
+  <div class="hp-field" aria-hidden="true"><label for="website">Web</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+</div>

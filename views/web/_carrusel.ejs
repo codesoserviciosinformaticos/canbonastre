@@ -1,0 +1,54 @@
+<%
+  // Carrusel de la portada. Lo usa la web y el editor del panel lo reproduce igual (public/js/portada-carrusel.js).
+  var C = car || {};
+  var SLI = C.interval || 6500, SLS = C.speed != null ? C.speed : 900, FXS = C.fx_speed || 800, FXT = C.fx_step != null ? C.fx_step : 180;
+  var EASE = { ease: 'ease', linear: 'linear', back: 'cubic-bezier(.34,1.56,.64,1)', snap: 'cubic-bezier(.7,0,.2,1)' };
+  var st = ['--sl-sp:' + SLS + 'ms', '--sl-kb:' + Math.round((SLI + SLS) * 1.15) + 'ms', '--sl-fxs:' + FXS + 'ms'];
+  if (C.ov_color) st.push('--sl-ov:' + C.ov_color);
+  if (C.ov_op != null && C.ov_op !== 100) st.push('--sl-ovo:' + (C.ov_op / 100));
+  if (C.fx_ease && EASE[C.fx_ease]) st.push('--sl-ease:' + EASE[C.fx_ease]);
+  var fxOn = function (e) { return e && e !== 'none'; };
+  var fxa = function (e) { return fxOn(e) ? ' data-sl-fx="' + e + '"' : ''; };
+  var fxd = function (k) { return ' style="--fd:' + (Math.round(SLS * 0.45) + k * FXT) + 'ms"'; };
+  var OP = { top: 'center top', bottom: 'center bottom', left: 'left center', right: 'right center' };
+  var socioHref = locals.sociosUrl || portalUrl('/hazte-socio');
+%>
+<section class="w-hero el-slider home-car el-slider-<%= C.height || 'l' %> sl-tr-<%= C.trans || 'fade' %> sl-img-<%= C.img_fx || 'zoomout' %> sl-ov-<%= C.ov || 'grad' %><%= C.ov_color ? ' sl-has-ovc' : '' %> sl-al-<%= C.t_align || 'left' %> sl-va-<%= C.t_valign || 'center' %><%= C.progress ? ' sl-has-prog' : '' %>" style="<%= st.join(';') %>"
+  data-w-carousel data-interval="<%= SLI %>" data-speed="<%= SLS %>" data-auto="<%= C.auto === false ? 0 : 1 %>" data-hover="<%= C.hover_pause === false ? 0 : 1 %>" data-swipe="<%= C.swipe === false ? 0 : 1 %>"<%= fxOn(C.fx_title) || fxOn(C.fx_text) || fxOn(C.fx_btn) ? ' data-fx=1' : '' %>
+  aria-roledescription="<%= t('carrusel') %>" aria-label="<%= t('Destacados') %>">
+  <% slides.forEach(function (s, i) {
+       var cls = ['w-slide'], vs = [];
+       if (i === 0) cls.push('is-on');
+       if (s.free) { cls.push('sl-free'); vs.push('--x:' + s.x + '%', '--y:' + s.y + '%', '--bw:' + s.bw + '%'); }
+       if (s.ts) { cls.push('sl-ts'); vs.push('--ts:' + s.ts); }
+       if (s.xs) { cls.push('sl-xs'); vs.push('--xs:' + s.xs); }
+       if (s.tc) { cls.push('sl-tc'); vs.push('--tc:' + s.tc); }
+       if (s.ta) cls.push('sl-ta-' + s.ta);
+       if (s.box && s.box !== 'none') cls.push('sl-bx-' + s.box);
+       if (s.video && s.vmob && s.image) cls.push('sl-vmob');
+       if (s.io != null && s.io < 100) vs.push('--io:' + (s.io / 100));
+       if (s.oo != null) vs.push('--sl-ovo:' + (s.oo / 100));
+       var imgSt = s.pos && OP[s.pos] ? ' style="object-position: ' + OP[s.pos] + '"' : '';
+       var hx = i === 0 ? 'h1' : 'h2'; var k = 0; %>
+    <div class="<%= cls.join(' ') %>" data-w-slide<% if (s.dur) { %> data-dur="<%= Math.round(s.dur * 1000) %>"<% } %><% if (vs.length) { %> style="<%= vs.join(';') %>"<% } %> aria-hidden="<%= i === 0 ? 'false' : 'true' %>">
+      <% if (s.video) { var vm = s.vmob && s.image; %><video class="w-slide-img w-slide-vid" src="<%= s.video %>"<% if (s.image) { %> poster="<%= s.image %>"<% } %> muted loop playsinline preload="<%= vm ? 'none' : i === 0 ? 'auto' : 'metadata' %>"<%= i === 0 && !vm ? ' autoplay' : '' %><% if (s.vrate && s.vrate !== 1) { %> data-rate="<%= s.vrate %>"<% } %><%- imgSt %> aria-hidden="true"></video><% if (vm) { %><img class="w-slide-img w-slide-mimg" src="<%= s.image %>" alt="" loading="lazy"<%- imgSt %>><% } %>
+      <% } else { %><img class="w-slide-img" src="<%= s.image %>" alt="" <%= i === 0 ? '' : 'loading=lazy' %><%- imgSt %>><% } %>
+      <div class="w-slide-body<%= s.free ? '' : ' w-wrap' %>">
+        <% if (C.eyebrow) { %><p class="w-eyebrow w-eyebrow-light"<%- fxa(C.fx_title) %><%- fxd(k++) %>><%= C.eyebrow %></p><% } %>
+        <% if (s.title) { %><<%= hx %> class="el-slide-h"<%- fxa(C.fx_title) %><%- fxd(k++) %>><%= s.title %></<%= hx %>><% } %>
+        <% if (s.text) { %><p class="w-slide-text"<%- fxa(C.fx_text) %><%- fxd(k++) %>><%= s.text %></p><% } %>
+        <div class="w-hero-actions"<%- fxa(C.fx_btn) %><%- fxd(k++) %>>
+          <% if (s.href) { %><a class="w-btn w-btn-primary w-btn-lg" href="<%= s.href %>"><%= s.cta || t('Saber más') %></a><% } %>
+          <% if (C.socio !== false) { %><% if (locals.isMember) { %><%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa w-btn-lg' }) %><% } else if (!/hazte-socio|\/s\/socios|socios/.test(String(s.href || ''))) { %><a class="w-btn w-btn-gold w-btn-lg" href="<%= socioHref %>"><%= t('Hazte socio/a') %></a><% } %><% } %>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+  <% if (slides.length > 1 && C.arrows) { %><button type="button" class="sl-arrow sl-prev" data-w-prev aria-label="<%= t('Anterior') %>">‹</button><button type="button" class="sl-arrow sl-next" data-w-next aria-label="<%= t('Siguiente') %>">›</button><% } %>
+  <% if (slides.length > 1 && C.progress) { %><span class="sl-prog" aria-hidden="true"><i></i></span><% } %>
+  <% if (slides.length > 1 && C.dots !== false) { %>
+    <div class="w-hero-dots" role="tablist" aria-label="<%= t('Elegir diapositiva') %>">
+      <% slides.forEach(function (s, i) { %><button type="button" class="<%= i === 0 ? 'is-on' : '' %>" data-w-dot="<%= i %>" aria-label="<%= t('Diapositiva') %> <%= i + 1 %>: <%= s.title %>"></button><% }) %>
+    </div>
+  <% } %>
+</section>

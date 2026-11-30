@@ -1,0 +1,76 @@
+<%- include('../partials/admin-top') %>
+<%
+  var slides = (home.slides || []).slice();
+  while (slides.length < 3) slides.push({});
+  var f = home.featured || {};
+  var hrefOf = function (p) { return p.kind === 'link' ? null : portalUrl('/web/' + p.slug); };
+%>
+<div class="page-head">
+  <div>
+    <h1>Portada y opciones de la web</h1>
+    <p class="muted">Carrusel de la portada, destacado, logotipos de colaboradores, teléfono y redes. El menú y las páginas están en <a href="/admin/web">Menú y páginas</a>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/') %>" target="_blank" rel="noopener">Ver la web ↗</a>
+    <a class="btn" href="/admin/web/portada/visual">🎨 Diseñar la portada</a>
+  </div>
+</div>
+<div class="banner banner-info" style="margin-bottom:16px">Para <strong>cambiar el orden de la portada, quitar franjas o añadir columnas, textos, imágenes y botones arrastrando</strong>, usa <a href="/admin/web/portada/visual">🎨 Diseñar la portada</a>. Aquí se cambian los textos y fotos del carrusel y del destacado.</div>
+
+<form method="post" action="/admin/web/portada" class="form" id="portada">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="card ce" id="carrusel" data-car-editor data-csrf="<%= csrf %>">
+    <h2>Portada: carrusel</h2>
+    <p class="small muted">Hasta <%= carData.max %> diapositivas. Elige una en la tira, arrastra el texto en la vista previa para colocarlo y ajusta tamaños, colores, opacidad, vídeo de fondo y tiempo. Los efectos y tiempos de todo el carrusel están en «✨ Efectos y tiempos». Los cambios se guardan con el botón «Guardar» de abajo.</p>
+    <input type="hidden" name="carousel_json" data-ce-json>
+    <script type="application/json" id="car-data"><%- JSON.stringify(carData).replace(/</g, '\\u003c') %></script>
+    <div class="ce-root" data-ce-root><p class="muted">Cargando el editor del carrusel…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Portada: destacado</h2>
+    <p class="small muted">Un cartel o evento destacado (por ejemplo, las fiestas). Deja el título vacío para no mostrarlo.</p>
+    <div class="grid2">
+      <div class="field"><label>Imagen</label>
+        <div class="img-pick"><% if (f.image) { %><img src="<%= f.image %>" alt="" data-img-preview><% } else { %><img alt="" data-img-preview hidden><% } %>
+          <input name="featured_image" value="<%= f.image || '' %>"><button type="button" class="btn btn-sm btn-ghost" data-upload data-csrf="<%= csrf %>">Subir imagen</button></div>
+      </div>
+      <div>
+        <div class="field"><label>Título</label><input name="featured_title" maxlength="120" value="<%= f.title || '' %>"></div>
+        <div class="field"><label>Texto</label><input name="featured_text" maxlength="300" value="<%= f.text || '' %>"></div>
+        <div class="field"><label>Títol <span class="opt">(català)</span></label><input name="featured_title_ca" maxlength="120" value="<%= f.title_ca || '' %>"></div>
+        <div class="field"><label>Text <span class="opt">(català)</span></label><input name="featured_text_ca" maxlength="300" value="<%= f.text_ca || '' %>"></div>
+        <div class="field"><label>Enlace</label><input name="featured_href" value="<%= f.href || '' %>" placeholder="/web/agenda"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="sponsors">
+    <h2>Colaboradores</h2>
+    <p class="small muted">Logotipos que aparecen al pie de todas las páginas de la web. Añade, quita u ordena los logos y pulsa «Guardar portada y opciones».</p>
+    <div class="field">
+      <textarea name="sponsors" hidden data-sponsors><%= (home.sponsors || []).join('\n') %></textarea>
+      <div class="sponsor-grid" data-sponsor-grid></div>
+      <div class="actions">
+        <button type="button" class="btn btn-sm" data-upload data-upload-append data-csrf="<%= csrf %>">+ Subir logotipo</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-sponsor-lib>Elegir de la biblioteca</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Opciones de la web</h2>
+    <p class="small muted">Más ajustes de la web: <a href="/admin/ajustes/correo">correo para los avisos</a> · <a href="/admin/ajustes/marca">colores y marca</a> · <a href="/admin/ajustes/portal">registro de vecinos</a>.</p>
+    <div class="grid3">
+      <div class="field"><label for="contact_phone">Teléfono</label><input id="contact_phone" name="contact_phone" value="<%= s.contact_phone %>"></div>
+      <div class="field"><label for="facebook_url">Facebook</label><input id="facebook_url" name="facebook_url" type="url" value="<%= s.facebook_url %>"></div>
+      <div class="field"><label for="whatsapp_url">WhatsApp: grupo de la urbanización <span class="opt">(público)</span></label><input id="whatsapp_url" name="whatsapp_url" type="url" placeholder="https://chat.whatsapp.com/…" value="<%= s.whatsapp_url %>"></div>
+      <div class="field"><label for="whatsapp_felino_url">WhatsApp: grupo de los gatos <span class="opt">(Can Bonastre Felino)</span></label><input id="whatsapp_felino_url" name="whatsapp_felino_url" type="url" placeholder="https://chat.whatsapp.com/…" value="<%= s.whatsapp_felino_url %>"></div>
+      <div class="field"><label for="whatsapp_socios_url">WhatsApp: grupo de socios <span class="opt">(solo lo ven los socios al corriente)</span></label><input id="whatsapp_socios_url" name="whatsapp_socios_url" type="url" placeholder="https://chat.whatsapp.com/…" value="<%= s.whatsapp_socios_url %>"></div>
+    </div>
+    <button class="btn" type="submit">Guardar portada y opciones</button>
+  </section>
+</form>
+<script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/portada-carrusel.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

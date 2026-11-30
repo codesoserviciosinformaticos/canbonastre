@@ -3,6 +3,7 @@
 // Uso: npm run seed-demo   (no duplica si ya existen)
 const { get, run, tx, now } = require('../src/db');
 const { hashPassword } = require('../src/auth');
+const members = require('../src/members');
 
 const inDays = (d) => new Date(Date.now() + d * 86400_000).toISOString();
 
@@ -52,15 +53,62 @@ tx(() => {
     item(sug, 'Buzón de sugerencias', 'Envía tus propuestas, quejas o ideas a la junta.', '', { allow_anonymous: true });
   }
 
+  space('vecinos', 'registro', 'Registro de vecinos',
+    'Regístrate como vecino o vecina de Can Bonastre para participar en la vida del barrio.', '#a3141b');
+  space('socios', 'socios', 'Hazte socio/a',
+    'Con tu cuota anual sostienes la asociación y puedes votar en las consultas vecinales.', '#b8860b');
+
   if (!get('SELECT id FROM users WHERE email = ?', 'vecina@ejemplo.org')) {
-    run(`INSERT INTO users (email, name, password_hash, address, role, status, created_at)
-         VALUES ('vecina@ejemplo.org', 'Marta Vecina Demo', ?, 'Calle Mayor 12', 'vecino', 'activo', ?)`, hashPassword('vecina1234'), now());
-    run(`INSERT INTO users (email, name, password_hash, address, role, status, created_at)
-         VALUES ('nuevo@ejemplo.org', 'Jordi Pendiente Demo', ?, 'Calle del Pino 3', 'vecino', 'pendiente', ?)`, hashPassword('vecino1234'), now());
+    run(`INSERT INTO users (email, name, password_hash, address, dni, household_size, role, status, created_at)
+         VALUES ('vecina@ejemplo.org', 'Marta Vecina Demo', ?, 'Carrer Associació 15', '12345678Z', 3, 'vecino', 'activo', ?)`, hashPassword('vecina1234'), now());
+    run(`INSERT INTO users (email, name, password_hash, address, dni, household_size, role, status, created_at)
+         VALUES ('nuevo@ejemplo.org', 'Jordi Pendiente Demo', ?, 'Carrer Associació 10', '87654321X', 2, 'vecino', 'pendiente', ?)`, hashPassword('vecino1234'), now());
   }
 });
 
+// La vecina de prueba es socia al corriente (pagó en efectivo) para poder votar
+(() => {
+  const u = get('SELECT * FROM users WHERE email = ?', 'vecina@ejemplo.org');
+  if (u && !members.getMember(u.id)) {
+    const m = members.upsertPending(u, { consent: members.consentText({ recurring: false, siteName: 'Associació de Veïns Can Bonastre', amountCents: 2500 }), ipHash: null, provider: 'manual' });
+    members.applyPayment(m.id, { amountCents: 2500, provider: 'manual', kind: 'manual', note: 'Efectivo (datos de ejemplo)' });
+  }
+})();
+
 console.log('Datos de ejemplo creados: espacios "firmas", "votos" y "sugerencias".');
-console.log('Vecina de prueba: vecina@ejemplo.org / vecina1234 (validada)');
+console.log('Espacios de alta: "vecinos" y "socios".');
+console.log('Vecina de prueba: vecina@ejemplo.org / vecina1234 (validada y socia al corriente)');
 console.log('Vecino pendiente: nuevo@ejemplo.org / vecino1234');
-process.exit(0);
+// Más vecinos de ejemplo (direcciones reales de Can Bonastre) para ver el mapa con puntos
+const geo = require('../src/geo');
+const LET = 'TRWAGMYFPDXBNJZSQVHLCKE';
+const demo = [
+  ['Anna Demo Socia', 'Carrer Associació 11', 4, 'socio'],
+  ['Pere Demo Socio', 'Carrer Associació 13', 2, 'socio'],
+  ['Núria Demo Socia', 'Carrer Associació 17', 3, 'socio'],
+  ['Joan Demo Pendiente', 'Carrer Associació 14', 5, 'pendiente'],
+  ['Laura Demo Vecina', 'Carrer Generalitat 5', 2, 'vecino'],
+];
+demo.forEach(([name, address, people, kind], i) => {
+  const email = `demo${i + 1}@ejemplo.org`;
+  if (get('SELECT id FROM users WHERE email = ?', email)) return;
+  const n = 20000001 + i;
+  const r = run(`INSERT INTO users (email, name, password_hash, address, dni, household_size, role, status, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, 'vecino', 'activo', ?)`, email, name, hashPassword('demo123456'), address, String(n) + LET[n % 23], people, now());
+  const u = get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid));
+  if (kind === 'vecino') return;
+  const m = members.upsertPending(u, { consent: members.consentText({ recurring: false, siteName: 'Associació de Veïns Can Bonastre', amountCents: 2500 }), ipHash: null, provider: 'manual' });
+  if (kind === 'socio') members.applyPayment(m.id, { amountCents: 2500, provider: 'manual', kind: 'manual', note: 'Datos de ejemplo' });
+});
+
+(async () => {
+  const ids = geo.pendingIds(50);
+  let ok = 0;
+  for (const id of ids) {
+    const r = await geo.geocodeUser(id);
+    if (r && r.status === 'ok') ok++;
+    await new Promise((res) => setTimeout(res, 300));
+  }
+  console.log(`Viviendas ubicadas en el mapa: ${ok} de ${ids.length}`);
+  process.exit(0);
+})();

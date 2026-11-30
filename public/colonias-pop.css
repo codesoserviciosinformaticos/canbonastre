@@ -1,0 +1,89 @@
+/* Ventana de información de la colonia */
+.col-pop .leaflet-popup-content-wrapper { border-radius: 14px; padding: 0; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+.col-pop .leaflet-popup-content { margin: 0; width: auto !important; min-width: 250px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2328; }
+.col-pop a.leaflet-popup-close-button { top: 8px; right: 8px; color: #fff !important; opacity: .85; font-size: 20px; }
+.col-pop a.leaflet-popup-close-button:hover { opacity: 1; }
+.cp-head { display: flex; gap: 10px; align-items: center; padding: 12px 34px 12px 14px; background: linear-gradient(135deg, #2b3a4a, #45586c); color: #fff; }
+.cp-head strong { display: block; font-size: 15px; }
+.cp-head small { display: block; opacity: .8; font-size: 12px; }
+.cp-cat { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.15); font-size: 17px; flex: none; }
+.cp-state { margin: 12px 14px 6px; padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 12.5px; display: inline-block; }
+.cp-state.cp-ok { background: #e3f4ea; color: #1e7a45; }
+.cp-state.cp-bad { background: #fde8e8; color: #b42318; }
+.cp-state.cp-off { background: #eceef0; color: #5f6368; }
+.cp-bar { margin: 4px 14px 4px; height: 10px; border-radius: 999px; background: #e5484d; overflow: hidden; }
+.cp-bar span { display: block; height: 100%; background: #1e9e55; border-radius: 999px 0 0 999px; }
+.cp-pct { display: flex; justify-content: space-between; margin: 0 14px 8px; font-size: 12px; font-weight: 600; }
+.cp-g { color: #1e7a45; } .cp-r { color: #b42318; }
+.cp-dots { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 14px 10px; }
+.cp-dots i { width: 11px; height: 11px; border-radius: 50%; }
+.cp-dots i.ok { background: #1e9e55; } .cp-dots i.no { background: #e5484d; }
+.cp-row { display: flex; align-items: center; gap: 8px; margin: 0 14px; padding: 7px 0; border-top: 1px solid #eef0f2; }
+.cp-sex { width: 22px; text-align: center; font-size: 16px; color: #5f6368; }
+.cp-lab { flex: 1; }
+.cp-pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cp-pill.cp-ok { background: #e3f4ea; color: #1e7a45; }
+.cp-pill.cp-no { background: #fde8e8; color: #b42318; }
+.cp-pill.cp-zero { opacity: .45; }
+.cp-kits { margin: 0 14px; padding: 7px 0; border-top: 1px solid #eef0f2; color: #5f6368; font-size: 13px; }
+.cp-edit { display: block; margin: 6px 14px 14px; padding: 8px; text-align: center; border-radius: 10px; background: #f1f3f5; color: #1f2328 !important; font-weight: 600; text-decoration: none; }
+.cp-edit:hover { background: #e4e7eb; }
+.cp { padding-bottom: 8px; }
+
+.kpi-sub { display: block; font-size: 11px; opacity: .75; margin-top: 2px; white-space: nowrap; }
+
+/* Chinchetas del mapa de colonias: gota con el número de gatos, color según el estado */
+.cpin { background: none; border: 0; }
+.cpin-svg { position: absolute; inset: 0; width: 40px; height: 52px; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); transition: transform .18s ease; transform-origin: 50% 96%; }
+.cpin-svg path { fill: var(--pin, #c0262d); stroke: #fff; stroke-width: 2.5; }
+.cpin-bad { --pin: #c0262d; } .cpin-ok { --pin: #1e7a45; } .cpin-off { --pin: #7c7f84; } .cpin-new { --pin: #1f6feb; }
+.cpin-n { position: absolute; left: 7px; top: 6.5px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--pin, #c0262d); display: grid; place-items: center; font: 800 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; transition: transform .18s ease; }
+.cpin-new .cpin-n { font-size: 18px; font-weight: 700; }
+.cpin-shadow { position: absolute; left: 12px; bottom: -3px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.28); filter: blur(1px); }
+.cpin:hover .cpin-svg, .cpin:hover .cpin-n { transform: translateY(-3px) scale(1.08); }
+.cpin-sel .cpin-shadow::before { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 18px; translate: -50% -50%; border-radius: 50%; border: 3px solid var(--pin, #1f6feb); animation: cpin-pulse 1.8s ease-out infinite; }
+@keyframes cpin-pulse { from { opacity: .9; scale: .4; } to { opacity: 0; scale: 1.4; } }
+.cpin-sel { cursor: grab; } .cpin-sel.is-drag { cursor: grabbing; }
+.cpin-sel.is-drag .cpin-svg, .cpin-sel.is-drag .cpin-n { transform: translateY(-10px) scale(1.12); }
+.cpin-tip { background: #1f2328; color: #fff; border: 0; border-radius: 8px; padding: 5px 9px; font: 600 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.cpin-tip::before { border-top-color: #1f2328 !important; }
+.cpin-legend { background: rgba(255,255,255,.94); border-radius: 10px; padding: 6px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.15); display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #33373d; max-width: 420px; }
+.cpin-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cpin-legend i { width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: inline-block; }
+.lg-bad { background: #c0262d; } .lg-ok { background: #1e7a45; } .lg-off { background: #7c7f84; } .lg-new { background: #1f6feb; }
+@media (prefers-reduced-motion: reduce) { .cpin-sel .cpin-shadow::before { animation: none; opacity: .6; } }
+
+.cpin .cpin-svg { z-index: 0; } .cpin .cpin-n { z-index: 2; } .cpin .cpin-shadow { z-index: -1; }
+.leaflet-tooltip.cpin-tip { background: #1f2328; color: #fff; border: 0; border-radius: 8px; padding: 5px 9px; font: 600 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.leaflet-tooltip-top.cpin-tip::before { border-top-color: #1f2328; }
+
+/* Crías en el mapa: insignia en la chincheta, puntos en ámbar y fila con el desglose */
+.cpin .cpin-kits { position: absolute; z-index: 3; right: -12px; top: -8px; background: #f59e0b; color: #fff; border: 2px solid #fff; border-radius: 999px; font: 800 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 3px 5px 3px 3px; box-shadow: 0 2px 5px rgba(0,0,0,.3); white-space: nowrap; }
+.cp-dots i.kit { width: 8px; height: 8px; margin: 1.5px; background: #f59e0b; }
+.cp-krow { background: #fffbeb; margin: 0; padding: 7px 14px; border-top: 1px solid #fde68a; }
+.cp-krow .cp-lab b { color: #92400e; }
+.cp-pill.cp-kp { background: #fef3c7; color: #92400e; }
+.cp-pill.cp-kp.cp-ku { background: #f3f4f6; color: #4b5563; }
+.cp-khint { background: #fffbeb; color: #92400e; font-size: 11.5px; padding: 0 14px 7px 44px; }
+.cpin-legend .lg-kit { width: auto; height: auto; transform: none; border-radius: 0; background: none; font-style: normal; }
+
+.cp-approx { display: flex; gap: 8px; align-items: flex-start; margin: 10px 14px 0; padding: 7px 10px; border-radius: 10px; background: #eef4ff; color: #1e429f; font-size: 12px; line-height: 1.35; }
+.cp-approx b { display: block; font-size: 12.5px; }
+
+/* Adultos esterilizados con crías pendientes: naranja */
+.cpin-kit { --pin: #e8780c; }
+.lg-kitp { background: #e8780c; }
+.cp-state.cp-kit { background: #fff1e0; color: #b45309; }
+
+/* Ficha del mapa: gatos esterilizados de la colonia */
+.cp-cats { margin: 0 14px; padding: 8px 0 4px; border-top: 1px solid #eef0f2; }
+.cp-cats-t { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: #374151; }
+.cp-cats ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 190px; overflow: auto; }
+.cp-cats li { display: flex; align-items: center; gap: 8px; }
+.cp-cats li img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.cp-cats li > span { display: grid; line-height: 1.2; } .cp-cats li b { font-size: 13px; } .cp-cats li small { color: #6b7280; font-size: 11px; }
+.cp-cat-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
+.cp-cat-m { background: #2f6db5; } .cp-cat-f { background: #c2417a; }
+.cp-cats-more { margin: 4px 0 0; font-size: 11px; color: #6b7280; }
+
+.cp-cats li.is-dead { opacity: .55; } .cp-cats li.is-dead img { filter: grayscale(1); }

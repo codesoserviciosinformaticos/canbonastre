@@ -1,30 +1,31 @@
 <%- include('../partials/header') %>
 <section class="hero hero-space">
-  <span class="tag"><%= typeInfo.label %></span>
+  <span class="tag"><%= t(typeInfo.label) %></span>
   <h1><%= space.title %></h1>
   <% if (space.description) { %><div class="lead"><%- paragraphs(space.description) %></div><% } %>
-  <% if (isStaff) { %><p><a class="btn btn-sm btn-ghost" href="<%= portalUrl('/admin/espacios/' + space.id) %>">Gestionar este espacio</a></p><% } %>
+  <% if (isStaff) { %><p><a class="btn btn-sm btn-ghost" href="<%= portalUrl('/admin/espacios/' + space.id) %>"><%= t('Gestionar este espacio') %></a></p><% } %>
 </section>
 
 <% if (!items.length) { %>
-  <p class="muted">Todavía no hay <%= typeInfo.items.toLowerCase() %> publicadas en este espacio.</p>
+  <p class="muted"><%= t('Todavía no hay nada publicado en este espacio.') %></p>
 <% } %>
 
-<div class="cards">
+<div class="cards <%= space.type === 'peticion' ? 'cards-half' : space.type === 'votacion' ? 'cards-full' : '' %>">
   <% items.forEach(function (i) { %>
     <a class="card card-link <%= i.state === 'cerrado' ? 'is-closed' : '' %>" href="<%= base %>/i/<%= i.id %>">
-      <span class="state state-<%= i.state %>"><%= STATE[i.state] %></span>
+      <% if (i.cfg.image) { %><div class="card-photo"><img src="<%= i.cfg.image %>" alt="" loading="lazy"><span class="state state-<%= i.state %>"><%= t(STATE[i.state]) %></span></div><% } else { %>
+      <span class="state state-<%= i.state %>"><%= t(STATE[i.state]) %></span><% } %>
       <h3><%= i.title %></h3>
       <% if (i.summary) { %><p class="muted"><%= i.summary %></p><% } %>
       <% if (space.type === 'peticion') { %>
         <% var goal = i.cfg.goal || 0; var pct = goal ? Math.min(100, Math.round(i.n_signatures * 100 / goal)) : 0; %>
         <div class="progress" aria-hidden="true"><span style="width: <%= goal ? pct : 100 %>%"></span></div>
-        <p class="small"><strong><%= i.n_signatures %></strong> firmas<% if (goal) { %> de <%= goal %><% } %></p>
+        <p class="small"><strong><%= i.n_signatures %></strong> <%= t('firmas') %><% if (goal) { %> <%= t('de') %> <%= goal %><% } %></p>
       <% } else if (space.type === 'votacion') { %>
-        <p class="small"><strong><%= i.n_ballots %></strong> vecinos han votado</p>
+        <p class="small"><strong><%= i.n_ballots %></strong> <%= t('vecinos han votado') %></p>
       <% } %>
-      <% if (i.state === 'abierto' && i.closes_at) { %><p class="small muted">Cierra el <%= fmtDate(i.closes_at) %></p><% } %>
-      <% if (i.state === 'proximo' && i.opens_at) { %><p class="small muted">Abre el <%= fmtDate(i.opens_at) %></p><% } %>
+      <% if (i.state === 'abierto' && i.closes_at) { %><p class="small muted"><%= t('Cierra el') %> <%= fmtDate(i.closes_at) %></p><% } %>
+      <% if (i.state === 'proximo' && i.opens_at) { %><p class="small muted"><%= t('Abre el') %> <%= fmtDate(i.opens_at) %></p><% } %>
     </a>
   <% }) %>
 </div>

@@ -1,45 +1,69 @@
 <%- include('../partials/header') %>
-<section class="hero">
-  <h1><%= site.site_name %></h1>
-  <p class="lead"><%= site.site_tagline %>. Firma peticiones, vota en las consultas y haz llegar tus propuestas a la junta.</p>
-  <% if (!user) { %>
-    <p class="hero-actions">
-      <a class="btn" href="/registro">Hazte tu cuenta de vecino/a</a>
-      <a class="btn btn-ghost" href="/entrar">Ya tengo cuenta</a>
-    </p>
-  <% } %>
+<%
+  var DESC = {
+    votacion: 'Vota en las consultas de la asociación',
+    peticion: 'Firma las peticiones del barrio',
+    sugerencias: 'Envía tus ideas y quejas a la junta',
+    registro: 'Crea tu cuenta de vecino/a, gratis',
+    socios: 'Únete a la asociación por ' + feeText + ' al año'
+  };
+  var CTA = { votacion: 'Votar', peticion: 'Firmar', sugerencias: 'Enviar' };
+  var daysLeft = function (iso) {
+    if (!iso) return null;
+    var d = Math.ceil((Date.parse(iso) - Date.now()) / 86400000);
+    return d <= 0 ? 'Cierra hoy' : d === 1 ? 'Cierra mañana' : 'Quedan ' + d + ' días';
+  };
+%>
+
+<section class="home-hero">
+  <div class="home-hero-text">
+    <p class="eyebrow">Portal de participación vecinal</p>
+    <h1><%= user ? 'Hola, ' + user.name.split(' ')[0] : 'Can Bonastre, entre todos' %></h1>
+    <p class="home-lead">Vota en las consultas, firma las peticiones del barrio y haz llegar tus propuestas a la junta de la asociación.</p>
+    <div class="home-actions">
+      <% if (!user) { %>
+        <a class="btn btn-light" href="<%= vecinosUrl || '/registro' %>">Regístrate gratis</a>
+        <% if (sociosUrl) { %><a class="btn btn-gold" href="<%= sociosUrl %>">Hazte socio/a · <%= feeText %>/año</a><% } %>
+      <% } else { %>
+        <a class="btn btn-light" href="<%= portalUrl('/cuenta') %>">Mi cuenta</a>
+        <% if (sociosUrl) { %><a class="btn btn-gold" href="<%= sociosUrl %>">Mi cuota de socio/a</a><% } %>
+      <% } %>
+    </div>
+    <ul class="home-stats">
+      <li><strong><%= community.vecinos %></strong> vecinos registrados</li>
+      <li><strong><%= community.socios %></strong> socios</li>
+      <li><strong><%= community.firmas %></strong> firmas recogidas</li>
+    </ul>
+  </div>
+  <div class="home-hero-art" aria-hidden="true">
+    <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="220" height="220">
+  </div>
 </section>
 
-<% if (items.length) { %>
-<section>
-  <h2 class="section-title">Abierto ahora</h2>
-  <div class="cards">
-    <% items.forEach(function (i) { %>
-      <a class="card card-link" style="--accent: <%= i.color %>" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>">
-        <span class="tag"><%= TYPES[i.type].item %> · <%= i.space_title %></span>
-        <h3><%= i.title %></h3>
-        <% if (i.summary) { %><p class="muted"><%= i.summary %></p><% } %>
-        <% if (i.closes_at) { %><p class="small">Hasta el <%= fmtDay(i.closes_at) %></p><% } %>
+<section class="home-section">
+  <h2 class="home-title">¿Qué quieres hacer?</h2>
+  <div class="tiles">
+    <% navSpaces.forEach(function (n) { var open = openByType[n.type] || 0; %>
+      <a class="tile tile-<%= n.type %>" href="<%= spaceUrl(n.slug) %>">
+        <span class="tile-icon"><%- icon(n.type, 26) %></span>
+        <span class="tile-body">
+          <strong><%= TYPES[n.type].short %></strong>
+          <span><%= DESC[n.type] %></span>
+        </span>
+        <% if (open) { %><span class="tile-badge"><%= open %> abierta<%= open === 1 ? '' : 's' %></span><% } %>
       </a>
     <% }) %>
   </div>
+</section>
+
+
+<% if (sociosUrl && !locals.isMember) { %>
+<section class="socio-band">
+  <div>
+    <h2>Hazte socio/a por <%= feeText %> al año</h2>
+    <p>Tu cuota cubre a toda tu familia y hace posible la Fiesta Mayor, las actividades gratuitas para los pequeños, el local social y la defensa del barrio ante el Ayuntamiento.</p>
+  </div>
+  <a class="btn btn-light" href="<%= sociosUrl %>">Quiero ser socio/a</a>
 </section>
 <% } %>
-
-<section>
-  <h2 class="section-title">Espacios de participación</h2>
-  <% if (!spaces.length) { %>
-    <p class="muted">Todavía no hay espacios publicados.</p>
-  <% } %>
-  <div class="cards">
-    <% spaces.forEach(function (s) { %>
-      <a class="card card-link card-space" style="--accent: <%= s.color %>" href="<%= spaceUrl(s.slug) %>">
-        <span class="tag"><%= TYPES[s.type].label %><% if (s.access === 'vecinos') { %> · solo vecinos<% } %></span>
-        <h3><%= s.title %></h3>
-        <% if (s.description) { %><p class="muted"><%= s.description.length > 160 ? s.description.slice(0, 160) + '…' : s.description %></p><% } %>
-        <span class="url"><%= spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, '') %></span>
-      </a>
-    <% }) %>
-  </div>
-</section>
 <%- include('../partials/footer') %>

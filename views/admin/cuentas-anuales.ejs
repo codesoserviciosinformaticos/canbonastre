@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas anuales <%= y %> · <%= site.legal_name %></title>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+<link rel="stylesheet" href="/static/print-doc.css?v=<%= assetV %>">
+</head>
+<body>
+<% var eur = function (x) { return fmtMoney(x || 0); }; %>
+<div class="bar"><span><strong>Cuentas anuales <%= y %></strong></span><span><a href="/admin/contabilidad/fiscal?anio=<%= y %>">← Volver</a> <button type="button" data-print>Imprimir o guardar en PDF</button></span></div>
+<section class="sheet">
+  <header class="doc"><img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt=""><div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %></div></header>
+  <h1>Cuentas anuales del ejercicio <%= y %></h1>
+  <p class="meta">Estado de ingresos y gastos (criterio de caja) para su aprobación en la asamblea general. <%= closed ? 'Ejercicio cerrado: ' + closed.label + '.' : 'Ejercicio aún sin cerrar: las cifras pueden cambiar.' %></p>
+  <div class="kpis">
+    <div class="kpi"><strong><%= eur(saldoInicial) %></strong><span>Saldo a 1 de enero</span></div>
+    <div class="kpi"><strong><%= eur(s.ingresos) %></strong><span>Ingresos</span></div>
+    <div class="kpi"><strong><%= eur(s.gastos) %></strong><span>Gastos</span></div>
+    <div class="kpi"><strong><%= eur(saldoInicial + s.resultado) %></strong><span>Saldo a 31 de diciembre</span></div>
+  </div>
+  <h2>Ingresos</h2>
+  <table><thead><tr><th>Concepto</th><th class="n"><%= y %></th><th class="n"><%= y - 1 %></th></tr></thead><tbody>
+    <% CATEGORIES.ingreso.forEach(function (k) { if (!s.porCategoria.ingreso[k] && !prev.porCategoria.ingreso[k]) return; %><tr><td><%= k %></td><td class="n"><%= eur(s.porCategoria.ingreso[k]) %></td><td class="n"><%= eur(prev.porCategoria.ingreso[k]) %></td></tr><% }) %>
+  </tbody><tfoot><tr><td>Total ingresos</td><td class="n"><%= eur(s.ingresos) %></td><td class="n"><%= eur(prev.ingresos) %></td></tr></tfoot></table>
+  <h2>Gastos</h2>
+  <table><thead><tr><th>Concepto</th><th class="n"><%= y %></th><th class="n"><%= y - 1 %></th></tr></thead><tbody>
+    <% CATEGORIES.gasto.forEach(function (k) { if (!s.porCategoria.gasto[k] && !prev.porCategoria.gasto[k]) return; %><tr><td><%= k %></td><td class="n"><%= eur(s.porCategoria.gasto[k]) %></td><td class="n"><%= eur(prev.porCategoria.gasto[k]) %></td></tr><% }) %>
+  </tbody><tfoot><tr><td>Total gastos</td><td class="n"><%= eur(s.gastos) %></td><td class="n"><%= eur(prev.gastos) %></td></tr></tfoot></table>
+  <h2>Resultado</h2>
+  <table><tbody><tr><td><strong><%= s.resultado >= 0 ? 'Superávit' : 'Déficit' %> del ejercicio</strong></td><td class="n"><strong><%= eur(s.resultado) %></strong></td></tr></tbody></table>
+  <p class="small">El resultado se destina íntegramente a los fines de la asociación, de acuerdo con sus estatutos.</p>
+  <div class="signs"><div>El/La Tesorero/a</div><div>Vº Bº El/La Presidente/a</div></div>
+</section>
+</body>
+</html>

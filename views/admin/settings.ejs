@@ -1,21 +1,211 @@
 <%- include('../partials/admin-top') %>
-<h1>Ajustes</h1>
-<form method="post" action="/admin/ajustes" class="form card">
+<% var ap = apartado; var AP = { portal: 'Portal y registro', legales: 'Datos legales', cuota: 'Cuota de socio', pasarelas: 'Pasarelas de pago', marca: 'Colores y marca', correo: 'Correo', servidor: 'Servidor' }; %>
+<p class="small muted crumbs"><a href="/admin/ajustes">Ajustes</a> › <%= AP[ap] %></p>
+<div class="page-head">
+  <h1><%= AP[ap] %></h1>
+  <% if (user.role === 'admin') { %><a class="btn btn-ghost" href="/admin/roles">Roles y accesos →</a><% } %>
+</div>
+<% if (['portal', 'legales', 'cuota'].includes(ap)) { %>
+<form method="post" action="/admin/ajustes" class="form">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
-  <div class="grid2">
-    <div class="field"><label for="site_name">Nombre de la asociación</label><input id="site_name" name="site_name" value="<%= s.site_name %>"></div>
-    <div class="field"><label for="site_tagline">Lema del portal</label><input id="site_tagline" name="site_tagline" value="<%= s.site_tagline %>"></div>
-  </div>
-  <div class="grid2">
-    <div class="field"><label for="main_site_url">Web principal</label><input id="main_site_url" name="main_site_url" type="url" value="<%= s.main_site_url %>"></div>
-    <div class="field"><label for="contact_email">Email de contacto</label><input id="contact_email" name="contact_email" type="email" value="<%= s.contact_email %>"></div>
-  </div>
-  <label class="check"><input type="checkbox" name="auto_approve" value="1" <%= s.auto_approve === '1' ? 'checked' : '' %>> <span>Validar automáticamente a los vecinos que se registran (si no, la junta los valida a mano antes de que puedan votar)</span></label>
-  <div class="field"><label for="privacy_text">Texto de privacidad (RGPD)</label><textarea id="privacy_text" name="privacy_text" rows="6"><%= s.privacy_text %></textarea></div>
+  <input type="hidden" name="apartado" value="<%= ap %>">
+
+  <% if (ap === 'portal') { %>
+  <section class="card" id="portal">
+    <h2>Portal</h2>
+    <div class="grid2">
+      <div class="field"><label for="site_name">Nombre corto</label><input id="site_name" name="site_name" value="<%= s.site_name %>"></div>
+      <div class="field"><label for="site_tagline">Lema</label><input id="site_tagline" name="site_tagline" value="<%= s.site_tagline %>"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="main_site_url">Web principal</label><input id="main_site_url" name="main_site_url" type="url" value="<%= s.main_site_url %>"></div>
+      <div class="field"><label for="contact_email">Email de contacto (y para ejercer derechos RGPD)</label><input id="contact_email" name="contact_email" type="email" value="<%= s.contact_email %>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="auto_approve" value="1" <%= s.auto_approve === '1' ? 'checked' : '' %>> <span>Validar automáticamente a los vecinos que se registran (si no, la junta los valida a mano)</span></label>
+    <div class="grid3">
+      <div class="field"><label for="local_town">Población de las altas</label><input id="local_town" name="local_town" maxlength="60" value="<%= s.local_town || 'Piera' %>"><span class="hint">Se rellena sola en el registro y es la única aceptada.</span></div>
+      <div class="field"><label for="local_postcode">Código postal de Can Bonastre</label><input id="local_postcode" name="local_postcode" maxlength="5" inputmode="numeric" pattern="\d{5}" value="<%= s.local_postcode || '08784' %>"></div>
+      <div class="field"><label for="notify_email">Avisar de las altas nuevas a</label><input id="notify_email" name="notify_email" type="email" placeholder="<%= s.contact_email %>" value="<%= s.notify_email || '' %>"><span class="hint">Vacío = el email de contacto. Hace falta tener el <a href="/admin/ajustes/correo">correo</a> configurado.</span></div>
+    </div>
+  </section>
+
+  <% } %>
+  <% if (ap === 'legales') { %>
+  <section class="card" id="legales">
+    <h2>Datos legales de la asociación</h2>
+    <p class="small muted">Aparecen en el aviso legal, la política de privacidad, los formularios y el pie de página.</p>
+    <div class="grid2">
+      <div class="field"><label for="legal_name">Denominación</label><input id="legal_name" name="legal_name" value="<%= s.legal_name %>"></div>
+      <div class="field"><label for="legal_nif">NIF</label><input id="legal_nif" name="legal_nif" value="<%= s.legal_nif %>"></div>
+    </div>
+    <div class="field"><label for="legal_address">Domicilio social</label><input id="legal_address" name="legal_address" value="<%= s.legal_address %>"></div>
+    <div class="field"><label for="legal_registry">Inscripción registral <span class="opt">(p. ej. «Registro de Asociaciones de la Generalitat de Catalunya, nº …»)</span></label><input id="legal_registry" name="legal_registry" value="<%= s.legal_registry %>"></div>
+    <div class="field"><label for="statutes_url">Enlace a los estatutos <span class="opt">(opcional)</span></label><input id="statutes_url" name="statutes_url" type="url" value="<%= s.statutes_url %>"></div>
+    <div class="field"><label for="privacy_text">Texto adicional para la política de privacidad <span class="opt">(opcional)</span></label><textarea id="privacy_text" name="privacy_text" rows="3"><%= s.privacy_text %></textarea></div>
+    <p class="small"><a href="/privacidad" target="_blank" rel="noopener">Ver política de privacidad ↗</a> · <a href="/aviso-legal" target="_blank" rel="noopener">Ver aviso legal ↗</a></p>
+  </section>
+
+  <% } %>
+  <% if (ap === 'cuota') { %>
+  <section class="card" id="cuota">
+    <h2>Cuota de socio y pasarela de pago</h2>
+    <div class="grid3">
+      <div class="field"><label for="fee">Cuota anual (€)</label><input id="fee" name="fee" inputmode="decimal" value="<%= (Number(s.fee_cents) / 100).toFixed(2).replace('.', ',') %>"></div>
+      <div class="field"><label for="membership_grace_days">Días de margen tras vencer</label><input id="membership_grace_days" name="membership_grace_days" type="number" min="0" max="90" value="<%= s.membership_grace_days %>"></div>
+      <div class="field"><label for="vote_electorate_default">Quién vota por defecto</label>
+        <select id="vote_electorate_default" name="vote_electorate_default">
+          <option value="socios" <%= s.vote_electorate_default === 'socios' ? 'selected' : '' %>>Socios al corriente</option>
+          <option value="vecinos" <%= s.vote_electorate_default === 'vecinos' ? 'selected' : '' %>>Vecinos validados</option>
+        </select></div>
+    </div>
+    <p class="small muted">El cambio de cuota se aplica a las altas y renovaciones nuevas. A quien ya tiene la renovación automática, la pasarela le seguirá cobrando el importe que aceptó hasta que se le informe del cambio.</p>
+    <p class="small">La pasarela con la que se cobran las altas se elige en <a href="/admin/ajustes/pasarelas">Pasarelas de pago</a>.</p>
+    <div class="field"><label for="payment_manual_instructions">Instrucciones de pago manual</label><textarea id="payment_manual_instructions" name="payment_manual_instructions" rows="3"><%= s.payment_manual_instructions %></textarea></div>
+  </section>
+
+  <% } %>
   <div class="actions"><button class="btn" type="submit">Guardar</button></div>
 </form>
+<% } %>
 
-<section class="card">
+<% if (ap === 'marca') { %>
+<section class="card" id="marca">
+  <h2>Colores y marca</h2>
+  <p class="small muted">Colores, logotipo y nombre que se ven en la web y en el panel. Elige una paleta o crea la tuya; la vista previa cambia al momento.</p>
+  <form method="post" action="/admin/ajustes/marca" class="form" data-brand-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset class="field">
+      <legend>Paleta</legend>
+      <div class="brand-presets">
+        <% Object.keys(brandPresets).forEach(function (k) { var p = brandPresets[k]; %>
+          <label class="brand-preset"><input type="radio" name="preset" value="<%= k %>" <%= brand.preset === k ? 'checked' : '' %> data-p="<%= p.primary %>" data-d="<%= p.dark %>" data-a="<%= p.accent %>">
+            <span class="brand-dots"><i style="background:<%= p.primary %>"></i><i style="background:<%= p.dark %>"></i><i style="background:<%= p.accent %>"></i></span><span><%= p.label %></span></label>
+        <% }) %>
+        <label class="brand-preset"><input type="radio" name="preset" value="custom" <%= brand.preset === 'custom' ? 'checked' : '' %>><span class="brand-dots brand-dots-custom">🎨</span><span>Personalizada</span></label>
+      </div>
+    </fieldset>
+    <div class="grid3" data-brand-custom>
+      <div class="field"><label for="b-primary">Color principal <span class="opt">(botones, enlaces)</span></label><input id="b-primary" name="primary" type="color" value="<%= brand.primary %>"></div>
+      <div class="field"><label for="b-dark">Color oscuro <span class="opt">(barra superior, pie)</span></label><input id="b-dark" name="dark" type="color" value="<%= brand.dark %>"></div>
+      <div class="field"><label for="b-accent">Color de acento <span class="opt">(detalles dorados)</span></label><input id="b-accent" name="accent" type="color" value="<%= brand.accent %>"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Logotipo</label>
+        <div class="img-pick"><img src="<%= brand.logo %>" alt="" data-img-preview style="max-height:56px"><input name="logo" value="<%= brand.logo === '/static/img/logo-escudo.png' ? '' : brand.logo %>" placeholder="Escudo de Can Bonastre" data-brand-logo><button type="button" class="btn btn-sm btn-ghost" data-upload data-csrf="<%= csrf %>">Subir</button></div>
+        <span class="hint">PNG con fondo transparente, cuadrado. Vacío = escudo de Can Bonastre.</span></div>
+      <div class="field"><label for="b-l1">Línea pequeña del nombre</label><input id="b-l1" name="line1" maxlength="60" value="<%= brand.line1 %>" data-brand-l1></div>
+      <div class="field"><label for="b-l2">Nombre principal</label><input id="b-l2" name="line2" maxlength="60" value="<%= brand.line2 %>" data-brand-l2></div>
+    </div>
+    <div class="brand-preview" data-brand-preview style="--bp:<%= brand.primary %>;--bd:<%= brand.dark %>;--ba:<%= brand.accent %>">
+      <div class="bp-top">📍 C/ de l'Associació, 12 · <span>ES · CA</span></div>
+      <div class="bp-head"><img src="<%= brand.logo %>" alt="" data-bp-logo><span><small data-bp-l1><%= brand.line1 %></small><strong data-bp-l2><%= brand.line2 %></strong></span><em class="bp-nav">Inicio · La asociación · Entidades</em><b class="bp-btn">Hazte socio/a</b></div>
+      <div class="bp-hero"><strong>Diversión para todas las edades</strong><span><b class="bp-btn">Ver la agenda</b> <b class="bp-gold">Hazte socio/a</b></span></div>
+    </div>
+    <% if (locals.brandWarnings && brandWarnings.length) { %>
+      <div class="notice"><ul><% brandWarnings.forEach(function (w) { %><li><%= w %></li><% }) %></ul>
+        <label class="check"><input type="checkbox" name="force" value="1"> <span>Guardar igualmente</span></label></div>
+    <% } %>
+    <div class="actions"><button class="btn" type="submit">Guardar colores y marca</button>
+      <button class="btn btn-ghost" type="submit" name="preset" value="canbonastre" formnovalidate>Volver a los colores de Can Bonastre</button></div>
+  </form>
+</section>
+<% } %>
+
+<% if (ap === 'correo') { %>
+<section class="card" id="correo">
+  <h2>Correo (avisos a socios y vecinos)</h2>
+  <p class="small muted">Los datos SMTP de la cuenta con la que se envían los avisos. En Gmail hay que usar una «contraseña de aplicación»; en el correo del hosting, la de la cuenta. La contraseña se guarda cifrada.</p>
+  <form method="post" action="/admin/ajustes/correo" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid3">
+      <div class="field"><label for="smtp_host">Servidor SMTP</label><input id="smtp_host" name="smtp_host" placeholder="smtp.gmail.com" value="<%= s.smtp_host || '' %>"></div>
+      <div class="field"><label for="smtp_port">Puerto</label><input id="smtp_port" name="smtp_port" type="number" value="<%= s.smtp_port || 587 %>"></div>
+      <div class="field"><label for="smtp_secure">Seguridad</label><select id="smtp_secure" name="smtp_secure">
+        <option value="starttls" <%= (s.smtp_secure || 'starttls') === 'starttls' ? 'selected' : '' %>>STARTTLS (puerto 587)</option>
+        <option value="ssl" <%= s.smtp_secure === 'ssl' ? 'selected' : '' %>>SSL (puerto 465)</option>
+        <option value="none" <%= s.smtp_secure === 'none' ? 'selected' : '' %>>Sin cifrar (no recomendado)</option></select></div>
+      <div class="field"><label for="smtp_user">Usuario</label><input id="smtp_user" name="smtp_user" autocomplete="off" value="<%= s.smtp_user || '' %>"></div>
+      <div class="field"><label for="smtp_pass">Contraseña</label><input id="smtp_pass" name="smtp_pass" type="password" autocomplete="new-password" placeholder="<%= s.smtp_pass_enc ? '•••••••• (guardada; escribe para cambiarla)' : '' %>"></div>
+      <div class="field"><label for="smtp_from">Remitente (email)</label><input id="smtp_from" name="smtp_from" type="email" placeholder="info@canbonastre.org" value="<%= s.smtp_from || '' %>"></div>
+      <div class="field"><label for="smtp_from_name">Nombre del remitente</label><input id="smtp_from_name" name="smtp_from_name" placeholder="AAVV Can Bonastre" value="<%= s.smtp_from_name || '' %>"></div>
+      <div class="field"><label for="public_base_url">Dirección pública de la web <span class="opt">(para los enlaces)</span></label><input id="public_base_url" name="public_base_url" placeholder="https://canbonastre.org" value="<%= s.public_base_url || '' %>"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Guardar correo</button>
+      <button class="btn btn-ghost" type="submit" name="prueba" value="1">Guardar y enviarme un correo de prueba</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+
+<% if (ap === 'pasarelas') { %>
+<section class="card" id="pasarelas">
+  <div class="page-head" style="margin-bottom:8px">
+    <div>
+      <h2 style="margin:0">Pasarelas de pago</h2>
+      <p class="small muted" style="margin:4px 0 0">Añade los TPV o cuentas con los que cobrar la cuota. Las credenciales se guardan cifradas y solo las ven los administradores.</p>
+    </div>
+    <% if (user.role === 'admin') { %>
+      <div class="actions">
+        <a class="btn" href="/admin/ajustes/pasarelas/nueva?tipo=redsys">+ TPV del banco (Redsys)</a>
+        <a class="btn btn-ghost" href="/admin/ajustes/pasarelas/nueva?tipo=stripe">+ Stripe</a>
+      </div>
+    <% } %>
+  </div>
+  <form method="post" action="/admin/ajustes/pasarelas/activa" id="pasarela-activa">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+  </form>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Cobrar altas con</th><th>Pasarela</th><th>Tipo</th><th>Entorno</th><th>Estado</th><th class="num">Socios</th><th></th></tr></thead>
+    <tbody>
+      <% providers.filter(function (p) { return !/^gw:/.test(p.id); }).forEach(function (p) { %>
+        <tr class="<%= p.available ? '' : 'is-muted' %>">
+          <td><input type="radio" name="payment_provider" value="<%= p.id %>" form="pasarela-activa" <%= s.payment_provider === p.id ? 'checked' : '' %> <%= p.available ? '' : 'disabled' %> aria-label="Usar <%= p.label %>"></td>
+          <td><strong><%= p.label %></strong><br><span class="small muted"><%= p.note %></span></td>
+          <td class="small">Integrada</td>
+          <td class="small"><%= p.id === 'simulada' ? 'Pruebas' : '—' %></td>
+          <td><span class="badge <%= p.available ? 'badge-activo' : 'badge-archivado' %> badge-text"><%= p.available ? 'Disponible' : 'No disponible aquí' %></span></td>
+          <td class="num">—</td><td></td>
+        </tr>
+      <% }) %>
+      <% gateways.forEach(function (g) { var ok = g.provider && g.provider.available(); %>
+        <tr>
+          <td><input type="radio" name="payment_provider" value="gw:<%= g.id %>" form="pasarela-activa" <%= s.payment_provider === 'gw:' + g.id ? 'checked' : '' %> <%= ok ? '' : 'disabled' %> aria-label="Usar <%= g.name %>"></td>
+          <td><a href="/admin/ajustes/pasarelas/<%= g.id %>"><strong><%= g.name %></strong></a><% if (g.check_msg) { %><br><span class="small muted"><%= g.check_msg %></span><% } %></td>
+          <td class="small"><%= g.kind === 'stripe' ? 'Stripe' : 'Redsys (TPV banco)' %></td>
+          <td><span class="badge <%= g.mode === 'live' ? 'badge-activo' : 'badge-borrador' %> badge-text"><%= g.mode === 'live' ? 'Real' : 'Pruebas' %></span></td>
+          <td>
+            <% if (!g.enabled) { %><span class="badge badge-archivado badge-text">Desactivada</span>
+            <% } else if (!ok) { %><span class="badge badge-bloqueado badge-text">Faltan datos</span>
+            <% } else if (g.check_at && !g.check_ok) { %><span class="badge badge-bloqueado badge-text">Error</span>
+            <% } else if (g.check_ok) { %><span class="badge badge-activo badge-text">Conectada</span>
+            <% } else { %><span class="badge badge-pendiente badge-text">Sin comprobar</span><% } %>
+          </td>
+          <td class="num"><%= g.members %></td>
+          <td class="right nowrap">
+            <% if (user.role === 'admin') { %>
+              <form method="post" action="/admin/ajustes/pasarelas/<%= g.id %>/comprobar" class="inline">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="ajustes">
+                <button class="btn btn-sm btn-ghost" type="submit">Comprobar</button>
+              </form>
+              <a class="btn btn-sm btn-ghost" href="/admin/ajustes/pasarelas/<%= g.id %>">Editar</a>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!gateways.length) { %><tr><td colspan="7" class="muted small">Aún no has añadido ninguna pasarela. Con «TPV del banco» puedes usar el de BBVA, CaixaBank, Santander, Sabadell… (todos funcionan con Redsys).</td></tr><% } %>
+    </tbody>
+  </table>
+  </div>
+  <% if (user.role === 'admin') { %><div class="actions" style="margin-top:12px"><button class="btn" type="submit" form="pasarela-activa">Usar la pasarela marcada para las altas</button></div><% } %>
+  <p class="hint">Los socios que ya pagan siguen renovándose con la pasarela con la que se dieron de alta.</p>
+</section>
+<% } %>
+
+<% if (ap === 'servidor') { %>
+<section class="card" id="servidor">
   <h2>Configuración del servidor</h2>
   <p class="small muted">Se cambia en el fichero <code>.env</code> del servidor.</p>
   <dl class="creds">
@@ -23,6 +213,8 @@
     <dt>Portal</dt><dd><code><%= cfg.portalUrl('/') %></code></dd>
     <dt>Espacios</dt><dd><code><%= cfg.spaceUrl('ejemplo') %></code> (<%= cfg.useSubdomains ? 'subdominios' : 'modo ruta' %>)</dd>
     <dt>Cookie de sesión</dt><dd><code><%= cfg.cookieDomain || '(solo el host actual)' %></code></dd>
+    <dt>Pagos de prueba</dt><dd><%= cfg.allowTestPayments ? 'Permitidos (entorno local o PAYMENTS_ALLOW_TEST=1)' : 'Desactivados' %></dd>
   </dl>
 </section>
+<% } %>
 <%- include('../partials/admin-bottom') %>

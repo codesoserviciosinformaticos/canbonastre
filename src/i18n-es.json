@@ -1,0 +1,20 @@
+{
+ "AGENDA_SUB": "<strong>Toda la agenda en tu móvil:</strong> suscríbete y los nuevos eventos aparecerán solos en tu calendario.",
+ "ASIDE_SOCIO": "Por {fee} al año, toda tu familia forma parte de la asociación, puede decidir con nosotros y disfrutar del local social por solo 25 €.",
+ "COOKIE_PREF": "Recordar durante un año el idioma que eliges. Si las rechazas, la elección dura solo mientras tengas el navegador abierto.",
+ "COOKIE_TEC": "Mantener la sesión iniciada, proteger los formularios frente a ataques (CSRF), mostrar avisos y guardar esta elección. Sin ellas la web no funciona.",
+ "COOKIE_TEXT": "Usamos cookies técnicas imprescindibles para que la web funcione (sesión, seguridad de los formularios) y, si nos dejas, cookies de <strong>preferencias</strong> para recordar tus opciones (por ejemplo, el idioma). No usamos cookies de publicidad ni de seguimiento.",
+ "DON_INTRO": "Tu donación ayuda a organizar las fiestas, las actividades y el cuidado del barrio. Puedes donar <strong>la cantidad que quieras, una sola vez</strong>, con tarjeta.",
+ "FEL_AUTH": "Autorizo el cobro de la cantidad elegida <strong>cada mes</strong> en mi tarjeta, en concepto de «{concept}», hasta que me dé de baja (puedo hacerlo cuando quiera con el enlace que recibiré).",
+ "FEL_INTRO": "Con una <strong>donación mensual desde 5 €</strong> ayudas a esterilizar, alimentar y cuidar a los gatos de la urbanización. Puedes aportar más si quieres y <strong>darte de baja cuando quieras</strong>.",
+ "FEL_KEEP": "<strong>Guarda este enlace</strong> para consultar o cancelar tu donación cuando quieras:",
+ "PET_INICIATIVA": "<strong>Iniciativa ciudadana ante el {dest}.</strong> Solo cuentan las firmas de personas empadronadas en Piera de {age} años o más. Al firmar aquí registras tu <strong>pre-adhesión</strong>: para que tenga validez legal tendrás que <strong>firmar a mano el pliego oficial</strong> (en el local social o donde te indique la junta).",
+ "PET_PETICION": "<strong>Petición colectiva ante: {dest}</strong> (Ley Orgánica 4/2001 del derecho de petición). La ley pide nombre, DNI/NIE, nacionalidad y domicilio de cada firmante. La junta podrá pedirte también que firmes a mano el pliego antes de presentarla.",
+ "RES_RULES": "Soy socio/a y acepto las normas del local: máximo {max} personas, de {open} a {close}, dejarlo recogido, pagar {fee} € de limpieza y responder de los desperfectos.",
+ "RES_RULES2": "Acepto las normas del local: máximo {max} personas, de {open} a {close}, dejarlo recogido, pagar {fee} € de limpieza si soy socio/a o {fee2} € de alquiler si no lo soy, y responder de los desperfectos.",
+ "RES_SENT": "¡Solicitud enviada! La junta la revisará y te confirmará la reserva por email o teléfono. Recuerda: <strong>no es una reserva hasta que te la confirmemos</strong>.",
+ "SOCIO_LOCAL": "Puedes disfrutar del <strong>local social para tus celebraciones por solo 25 €</strong> (limpieza).",
+ "SOCIO_TXT": "Tan solo <strong>{fee} al año</strong>, por toda la familia, que destinamos a organizar actividades y eventos para todos. Sin la colaboración de los vecinos y sus aportaciones como socios sería imposible nuestra existencia.",
+ "VOTE_NEIGHBOURS": "Con tu cuenta de vecino/a podrás <strong>votar en las consultas</strong>, firmar peticiones y enviar sugerencias.",
+ "VOTE_SOCIOS_ONLY": "Como vecino/a registrado/a podrás firmar peticiones y enviar sugerencias. <strong>Para votar en las consultas hay que ser socio/a.</strong>"
+}

@@ -1,0 +1,91 @@
+<%
+  // Reserva del local social (sección «Local social»): días ocupados arriba y formulario por pasos, a todo el ancho
+  var R = reserva.rules; var v = reserva.v || {};
+  var dayFmt = function (d, o) { return new Date(d + 'T12:00:00').toLocaleDateString(dateLocale, o); };
+%>
+<section class="res2" id="reservar">
+  <div class="res2-head">
+    <p class="w-eyebrow"><%= t('Local social') %></p>
+    <h2 class="w-h2"><%= t('Solicita el local social') %></h2>
+    <ul class="res2-rules">
+      <li><span>👥</span><%= t('Hasta') %> <strong><%= R.maxPeople %> <%= t('personas') %></strong></li>
+      <li><span>🕘</span><strong><%= R.open %>–<%= R.close %></strong></li>
+      <li><span>🧽</span><%= t('Socios') %>: <strong><%= R.feeEuros %> €</strong> <%= t('de limpieza') %></li>
+      <li><span>🏷️</span><%= t('No socios') %>: <strong><%= R.feeNonMember %> €</strong> <%= t('de alquiler') %></li>
+    </ul>
+  </div>
+
+  <div class="card res2-busy">
+    <div class="res2-busy-head">
+      <h3><%= t('Días ya reservados') %></h3>
+      <a class="small" href="<%= portalUrl('/agenda') %>"><%= t('Ver la agenda completa →') %></a>
+    </div>
+    <% if (!reserva.busy.length) { %>
+      <p class="res2-free">✅ <%= t('De momento no hay reservas en los próximos meses.') %></p>
+    <% } else { %>
+      <ul class="res2-days">
+        <% reserva.busy.forEach(function (b) { %>
+          <li><span class="res2-day"><strong><%= dayFmt(b.date, { day: 'numeric' }) %></strong><%= dayFmt(b.date, { month: 'short' }).replace('.', '') %></span>
+            <span class="res2-when"><%= dayFmt(b.date, { weekday: 'long' }) %><small><%= b.start_time %>–<%= b.end_time %></small></span></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+
+  <div class="card res2-card">
+    <% if (reserva.sent) { %>
+      <div class="notice notice-ok"><%- t('RES_SENT') %></div>
+    <% } %>
+    <% if (reserva.errors && reserva.errors.length) { %><div class="alert alert-error"><ul><% reserva.errors.forEach(function (e) { %><li><%= t(e) %></li><% }) %></ul></div><% } %>
+    <form method="post" action="/local/reservar#reservar" class="form" data-reserva>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="res2-cols">
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">1</span> <%= t('¿Cuándo?') %></legend>
+          <div class="field"><label for="r-date"><%= t('Fecha') %></label><input id="r-date" name="date" type="date" required min="<%= reserva.minDate %>" max="<%= reserva.maxDate %>" value="<%= v.date || '' %>" data-res-date></div>
+          <div class="res2-times">
+            <div class="field"><label for="r-start"><%= t('Desde') %></label><input id="r-start" name="start_time" type="time" required min="<%= R.open %>" max="<%= R.close %>" step="900" value="<%= v.start_time || '17:00' %>"></div>
+            <div class="field"><label for="r-end"><%= t('Hasta') %></label><input id="r-end" name="end_time" type="time" required min="<%= R.open %>" max="<%= R.close %>" step="900" value="<%= v.end_time || '20:00' %>"></div>
+          </div>
+          <p class="res-avail" data-res-avail hidden></p>
+        </fieldset>
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">2</span> <%= t('¿Para qué?') %></legend>
+          <div class="res2-times">
+            <div class="field"><label for="r-reason"><%= t('Motivo') %></label>
+              <select id="r-reason" name="reason"><% reserva.reasons.forEach(function (r) { %><option value="<%= r %>" <%= v.reason === r ? 'selected' : '' %>><%= t(r) %></option><% }) %></select></div>
+            <div class="field"><label for="r-people"><%= t('Personas') %></label><input id="r-people" name="people" type="number" required min="1" max="<%= R.maxPeople %>" value="<%= v.people || '' %>"></div>
+          </div>
+          <div class="field"><label for="r-comment"><%= t('Algo más') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="r-comment" name="comment" maxlength="1000" value="<%= v.comment || '' %>"></div>
+        </fieldset>
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">3</span> <%= t('¿Quién lo pide?') %></legend>
+          <div class="res2-member" role="radiogroup" aria-label="<%= t('¿Eres socio/a?') %>">
+            <label class="res2-opt"><input type="radio" name="is_member" value="1" <%= v.is_member !== 0 ? 'checked' : '' %> data-res-member><span><strong><%= t('Soy socio/a') %></strong><small><%= R.feeEuros %> € <%= t('de limpieza') %></small></span></label>
+            <label class="res2-opt"><input type="radio" name="is_member" value="0" <%= v.is_member === 0 ? 'checked' : '' %> data-res-member><span><strong><%= t('No soy socio/a') %></strong><small><%= R.feeNonMember %> € <%= t('de alquiler') %></small></span></label>
+          </div>
+          <% if (user) { %><p class="small muted"><%= t('Solicitas como') %> <strong><%= user.name %></strong> (<%= user.email %>).</p><% } %>
+          <% if (!user) { %><div class="field"><label for="r-name"><%= t('Tu nombre y apellidos') %></label><input id="r-name" name="name" required maxlength="120" autocomplete="name" value="<%= v.name || '' %>"></div><% } %>
+          <div class="field" data-res-family <%= v.is_member === 0 ? 'hidden' : '' %>><label for="r-family"><%= t('Familia socia') %> <span class="opt"><%= t('(apellidos)') %></span></label><input id="r-family" name="family" maxlength="120" value="<%= v.family && v.family !== '(no socio/a)' ? v.family : '' %>"></div>
+          <p class="small muted res2-sociohint" data-res-nonmember <%= v.is_member === 0 ? '' : 'hidden' %>><%= t('¿Te sale más a cuenta hacerte socio/a?') %> <a href="<%= locals.sociosUrl || '/hazte-socio' %>"><%= t('Por la cuota anual, el local te cuesta solo la limpieza.') %></a></p>
+          <div class="res2-times">
+            <% if (!user) { %><div class="field"><label for="r-email"><%= t('Email') %></label><input id="r-email" name="email" type="email" required autocomplete="email" value="<%= v.email || '' %>"></div><% } %>
+            <div class="field"><label for="r-phone"><%= t('Teléfono') %></label><input id="r-phone" name="phone" type="tel" required autocomplete="tel" value="<%= v.phone || (user && user.phone) || '' %>"></div>
+          </div>
+        </fieldset>
+      </div>
+      <%- include('../partials/legal-info', { ctx: 'reserva' }) %>
+      <div class="checks">
+        <label class="check check-key"><input type="checkbox" name="rules" value="1" required>
+          <span><%= t('RES_RULES2').replace('{max}', R.maxPeople).replace('{open}', R.open).replace('{close}', R.close).replace('{fee}', R.feeEuros).replace('{fee2}', R.feeNonMember) %></span></label>
+        <label class="check"><input type="checkbox" name="accept" value="1" required>
+          <span><%= t('He leído la información sobre protección de datos, acepto la') %> <a href="<%= portalUrl('/privacidad') %>" target="_blank" rel="noopener"><%= t('política de privacidad') %></a> <%= t('y que la junta me contacte para gestionar la reserva.') %></span></label>
+      </div>
+      <div class="res2-submit">
+        <%- include('../partials/captcha') %>
+        <button class="btn sign-btn" type="submit"><%= t('Enviar solicitud') %></button>
+        <p class="small muted"><%= t('Es una solicitud: la junta la revisa y te confirma la reserva.') %></p>
+      </div>
+    </form>
+  </div>
+</section>

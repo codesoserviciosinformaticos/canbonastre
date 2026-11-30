@@ -1,0 +1,17 @@
+<%# Tabla de resultados de una votación. Necesita: options (con votes), ballots (nº votantes) %>
+<% var sum = options.reduce(function (a, o) { return a + o.votes; }, 0);
+   var top = options.reduce(function (a, o) { return Math.max(a, o.votes); }, 0); %>
+<table class="table results-table">
+  <thead><tr><th>Opción</th><th class="num">Votos</th><th class="num">%</th><th class="bar-col"><span class="sr-only">Gráfico</span></th></tr></thead>
+  <tbody>
+  <% options.forEach(function (o) { var p = sum ? Math.round(o.votes * 1000 / sum) / 10 : 0; %>
+    <tr class="<%= top && o.votes === top ? 'is-top' : '' %>">
+      <td><%= o.label %></td>
+      <td class="num"><strong><%= o.votes %></strong></td>
+      <td class="num"><%= String(p).replace('.', ',') %>%</td>
+      <td class="bar-col"><div class="progress"><span style="width: <%= p %>%"></span></div></td>
+    </tr>
+  <% }) %>
+  </tbody>
+  <tfoot><tr><td>Total</td><td class="num"><strong><%= sum %></strong></td><td class="num"><%= ballots %> votante<%= ballots === 1 ? '' : 's' %></td><td></td></tr></tfoot>
+</table>

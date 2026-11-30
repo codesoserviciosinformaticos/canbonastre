@@ -1,0 +1,58 @@
+<%- include('../partials/admin-top') %>
+<% var isNew = !e.id; var kind = e.kind || 'gasto'; %>
+<p class="small"><a href="/admin/contabilidad">← Contabilidad</a></p>
+<h1><%= title %></h1>
+<% if (closed) { %><div class="notice">Este apunte está en un periodo cerrado («<%= closed.label %>»): no se puede cambiar.</div><% } %>
+<form method="post" action="/admin/contabilidad/<%= isNew ? 'nuevo' : 'apunte/' + e.id %>" class="form card narrow-wide" data-csrf="<%= csrf %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <fieldset class="field">
+    <legend>Tipo</legend>
+    <div class="provider-list">
+      <label class="type-opt"><input type="radio" name="kind" value="gasto" <%= kind === 'gasto' ? 'checked' : '' %> data-acc-kind><span><strong>Gasto</strong><small>Pagos, compras, facturas…</small></span></label>
+      <label class="type-opt"><input type="radio" name="kind" value="ingreso" <%= kind === 'ingreso' ? 'checked' : '' %> data-acc-kind><span><strong>Ingreso</strong><small>Subvenciones, patrocinios, barra…</small></span></label>
+    </div>
+  </fieldset>
+  <div class="grid3">
+    <div class="field"><label for="date">Fecha</label><input id="date" name="date" type="date" required value="<%= e.date || '' %>"></div>
+    <div class="field"><label for="amount">Importe (€)</label><input id="amount" name="amount" required inputmode="decimal" placeholder="0,00" value="<%= e.amount || (e.amount_cents ? (e.amount_cents / 100).toFixed(2).replace('.', ',') : '') %>"></div>
+    <div class="field"><label for="method">Forma de pago</label><select id="method" name="method"><% Object.keys(METHODS).forEach(function (k) { %><option value="<%= k %>" <%= e.method === k ? 'selected' : '' %>><%= METHODS[k] %></option><% }) %></select></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="category">Categoría</label>
+      <select id="category" name="category" required>
+        <% ['gasto', 'ingreso'].forEach(function (k) { %>
+          <optgroup label="<%= k === 'gasto' ? 'Gastos' : 'Ingresos' %>" data-acc-group="<%= k %>" <%= k !== kind ? 'disabled hidden' : '' %>>
+            <% CATEGORIES[k].filter(function (c) { return !AUTO.has(c); }).forEach(function (c) { %><option <%= e.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          </optgroup>
+        <% }) %>
+      </select>
+      <span class="hint">Las cuotas, las donaciones y Felino se apuntan solas.</span>
+    </div>
+    <div class="field"><label for="concept">Concepto</label><input id="concept" name="concept" required maxlength="200" placeholder="Orquesta de la Fiesta Mayor" value="<%= e.concept || '' %>"></div>
+  </div>
+  <div class="grid3">
+    <div class="field"><label for="counterparty">Proveedor / tercero <span class="opt">(opcional)</span></label><input id="counterparty" name="counterparty" maxlength="150" value="<%= e.counterparty || '' %>"></div>
+    <div class="field"><label for="nif">NIF <span class="opt">(para el modelo 347)</span></label><input id="nif" name="nif" maxlength="12" value="<%= e.nif || '' %>"></div>
+    <div class="field"><label for="invoice_ref">Nº de factura <span class="opt">(opcional)</span></label><input id="invoice_ref" name="invoice_ref" maxlength="60" value="<%= e.invoice_ref || '' %>"></div>
+  </div>
+  <div class="field">
+    <label>Justificante <span class="opt">(factura o ticket: PDF o foto)</span></label>
+    <input type="hidden" name="receipt" value="<%= e.receipt || '' %>" data-receipt>
+    <div class="actions">
+      <button type="button" class="btn btn-sm btn-ghost" data-receipt-up>Subir justificante</button>
+      <a class="small" data-receipt-link href="<%= e.receipt ? '/admin/contabilidad/justificante/' + e.receipt : '#' %>" target="_blank" rel="noopener" <%= e.receipt ? '' : 'hidden' %>>📎 Ver justificante</a>
+      <span class="small muted" data-receipt-msg></span>
+    </div>
+  </div>
+  <div class="field"><label for="notes">Notas <span class="opt">(opcional)</span></label><textarea id="notes" name="notes" rows="2" maxlength="1000"><%= e.notes || '' %></textarea></div>
+  <% if (!closed) { %><button class="btn" type="submit"><%= isNew ? 'Anotar' : 'Guardar cambios' %></button><% } %>
+</form>
+<% if (!isNew && !closed) { %>
+<details class="card danger-zone">
+  <summary>Borrar este apunte</summary>
+  <form method="post" action="/admin/contabilidad/apunte/<%= e.id %>/eliminar" data-confirm="¿Borrar este apunte? Quedará constancia en el registro de actividad.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger" type="submit">Borrar apunte</button>
+  </form>
+</details>
+<% } %>
+<%- include('../partials/admin-bottom') %>

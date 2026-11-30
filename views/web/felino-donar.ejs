@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<section class="w-page-hero has-img fel-donar-hero">
+  <img class="w-page-hero-bg" src="/media/felino-gatitos-negro-naranja.jpg" alt="">
+  <div class="w-wrap w-page-hero-in">
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>"><a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a><span>/</span><a href="<%= portalUrl('/web/can-bonastre-felino') %>">Can Bonastre Felino</a><span>/</span><span aria-current="page"><%= t('Donar') %></span></nav>
+    <h1><%= t('Hazte padrino o madrina de los gatos') %></h1>
+  </div>
+</section>
+<div class="w-wrap fel-donar-wrap">
+  <%- include('_felino', { felino: felino }) %>
+  <p class="small muted fel-donar-more"><a href="<%= portalUrl('/web/can-bonastre-felino') %>">← <%= t('Más sobre Can Bonastre Felino') %></a> · <a href="<%= portalUrl('/colonias-felinas') %>"><%= t('Ver el mapa de las colonias') %></a></p>
+</div>
+<%- include('../partials/footer') %>

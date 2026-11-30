@@ -1,0 +1,118 @@
+<%
+  // Pinta la lista de bloques de una sección. Con editing=true añade marcas para el editor visual.
+  var editing = !!locals.editing;
+  var anim = function (b) { return !editing && b.effect && b.effect !== 'none' ? ' data-anim="' + b.effect + '"' : (editing && b.effect && b.effect !== 'none' ? ' data-anim-ed="' + b.effect + '"' : ''); };
+  var target = function (h) { return isExternal(h || '') ? ' target="_blank" rel="noopener noreferrer"' : ''; };
+  var ed = function (key, col) { return editing ? ' data-edit="' + key + '"' + (col !== undefined ? ' data-col="' + col + '"' : '') : ''; };
+  var crumbs = locals.parent;
+%>
+<% blocks.forEach(function (b, bi) { var bg = 'b-bg-' + (b.bg || 'none'); %>
+<div class="b-block b-al-<%= b.align || 'left' %> b-sp-<%= b.space || 'normal' %><%= b.type === 'home' ? ' b-home-' + b.part : '' %>"<% if (editing) { %> data-bi="<%= bi %>" data-type="<%= b.type %>"<% } %>>
+  <% if (b.type === 'row') { %>
+    <%- include('_row', { b: b, bi: bi, editing: editing }) %>
+
+  <% } else if (b.type === 'home') { %>
+    <% if (editing) { %><div class="b-auto-tag b-home-tag">⚙ <%= (locals.homeParts && homeParts[b.part]) || b.part %> · parte automática: muévela o quítala; su contenido se cambia en «Portada y opciones»</div><% } %>
+    <%- include('_home_part', { part: b.part }) %>
+
+  <% } else if (b.type === 'hero') { %>
+    <section class="b-hero b-hero-<%= b.height || 'm' %> <%= b.image ? 'has-img' : '' %>">
+      <% if (b.image) { %><img class="b-hero-img" src="<%= b.image %>" alt=""><% } %>
+      <div class="w-wrap b-hero-in"<%- anim(b) %>>
+        <% if (bi === 0 && !editing) { %><nav class="w-crumbs" aria-label="Estás en"><a href="<%= portalUrl('/') %>">Inicio</a><% if (crumbs) { %><span>/</span><a href="<%= portalUrl('/web/' + crumbs.slug) %>"><%= crumbs.title %></a><% } %></nav><% } %>
+        <% if (bi === 0) { %><h1><%= b.title || (locals.page && page.title) %></h1><% } else { %><h2><%= b.title %></h2><% } %>
+        <% if (b.text) { %><p><%= b.text %></p><% } %>
+        <% if (b.button && b.href) { %><a class="w-btn w-btn-primary w-btn-lg" href="<%= b.href %>"<%- target(b.href) %>><%= b.button %></a><% } %>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'text') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap <%= b.width === 'wide' ? '' : 'b-narrow' %>"><div class="w-prose"<%- anim(b) %><%- ed('html') %>><%- buttonize(b.html) %></div></div>
+    </section>
+
+  <% } else if (b.type === 'image_text') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap b-split b-split-<%= b.side %>">
+        <% if (b.image) { %><figure class="b-split-img"<%- anim(Object.assign({}, b, { effect: b.effect === 'fade-up' ? (b.side === 'left' ? 'slide-left' : 'slide-right') : b.effect })) %>><img src="<%= b.image %>" alt="<%= b.alt || '' %>" loading="lazy"></figure><% } else if (editing) { %><figure class="b-split-img b-ph">Añade una imagen en «Editar»</figure><% } %>
+        <div<%- anim(b) %>>
+          <div class="w-prose"<%- ed('html') %>><%- buttonize(b.html) %></div>
+          <% if (b.button && b.href) { %><p><a class="w-btn w-btn-primary" href="<%= b.href %>"<%- target(b.href) %>><%= b.button %></a></p><% } %>
+        </div>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'columns') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap">
+        <% if (b.title) { %><h2 class="w-h2 b-title"<%- anim(b) %>><%= b.title %></h2><% } %>
+        <div class="b-cols b-cols-<%= b.cols.length %>">
+          <% b.cols.forEach(function (c, ci) { %><div class="w-prose"<%- anim(b) %> style="--d: <%= ci * 90 %>ms"<%- ed('html', ci) %>><%- buttonize(c.html) %></div><% }) %>
+        </div>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'cards') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap">
+        <% if (b.title) { %><h2 class="w-h2 b-title"<%- anim(b) %>><%= b.title %></h2><% } %>
+        <div class="w-cards b-cards-<%= Math.min(b.items.length, 3) %>">
+          <% b.items.forEach(function (c, ci) { var tag = c.href && !editing ? 'a' : 'div'; %>
+            <<%= tag %> class="w-card <%= c.image ? '' : 'w-card-plain' %>"<% if (tag === 'a') { %> href="<%= c.href %>"<%- target(c.href) %><% } %><%- anim(b) %> style="--d: <%= ci * 90 %>ms">
+              <% if (c.image) { %><span class="w-card-img"><img src="<%= c.image %>" alt="" loading="lazy"></span><% } %>
+              <span class="w-card-body"><strong><%= c.title %></strong><% if (c.text) { %><span><%= c.text %></span><% } %></span>
+            </<%= tag %>>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'gallery') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap">
+        <% if (b.title) { %><h2 class="w-h2 b-title"<%- anim(b) %>><%= b.title %></h2><% } %>
+        <div class="b-gallery">
+          <% b.items.forEach(function (g, gi) { %>
+            <figure<%- anim(b) %> style="--d: <%= (gi % 6) * 70 %>ms"><img src="<%= g.image %>" alt="<%= g.caption || '' %>" loading="lazy"><% if (g.caption) { %><figcaption><%= g.caption %></figcaption><% } %></figure>
+          <% }) %>
+          <% if (editing && !b.items.length) { %><figure class="b-ph">Añade fotos en «Editar»</figure><% } %>
+        </div>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'stats') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap">
+        <% if (b.title) { %><h2 class="w-h2 b-title b-center"<%- anim(b) %>><%= b.title %></h2><% } %>
+        <ul class="b-stats">
+          <% b.items.forEach(function (s, si) { %><li<%- anim(b) %> style="--d: <%= si * 100 %>ms"><strong><%= s.number %></strong><span><%= s.label %></span></li><% }) %>
+        </ul>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'quote') { %>
+    <section class="b-sec <%= bg %>">
+      <div class="w-wrap b-narrow"><blockquote class="b-quote"<%- anim(b) %>><p><%= b.text || (editing ? 'Escribe la cita en «Editar»' : '') %></p><% if (b.author) { %><cite><%= b.author %></cite><% } %></blockquote></div>
+    </section>
+
+  <% } else if (b.type === 'cta') { %>
+    <section class="b-cta <%= b.bg === 'none' || b.bg === 'light' ? 'b-bg-red' : bg %>">
+      <div class="w-wrap b-cta-in"<%- anim(b) %>>
+        <div><% if (b.title) { %><h2 class="w-h2"><%= b.title %></h2><% } %><% if (b.text) { %><p><%= b.text %></p><% } %></div>
+        <% if (b.button && b.href) { %><a class="w-btn w-btn-gold w-btn-lg" href="<%= b.href %>"<%- target(b.href) %>><%= b.button %></a><% } %>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'button') { %>
+    <section class="b-sec b-sec-tight <%= bg %>">
+      <div class="w-wrap"<%- anim(b) %>>
+        <% if (b.text) { %><a class="w-btn w-btn-<%= b.style || 'primary' %> <%= b.size === 'l' ? 'w-btn-lg' : '' %>" href="<%= b.href || '#' %>"<%- target(b.href) %>><%= b.text %></a><% } %>
+      </div>
+    </section>
+
+  <% } else if (b.type === 'spacer') { %>
+    <div class="b-spacer b-spacer-<%= b.size || 'm' %> <%= bg %>"><% if (b.line) { %><div class="w-wrap"><hr class="b-line"></div><% } %></div>
+  <% } %>
+</div>
+<% }) %>
+<% if (editing && !blocks.length) { %><div class="b-empty-canvas" data-empty>Arrastra aquí un elemento del panel de la izquierda para empezar</div><% } %>

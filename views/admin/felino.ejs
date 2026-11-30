@@ -1,0 +1,84 @@
+<%- include('../partials/admin-top') %>
+<% var B = { pendiente_pago: 'badge-pendiente', activo: 'badge-activo', impagado: 'badge-bloqueado', baja: 'badge-archivado' }; var eur = function (c) { return fmtMoney(c || 0); }; %>
+<div class="page-head">
+  <div>
+    <h1>Can Bonastre Felino</h1>
+    <p class="muted">Donaciones mensuales para los gatos de la urbanización · concepto «Donación mensual Can Bonastre Felino».</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/felino') %>" target="_blank" rel="noopener">Ver la sección ↗</a>
+    <a class="btn btn-new" href="/admin/felino/nuevo"><span aria-hidden="true">＋</span> Añadir socio/a</a>
+    <a class="btn btn-ghost" href="/admin/felino/colonias">🗺 Colonias felinas</a>
+    <a class="btn btn-ghost" href="/admin/felino/donantes.csv">Donantes (CSV)</a>
+    <a class="btn btn-ghost" href="/admin/felino/pagos.csv">Pagos (CSV)</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= stats.activos %></span><span>Donantes activos</span></div>
+  <div class="stat stat-ok"><span class="stat-n"><%= eur(stats.mensual) %></span><span>Ingreso mensual previsto</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(stats.cobradoMes) %></span><span>Cobrado este mes</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(stats.cobradoAnio) %></span><span>Cobrado este año</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(stats.cobradoTotal) %></span><span>Cobrado en total</span></div>
+  <div class="stat <%= stats.impagados ? 'stat-alert' : '' %>"><span class="stat-n"><%= stats.impagados %></span><span>Impagados (<%= eur(stats.deudaImpagados) %>/mes)</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.pendientes %></span><span>Pendientes del primer pago</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.bajas %></span><span>Bajas</span></div>
+</div>
+
+<form method="get" class="filters card">
+  <input name="q" value="<%= q.q %>" placeholder="Buscar por nombre, email o teléfono" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= q.estado === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+
+<section class="card">
+  <h2>Donantes</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Donante</th><th class="num">€/mes</th><th>Estado</th><th>Próximo cobro</th><th class="num">Total aportado</th><th>Pago</th><th>Alta</th></tr></thead>
+    <tbody>
+      <% if (!donors.length) { %><tr><td colspan="7" class="muted">Todavía no hay donantes. <a href="/admin/felino/nuevo">Añade el primero</a>, o márcalos desde <a href="/admin/vecinos">Vecinos</a>.</td></tr><% } %>
+      <% donors.forEach(function (d) { %>
+        <tr>
+          <td><a href="/admin/felino/<%= d.id %>"><strong><%= d.name %></strong></a><br><span class="small muted"><%= d.email %><%= d.phone ? ' · ' + d.phone : '' %></span></td>
+          <td class="num"><%= eur(d.amount_cents) %></td>
+          <td><span class="badge <%= B[d.status] %> badge-text"><%= STATUS[d.status] %></span><% if (d.failures) { %><br><span class="small muted"><%= d.failures %> cobro(s) fallido(s)</span><% } %></td>
+          <td class="small nowrap"><%= d.status === 'activo' && d.current_period_end ? fmtDay(d.current_period_end) : '—' %></td>
+          <td class="num"><%= eur(d.total_paid) %></td>
+          <td class="small"><%= d.card_last4 ? 'Tarjeta ····' + d.card_last4 : (d.provider === 'manual' ? 'Manual' : (d.provider || '—')) %></td>
+          <td class="small nowrap"><%= fmtDay(d.created_at) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="cols">
+  <section class="card">
+    <h2>Últimos pagos</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Fecha</th><th>Donante</th><th class="num">Importe</th><th>Estado</th></tr></thead>
+      <tbody>
+        <% if (!payments.length) { %><tr><td colspan="4" class="muted">Sin pagos todavía.</td></tr><% } %>
+        <% payments.forEach(function (p) { %>
+          <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="small"><a href="/admin/felino/<%= p.donor_id %>"><%= p.name %></a></td><td class="num"><%= eur(p.amount_cents) %></td>
+            <td><span class="badge <%= p.status === 'pagado' ? 'badge-activo' : 'badge-bloqueado' %> badge-text"><%= p.status === 'pagado' ? (p.kind === 'manual' ? 'Pagado (manual)' : 'Pagado') : 'Fallido' %></span></td></tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Altas y bajas</h2>
+    <ul class="plain small fel-moves">
+      <% if (!moves.length) { %><li class="muted">Sin movimientos.</li><% } %>
+      <% moves.forEach(function (m) { %>
+        <li><span class="badge <%= m.kind === 'alta' ? 'badge-activo' : m.kind === 'baja' ? 'badge-archivado' : 'badge-pendiente' %> badge-text"><%= m.kind === 'alta' ? 'Alta' : m.kind === 'baja' ? 'Baja' : 'Solicitud' %></span>
+          <a href="/admin/felino/<%= m.id %>"><%= m.name %></a> · <%= eur(m.amount_cents) %>/mes · <span class="muted"><%= fmtDate(m.at) %></span></li>
+      <% }) %>
+    </ul>
+    <h2 style="margin-top:18px">Contabilidad por meses</h2>
+    <table class="table"><thead><tr><th>Mes</th><th class="num">Cobros</th><th class="num">Importe</th><th class="num">Fallidos</th></tr></thead><tbody>
+      <% if (!months.length) { %><tr><td colspan="4" class="muted">Sin datos.</td></tr><% } %>
+      <% months.forEach(function (m) { %><tr><td><%= m.ym.split('-').reverse().join('/') %></td><td class="num"><%= m.n %></td><td class="num"><%= eur(m.paid) %></td><td class="num"><%= m.failed %></td></tr><% }) %>
+    </tbody></table>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

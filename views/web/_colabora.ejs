@@ -1,0 +1,92 @@
+<%
+  // Sección «Colaboradores»: muro de logotipos + formulario «Colabora con nosotros» (a todo el ancho)
+  var v = colabora.v || {};
+  var logos = (locals.sponsors || []);
+%>
+<% if (logos.length) { %>
+<section class="colab-wall" aria-labelledby="colab-wall-t">
+  <p class="w-eyebrow"><%= t('Gracias a quienes nos apoyan') %></p>
+  <h2 class="w-h2" id="colab-wall-t"><%= t('Nuestros colaboradores') %></h2>
+  <div class="colab-logos">
+    <% logos.forEach(function (s) { %><figure class="colab-logo"><img src="<%= s %>" alt="<%= t('Logotipo de colaborador') %>" loading="lazy"></figure><% }) %>
+  </div>
+</section>
+<% } %>
+
+<section class="colab-section" id="colabora">
+  <div class="colab-head">
+    <p class="w-eyebrow"><%= t('Para negocios y entidades') %></p>
+    <h2 class="w-h2"><%= t('Formulario de colaboración') %></h2>
+    <p class="w-muted"><%= t('Rellena el formulario y la junta se pondrá en contacto contigo.') %></p>
+  </div>
+  <div class="colab-layout">
+    <div class="card colab-card">
+      <% if (colabora.sent) { %>
+        <div class="notice notice-ok"><%= t('¡Gracias! Hemos recibido tu solicitud de colaboración. La junta la revisará y te contactará muy pronto.') %></div>
+      <% } %>
+      <% if (colabora.errors && colabora.errors.length) { %><div class="alert alert-error"><ul><% colabora.errors.forEach(function (e) { %><li><%= t(e) %></li><% }) %></ul></div><% } %>
+      <form method="post" action="/colaborar#colabora" class="form" data-colabora>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">1</span> <%= t('Tu negocio') %></legend>
+          <div class="colab-grid">
+            <div class="field"><label for="c-business"><%= t('Nombre comercial del negocio') %></label><input id="c-business" name="business" required maxlength="120" autocomplete="organization" value="<%= v.business || '' %>"></div>
+            <div class="field"><label for="c-link"><%= t('Web o red social') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="c-link" name="link" type="url" maxlength="300" placeholder="https://" value="<%= v.link || '' %>"></div>
+            <div class="field colab-span2"><label for="c-address"><%= t('Dirección del negocio') %></label><input id="c-address" name="address" required maxlength="200" autocomplete="street-address" value="<%= v.address || '' %>"></div>
+            <div class="field"><label for="c-town"><%= t('Población') %></label><input id="c-town" name="town" required maxlength="80" autocomplete="address-level2" value="<%= v.town || 'Piera' %>"></div>
+            <div class="colab-pair">
+              <div class="field"><label for="c-cp"><%= t('Código postal') %></label><input id="c-cp" name="postcode" required inputmode="numeric" pattern="\d{5}" maxlength="5" autocomplete="postal-code" value="<%= v.postcode || '08784' %>"></div>
+              <div class="field"><label for="c-prov"><%= t('Provincia') %></label><input id="c-prov" name="province" required maxlength="80" autocomplete="address-level1" value="<%= v.province || 'Barcelona' %>"></div>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">2</span> <%= t('Persona de contacto') %></legend>
+          <div class="colab-grid">
+            <div class="field colab-span2"><label for="c-contact"><%= t('Tu nombre y apellidos') %></label><input id="c-contact" name="contact_name" required maxlength="120" autocomplete="name" value="<%= v.contact_name || (user && user.name) || '' %>"></div>
+            <div class="field"><label for="c-email"><%= t('Email de contacto') %></label><input id="c-email" name="email" type="email" required autocomplete="email" value="<%= v.email || (user && user.email) || '' %>"></div>
+            <div class="field"><label for="c-phone"><%= t('Teléfono de contacto') %></label><input id="c-phone" name="phone" type="tel" required autocomplete="tel" value="<%= v.phone || '' %>"></div>
+          </div>
+        </fieldset>
+        <fieldset class="colab-fs">
+          <legend><span class="colab-step">3</span> <%= t('Tu logotipo y mensaje') %></legend>
+          <div class="colab-grid">
+            <div class="field">
+              <span class="colab-label"><%= t('Logotipo que quieres mostrar') %> <span class="opt">(PNG, JPG, WebP · 300 KB)</span></span>
+              <label class="colab-drop" for="c-logo">
+                <img class="colab-logo-prev" alt="" data-logo-prev hidden>
+                <span class="colab-drop-txt"><strong><%= t('Elige o arrastra tu logotipo') %></strong><small><%= t('Mejor con fondo transparente') %></small></span>
+                <input id="c-logo" type="file" accept="image/png,image/jpeg,image/webp" data-logo-file data-max="<%= 300 * 1024 %>">
+              </label>
+              <input type="hidden" name="logo_data" data-logo-data>
+              <span class="hint" data-logo-msg></span>
+            </div>
+            <div class="field"><label for="c-msg"><%= t('¿Algo más que quieras contarnos?') %> <span class="opt"><%= t('(opcional)') %></span></label><textarea id="c-msg" name="message" rows="6" maxlength="2000"><%= v.message || '' %></textarea></div>
+          </div>
+        </fieldset>
+        <%- include('../partials/legal-info', { ctx: 'colabora' }) %>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="accept" value="1" required>
+            <span><%= t('He leído la información sobre protección de datos, acepto la') %> <a href="<%= portalUrl('/privacidad') %>" target="_blank" rel="noopener"><%= t('política de privacidad') %></a> <%= t('y el') %> <a href="<%= portalUrl('/aviso-legal') %>" target="_blank" rel="noopener"><%= t('aviso legal') %></a><%= t(', y autorizo que la asociación me contacte con los datos de este formulario.') %></span></label>
+        </div>
+        <%- include('../partials/captcha') %>
+        <button class="btn sign-btn" type="submit"><%= t('Enviar solicitud de colaboración') %></button>
+      </form>
+    </div>
+    <aside class="colab-aside">
+      <div class="card colab-why">
+        <h3><%= t('¿Por qué colaborar?') %></h3>
+        <ul class="colab-benefits">
+          <li><span>🏷️</span><div><strong><%= t('Tu logo en la web') %></strong><small><%= t('Tu logotipo en la web de la asociación, con enlace a tu negocio.') %></small></div></li>
+          <li><span>🎉</span><div><strong><%= t('Apoyas al barrio') %></strong><small><%= t('Apoyas las fiestas, actividades y proyectos del barrio.') %></small></div></li>
+          <li><span>🤝</span><div><strong><%= t('Cerca de tus clientes') %></strong><small><%= t('Llegas a los vecinos y vecinas de Can Bonastre.') %></small></div></li>
+        </ul>
+      </div>
+      <div class="card colab-contact">
+        <h3><%= t('¿Prefieres hablarlo?') %></h3>
+        <% if (site.contact_phone) { %><a class="w-btn w-btn-outline w-btn-block" href="tel:+34<%= String(site.contact_phone).replace(/\D/g, '') %>">📞 <%= site.contact_phone %></a><% } %>
+        <% if (site.contact_email) { %><a class="w-btn w-btn-outline w-btn-block" href="mailto:<%= site.contact_email %>">✉️ <%= site.contact_email %></a><% } %>
+      </div>
+    </aside>
+  </div>
+</section>

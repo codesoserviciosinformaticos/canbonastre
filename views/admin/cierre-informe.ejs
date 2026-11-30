@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cierre contable <%= c.label %> · <%= site.legal_name %></title>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+<link rel="stylesheet" href="/static/print-doc.css?v=<%= assetV %>">
+</head>
+<body>
+<% var eur = function (x) { return fmtMoney(x || 0); }; %>
+<div class="bar"><span><strong>Cierre contable</strong> · <%= c.label %></span><span><a href="/admin/contabilidad/cierres">← Volver</a> <button type="button" data-print>Imprimir o guardar en PDF</button></span></div>
+<section class="sheet">
+  <header class="doc"><img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt=""><div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %></div></header>
+  <h1>Cierre contable: <%= c.label %></h1>
+  <p class="meta">Del <%= c.date_from.split('-').reverse().join('/') %> al <%= c.date_to.split('-').reverse().join('/') %> · Cerrado el <%= fmtDate(c.closed_at) %><%= c.by_name ? ' por ' + c.by_name : '' %><% if (c.notes) { %> · <%= c.notes %><% } %></p>
+  <div class="kpis">
+    <div class="kpi"><strong><%= eur(tot.saldoInicial) %></strong><span>Saldo inicial</span></div>
+    <div class="kpi"><strong><%= eur(tot.ingresos) %></strong><span>Ingresos</span></div>
+    <div class="kpi"><strong><%= eur(tot.gastos) %></strong><span>Gastos</span></div>
+    <div class="kpi"><strong><%= eur(tot.saldoFinal) %></strong><span>Saldo final</span></div>
+  </div>
+  <% if (!ok) { %><p class="warn">⚠ Después del cierre han entrado cobros automáticos con fecha de este periodo (por ejemplo, una notificación tardía de la pasarela). Las cifras de arriba son las del cierre; las actuales son: ingresos <%= eur(now.ingresos) %>, gastos <%= eur(now.gastos) %>.</p><% } %>
+  <h2>Resumen por categorías</h2>
+  <table>
+    <thead><tr><th>Categoría</th><th class="n">Importe</th></tr></thead>
+    <tbody>
+      <% Object.keys(tot.porCategoria.ingreso).forEach(function (k) { %><tr><td>Ingresos · <%= k %></td><td class="n"><%= eur(tot.porCategoria.ingreso[k]) %></td></tr><% }) %>
+      <% Object.keys(tot.porCategoria.gasto).forEach(function (k) { %><tr><td>Gastos · <%= k %></td><td class="n">−<%= eur(tot.porCategoria.gasto[k]) %></td></tr><% }) %>
+    </tbody>
+    <tfoot><tr><td>Resultado del periodo</td><td class="n"><%= eur(tot.resultado) %></td></tr></tfoot>
+  </table>
+  <h2>Detalle de movimientos (<%= rows.length %>)</h2>
+  <table class="small-t">
+    <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Tercero</th><th class="n">Importe</th></tr></thead>
+    <tbody>
+      <% rows.forEach(function (r) { %><tr><td><%= r.date.split('-').reverse().join('/') %></td><td><%= r.concept %><%= r.ref ? ' (' + r.ref + ')' : '' %></td><td><%= r.category %></td><td><%= r.counterparty || '' %></td><td class="n"><%= r.kind === 'gasto' ? '−' : '' %><%= eur(r.amount_cents) %></td></tr><% }) %>
+    </tbody>
+  </table>
+  <p class="small">Huella de integridad (SHA-256): <code><%= c.hash %></code> — <%= ok ? 'coincide con los movimientos actuales.' : 'NO coincide con los movimientos actuales.' %></p>
+  <div class="signs"><div>El/La Tesorero/a</div><div>Vº Bº El/La Presidente/a</div></div>
+</section>
+</body>
+</html>

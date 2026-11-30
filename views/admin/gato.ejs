@@ -1,0 +1,86 @@
+<%- include('../partials/admin-top') %>
+<% var isNew = !c.id; var chk = function (v) { return v ? 'checked' : ''; }; var fd = function (d) { return d ? d.split('-').reverse().join('/') : ''; };
+   var age = (function () { if (!c.birth_date) return ''; var b = new Date(c.birth_date), n = c.deceased && c.deceased_date ? new Date(c.deceased_date) : new Date(); var m = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth(); return m < 12 ? m + ' meses' : Math.floor(m / 12) + (Math.floor(m / 12) === 1 ? ' año' : ' años'); })(); %>
+<p class="small"><a href="/admin/felino/gatos">← Gatos</a></p>
+<div class="page-head">
+  <div class="cat-head">
+    <span class="cat-pic cat-pic-lg"><% if (c.photo) { %><img src="<%= c.photo %>" alt=""><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span>
+    <div>
+      <h1><%= isNew ? 'Nuevo gato' : c.name %><% if (c.deceased) { %> <span class="ster-dead-badge">✝ Fallecid<%= c.sex === 'f' ? 'a' : 'o' %></span><% } %></h1>
+      <% if (!isNew) { %><p class="muted"><%= c.colony_name || 'Sin colonia' %><%= c.color ? ' · ' + c.color : '' %><%= age ? ' · ' + age : '' %> · <%= c.neutered ? '✂️ esterilizad' + (c.sex === 'f' ? 'a' : 'o') + ' el ' + fd(c.neutered_date) : 'sin esterilizar' %></p><% } %>
+    </div>
+  </div>
+  <% if (!isNew) { %><div class="actions">
+    <% if (!c.neutered && !c.deceased) { %><a class="btn btn-new" href="/admin/felino/esterilizaciones/nueva?gato=<%= c.id %>">✂️ Registrar esterilización</a><% } %>
+    <a class="btn <%= c.neutered || c.deceased ? 'btn-new' : 'btn-ghost' %>" href="/admin/felino/gastos/nuevo?gato=<%= c.id %>">💶 Añadir gasto</a>
+  </div><% } %>
+</div>
+<% notices.forEach(function (n) { %><div class="alert alert-info"><%= n %></div><% }) %>
+<div class="cat-layout">
+  <form method="post" action="/admin/felino/gatos/<%= isNew ? 'nuevo' : c.id %>" class="form card ster-form" data-ster-form data-csrf="<%= csrf %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2>🐱 Ficha</h2>
+    <div class="field ster-photo-field"><label>Foto</label>
+      <input type="hidden" name="photo" value="<%= c.photo || '' %>" data-photo>
+      <div class="ster-photo" data-photo-drop>
+        <span class="ster-photo-img"><img src="<%= c.photo || '' %>" alt="" <%= c.photo ? '' : 'hidden' %> data-photo-img><span data-photo-ph <%= c.photo ? 'hidden' : '' %>>🐱</span></span>
+        <span class="ster-photo-txt"><strong data-photo-msg><%= c.photo ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil' %></strong><small>JPG, PNG o WebP</small></span>
+        <button type="button" class="btn btn-sm" data-photo-up><%= c.photo ? 'Cambiar' : '📷 Subir foto' %></button>
+        <button type="button" class="btn btn-sm btn-ghost" data-photo-del <%= c.photo ? '' : 'hidden' %>>Quitar</button>
+      </div></div>
+    <div class="grid2">
+      <div class="field"><label for="g-name">Nombre</label><input id="g-name" name="name" required maxlength="80" value="<%= c.name || '' %>" placeholder="Michi, o una descripción"></div>
+      <div class="field"><label>Sexo</label><span class="ster-sexpick">
+        <label class="type-opt"><input type="radio" name="sex" value="m" <%= chk(c.sex === 'm') %>><span><strong><i class="sx-ic sx-ic-m" aria-hidden="true"></i> Macho</strong></span></label>
+        <label class="type-opt"><input type="radio" name="sex" value="f" <%= chk(c.sex === 'f') %>><span><strong><i class="sx-ic sx-ic-f" aria-hidden="true"></i> Hembra</strong></span></label></span></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="g-color">Color del pelaje</label><input id="g-color" name="color" maxlength="60" list="g-colors" value="<%= c.color || '' %>" placeholder="Elige o escribe"><datalist id="g-colors"><% COLORS.forEach(function (k) { %><option value="<%= k %>"><% }) %></datalist></div>
+      <div class="field"><label for="g-col">Colonia asignada</label><select id="g-col" name="colony_id"><option value="">— Sin colonia —</option><% colonies.forEach(function (k) { %><option value="<%= k.id %>" <%= String(c.colony_id) === String(k.id) ? 'selected' : '' %>><%= k.name %><%= k.street ? ' · ' + k.street : '' %><%= k.caretaker ? ' · cuida: ' + k.caretaker : '' %></option><% }) %></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="g-birth">Fecha de nacimiento <span class="opt">(si se sabe, aproximada)</span></label><input id="g-birth" type="date" name="birth_date" value="<%= c.birth_date || '' %>"></div>
+      <div class="field"><label>Fecha de castración</label>
+        <p class="cat-readonly"><%= c.neutered ? '✂️ ' + fd(c.neutered_date) : 'Sin esterilizar' %> <span class="opt">· sale de su esterilización<% if (!isNew && !c.neutered && !c.deceased) { %> (<a href="/admin/felino/esterilizaciones/nueva?gato=<%= c.id %>">registrarla</a>)<% } %></span></p></div>
+    </div>
+    <div class="ster-dead">
+      <label class="ster-dead-toggle"><input type="checkbox" name="deceased" value="1" <%= chk(c.deceased) %> data-dead> <span>✝ Ha fallecido</span></label>
+      <div class="ster-dead-more" data-dead-more <%= c.deceased ? '' : 'hidden' %>>
+        <div class="grid2">
+          <div class="field"><label for="g-dd">Fecha del fallecimiento <span class="opt">(si se sabe)</span></label><input id="g-dd" type="date" name="deceased_date" value="<%= c.deceased_date || '' %>"></div>
+          <div class="field"><label for="g-dn">Causa o nota</label><input id="g-dn" name="deceased_note" maxlength="200" value="<%= c.deceased_note || '' %>"></div>
+        </div>
+        <% if (c.neutered) { %><label class="check"><input type="checkbox" name="census_out" value="1" <%= chk(c.census_out) %>> <span>Quitarlo del <strong>censo de su colonia</strong> (1 adulto y 1 esterilizado menos)</span></label><% } %>
+      </div>
+    </div>
+    <div class="field"><label for="g-notes">Notas <span class="opt">(carácter, señas, salud…)</span></label><textarea id="g-notes" name="notes" rows="3" maxlength="2000"><%= c.notes || '' %></textarea></div>
+    <div class="actions">
+      <button class="btn" type="submit" name="cerrar" value="1">✔ Guardar y cerrar</button>
+      <button class="btn btn-ghost" type="submit">💾 Guardar</button>
+      <a class="btn btn-ghost" href="/admin/felino/gatos">Cerrar sin guardar</a>
+      <% if (!isNew) { %><button class="btn btn-danger-text" type="submit" form="cat-del">🗑 Eliminar</button><% } %>
+    </div>
+  </form>
+  <% if (!isNew) { %>
+  <form method="post" action="/admin/felino/gatos/<%= c.id %>/eliminar" id="cat-del" data-confirm="¿Borrar la ficha de «<%= c.name %>»? Solo se puede si no tiene esterilización ni gastos." hidden><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+  <section class="card cat-history">
+    <h2>🩺 Historial veterinario <span class="cat-total"><%= eur(history.total) %> €</span></h2>
+    <p class="hint">Lo que ha costado a la asociación: su esterilización y los gastos asignados (si un gasto es de varios gatos, la parte que le toca).</p>
+    <% if (!history.rows.length) { %><p class="muted">Sin gastos todavía.</p><% } %>
+    <ul class="cat-hist">
+      <% history.rows.forEach(function (h) { %>
+        <li>
+          <span class="cat-hist-ico"><%= h.kind === 'ster' ? '✂️' : '💶' %></span>
+          <span class="cat-hist-body">
+            <a href="/admin/felino/<%= h.kind === 'ster' ? 'esterilizaciones' : 'gastos' %>/<%= h.id %>"><strong><%= h.kind === 'ster' ? 'Esterilización' : h.items.map(function (i) { return i.c; }).slice(0, 2).join(' · ') || 'Gasto' %></strong></a>
+            <small><%= fd(h.date) %><%= h.clinic ? ' · ' + h.clinic : '' %><%= h.n > 1 ? ' · gasto de ' + h.n + ' gatos (' + eur(h.cost) + ' €)' : '' %><%= h.payer !== 'asociacion' ? ' · pagado por ' + (PAYERS[h.payer] || h.payer).toLowerCase() : '' %><%= !h.paid ? ' · ⏳ pendiente de pago' : '' %></small>
+          </span>
+          <span class="cat-hist-amt"><%= h.payer === 'asociacion' ? eur(h.share) + ' €' : '0,00 €' %><% if (h.invoice) { %><a href="/admin/felino/esterilizaciones/factura/<%= h.invoice %>" target="_blank" rel="noopener" data-inv-view data-inv-name="factura-<%= c.name %>" data-inv-title="Factura · <%= c.name %>">📎</a><% } %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+  <% } %>
+</div>
+<script src="/static/js/esterilizaciones.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

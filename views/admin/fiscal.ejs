@@ -1,0 +1,66 @@
+<%- include('../partials/admin-top') %>
+<% var eur = function (c) { return fmtMoney(c || 0); }; %>
+<p class="small"><a href="/admin/contabilidad">← Contabilidad</a></p>
+<div class="page-head">
+  <div><h1>Datos fiscales <%= y %></h1><p class="muted">Lo que necesita la gestoría o la junta para las obligaciones anuales de la asociación.</p></div>
+  <div class="actions"><% years.forEach(function (yy) { %><a class="chip <%= yy === y ? 'on' : '' %>" href="?anio=<%= yy %>"><%= yy %></a><% }) %></div>
+</div>
+
+<div class="stats">
+  <div class="stat stat-ok"><span class="stat-n"><%= eur(sum.ingresos) %></span><span>Ingresos <%= y %></span></div>
+  <div class="stat stat-alert"><span class="stat-n"><%= eur(sum.gastos) %></span><span>Gastos <%= y %></span></div>
+  <div class="stat"><span class="stat-n"><%= eur(sum.resultado) %></span><span>Resultado</span></div>
+</div>
+
+<section class="card">
+  <h2>Cuentas anuales y libro registro</h2>
+  <p class="small muted">Para presentar en la asamblea de socios (aprobación de cuentas) y guardar con la documentación de la asociación.</p>
+  <div class="actions">
+    <a class="btn" href="/admin/contabilidad/fiscal/cuentas?anio=<%= y %>" target="_blank" rel="noopener">Cuentas anuales <%= y %> (imprimir)</a>
+    <a class="btn btn-ghost" href="/admin/contabilidad/movimientos.csv?anio=<%= y %>&desde=<%= y %>-01-01&hasta=<%= y %>-12-31">Libro de ingresos y gastos (CSV)</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Modelo 182 · declaración informativa de donativos</h2>
+  <form method="post" action="/admin/contabilidad/fiscal" class="inline-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="check"><input type="checkbox" name="ley49" value="1" <%= ley49 ? 'checked' : '' %>> <span>La asociación está acogida a la Ley 49/2002 (declarada de utilidad pública)</span></label>
+    <button class="btn btn-sm" type="submit">Guardar</button>
+  </form>
+  <p class="small muted"><%= ley49
+    ? 'Las donaciones dan derecho a deducción. Hay que presentar el modelo 182 en enero con los donantes que han dado su NIF.'
+    : 'Si la asociación no está acogida a la Ley 49/2002, las donaciones no desgravan y normalmente no hay que presentar el modelo 182. La lista sirve igualmente para la contabilidad.' %></p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>NIF</th><th>Donante</th><th>Provincia</th><th class="num">Donaciones</th><th class="num">Importe</th><th>Recurrente</th></tr></thead>
+    <tbody>
+      <% if (!m182.length) { %><tr><td colspan="6" class="muted">Ninguna donación con NIF en <%= y %>.</td></tr><% } %>
+      <% m182.forEach(function (r) { %><tr><td><%= r.nif %></td><td><%= r.name %></td><td><%= r.provincia %></td><td class="num"><%= r.n %></td><td class="num"><%= eur(r.total) %></td><td><%= r.recurrente ? 'Sí' : 'No' %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+  <a class="btn btn-sm btn-ghost" href="/admin/contabilidad/fiscal/182.csv?anio=<%= y %>">Descargar (CSV)</a>
+</section>
+
+<section class="card">
+  <h2>Modelo 347 · operaciones con terceros</h2>
+  <p class="small muted">Proveedores o clientes con los que la asociación ha tenido operaciones por más de <%= eur(LIMIT_347) %> en el año (sale de los apuntes con NIF). Se presenta en febrero, si hay alguno.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>NIF</th><th>Tercero</th><th>Tipo</th><th class="num">1T</th><th class="num">2T</th><th class="num">3T</th><th class="num">4T</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      <% if (!m347.length) { %><tr><td colspan="8" class="muted">Ningún tercero supera el límite en <%= y %>: no hay que presentar el 347.</td></tr><% } %>
+      <% m347.forEach(function (r) { %><tr><td><%= r.nif %></td><td><%= r.counterparty %></td><td><%= r.kind === 'gasto' ? 'Compras (A)' : 'Ventas (B)' %></td><td class="num"><%= eur(r.t1) %></td><td class="num"><%= eur(r.t2) %></td><td class="num"><%= eur(r.t3) %></td><td class="num"><%= eur(r.t4) %></td><td class="num"><strong><%= eur(r.total) %></strong></td></tr><% }) %>
+    </tbody>
+  </table></div>
+  <a class="btn btn-sm btn-ghost" href="/admin/contabilidad/fiscal/347.csv?anio=<%= y %>">Descargar (CSV)</a>
+</section>
+
+<section class="card">
+  <h2>Otras obligaciones (recordatorio)</h2>
+  <ul class="small">
+    <li><strong>Impuesto sobre Sociedades (modelo 200):</strong> las asociaciones están exentas de presentarlo si sus ingresos totales no superan 75.000 € al año, los ingresos no exentos no superan 2.000 € y todas las rentas no exentas tienen retención. Ingresos <%= y %>: <strong><%= eur(sum.ingresos) %></strong>.</li>
+    <li><strong>Retenciones (modelos 111 y 190):</strong> solo si la asociación paga a profesionales con retención (por ejemplo, la gestoría o artistas).</li>
+    <li><strong>Cuentas anuales:</strong> deben aprobarse en la asamblea general dentro de los seis meses siguientes al cierre del ejercicio.</li>
+  </ul>
+  <p class="small muted">Esto es una ayuda; ante cualquier duda, consulta con vuestra gestoría.</p>
+</section>
+<%- include('../partials/admin-bottom') %>

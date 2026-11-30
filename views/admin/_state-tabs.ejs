@@ -1,0 +1,7 @@
+<nav class="tabs" aria-label="Filtrar por estado">
+  <a class="<%= !estado ? 'on' : '' %>" href="?">Todas</a>
+  <a class="<%= estado === 'abierto' ? 'on' : '' %>" href="?estado=abierto">Abiertas</a>
+  <a class="<%= estado === 'proximo' ? 'on' : '' %>" href="?estado=proximo">Próximas</a>
+  <a class="<%= estado === 'cerrado' ? 'on' : '' %>" href="?estado=cerrado">Cerradas</a>
+  <a class="<%= estado === 'borrador' ? 'on' : '' %>" href="?estado=borrador">Borradores</a>
+</nav>

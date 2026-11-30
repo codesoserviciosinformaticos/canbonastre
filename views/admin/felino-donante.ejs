@@ -1,0 +1,56 @@
+<%- include('../partials/admin-top') %>
+<% var B = { pendiente_pago: 'badge-pendiente', activo: 'badge-activo', impagado: 'badge-bloqueado', baja: 'badge-archivado' }; %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= d.name %></h1>
+    <p class="muted"><span class="badge <%= B[d.status] %> badge-text"><%= STATUS[d.status] %></span> · <%= fmtMoney(d.amount_cents) %>/mes · <%= concept %></p>
+  </div>
+</div>
+<div class="cols">
+  <section class="card">
+    <h2>Datos</h2>
+    <dl class="creds">
+      <dt>Email</dt><dd><a href="mailto:<%= d.email %>"><%= d.email %></a></dd>
+      <dt>Alta solicitada</dt><dd><%= fmtDate(d.created_at) %></dd>
+      <dt>Activo desde</dt><dd><%= d.activated_at ? fmtDate(d.activated_at) : '—' %></dd>
+      <dt>Próximo cobro</dt><dd><%= d.status === 'activo' && d.current_period_end ? fmtDay(d.current_period_end) : '—' %></dd>
+      <dt>Forma de pago</dt><dd><%= d.card_last4 ? (d.card_brand || 'Tarjeta').toUpperCase() + ' ····' + d.card_last4 + (d.card_exp ? ' (cad. ' + d.card_exp + ')' : '') : (d.provider || '—') %></dd>
+      <% if (d.cancelled_at) { %><dt>Baja</dt><dd><%= fmtDate(d.cancelled_at) %><%= d.cancel_reason ? ' · ' + d.cancel_reason : '' %></dd><% } %>
+      <dt>Consentimiento</dt><dd class="small"><% if (locals.consent) { %><span class="felino-tag felino-on">✔ <%= CONSENT_METHODS[consent.method] %></span> <a class="btn btn-sm btn-ghost" href="/admin/felino/<%= d.id %>/consentimiento" target="_blank" rel="noopener">📄 Ver la hoja</a><br>
+        <span class="muted">Versión <%= consent.version %> · <%= fmtDate(consent.created_at) %><%= consent.recorded_by_name ? ' · registrada por ' + consent.recorded_by_name : '' %> · comunicaciones: <%= consent.comms ? 'sí' : 'no' %></span><% } else { %><%= d.consent_text %> <span class="muted">(<%= fmtDate(d.consent_at) %>)</span><% } %></dd>
+    </dl>
+    <form method="post" action="/admin/felino/<%= d.id %>" class="form" style="margin-top:14px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="grid2">
+        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= d.phone || '' %>"></div>
+        <div class="field"><label for="status">Estado</label>
+          <select id="status" name="status"><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= d.status === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+          <span class="hint">«Baja» cancela también el cobro en la pasarela.</span></div>
+      </div>
+      <div class="field"><label for="reason">Motivo de la baja <span class="opt">(si la das de baja)</span></label><input id="reason" name="reason" maxlength="200"></div>
+      <div class="field"><label for="notes">Notas internas</label><textarea id="notes" name="notes" rows="3"><%= d.notes || '' %></textarea></div>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Registrar aportación</h2>
+    <p class="small muted">Para pagos en mano o por transferencia. Alarga un mes la donación.</p>
+    <form method="post" action="/admin/felino/<%= d.id %>/pago" class="form inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input name="amount" inputmode="decimal" placeholder="Importe (€)" value="<%= (d.amount_cents / 100).toFixed(2).replace('.', ',') %>" required>
+      <input name="note" placeholder="Nota (p. ej. transferencia)">
+      <button class="btn" type="submit">Registrar</button>
+    </form>
+    <h2 style="margin-top:20px">Historial de pagos</h2>
+    <table class="table"><thead><tr><th>Fecha</th><th class="num">Importe</th><th>Estado</th><th>Periodo</th></tr></thead><tbody>
+      <% if (!history.length) { %><tr><td colspan="4" class="muted">Sin pagos.</td></tr><% } %>
+      <% history.forEach(function (p) { %>
+        <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="num"><%= fmtMoney(p.amount_cents) %></td>
+          <td><span class="badge <%= p.status === 'pagado' ? 'badge-activo' : 'badge-bloqueado' %> badge-text"><%= p.status %><%= p.kind === 'manual' ? ' (manual)' : '' %></span><% if (p.note) { %><br><span class="small muted"><%= p.note %></span><% } %></td>
+          <td class="small"><%= p.period_end ? fmtDay(p.period_start) + ' – ' + fmtDay(p.period_end) : '' %></td></tr>
+      <% }) %>
+    </tbody></table>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

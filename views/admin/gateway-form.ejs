@@ -1,0 +1,93 @@
+<%- include('../partials/admin-top') %>
+<% var typed = locals.typed || {}; var isNew = !gw.id; %>
+<p class="small"><a href="/admin/ajustes/pasarelas">← Ajustes · Pasarelas de pago</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= isNew ? 'Nueva pasarela: ' + kind.label : gw.name %></h1>
+    <% if (!isNew) { %>
+      <p class="muted">
+        <span class="badge <%= gw.mode === 'live' ? 'badge-activo' : 'badge-borrador' %> badge-text"><%= gw.mode === 'live' ? 'Cobros reales' : 'Modo pruebas' %></span>
+        <% if (gw.check_at) { %><span class="badge <%= gw.check_ok ? 'badge-activo' : 'badge-bloqueado' %> badge-text"><%= gw.check_ok ? 'Conexión correcta' : 'Error de conexión' %></span><% } %>
+        <% if (isCurrent) { %><span class="badge badge-nueva badge-text">Se usa para cobrar las altas</span><% } %>
+      </p>
+    <% } %>
+  </div>
+  <% if (!isNew) { %>
+    <form method="post" action="/admin/ajustes/pasarelas/<%= gw.id %>/comprobar" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn" type="submit">Comprobar conexión</button>
+    </form>
+  <% } %>
+</div>
+<% if (gw.check_msg) { %><div class="notice <%= gw.check_ok ? '' : 'notice-warn' %>" style="margin-bottom:16px"><%= gw.check_msg %> <span class="small muted">(<%= fmtDate(gw.check_at) %>)</span></div><% } %>
+<% if (credsError) { %><div class="alert alert-error"><%= credsError %></div><% } %>
+
+<div class="web-form-grid">
+  <form method="post" action="/admin/ajustes/pasarelas<%= isNew ? '' : '/' + gw.id %>" class="form card" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (isNew) { %><input type="hidden" name="kind" value="<%= gw.kind %>"><% } %>
+    <h2>Datos de la pasarela</h2>
+    <div class="grid2">
+      <div class="field"><label for="name">Nombre</label><input id="name" name="name" maxlength="80" required value="<%= gw.name %>"><span class="hint">Para reconocerla en el panel, p. ej. «TPV BBVA».</span></div>
+      <div class="field"><label for="mode">Entorno</label>
+        <select id="mode" name="mode">
+          <option value="test" <%= gw.mode !== 'live' ? 'selected' : '' %>>Pruebas (no se cobra dinero real)</option>
+          <option value="live" <%= gw.mode === 'live' ? 'selected' : '' %>>Real (cobros de verdad)</option>
+        </select></div>
+    </div>
+    <h2 style="margin-top:8px">Credenciales</h2>
+    <p class="small muted">Se guardan <strong>cifradas</strong>. Las claves secretas no se vuelven a mostrar: deja el campo en blanco para conservar la que ya está guardada.</p>
+    <% kind.fields.forEach(function (f) { %>
+      <div class="field">
+        <label for="c_<%= f.key %>"><%= f.label %></label>
+        <% if (f.secret) { %>
+          <input id="c_<%= f.key %>" name="c_<%= f.key %>" type="password" autocomplete="new-password" spellcheck="false" placeholder="<%= masked[f.key] ? 'Guardada: ' + masked[f.key] + ' · escribe para cambiarla' : f.placeholder %>">
+        <% } else { %>
+          <input id="c_<%= f.key %>" name="c_<%= f.key %>" spellcheck="false" placeholder="<%= f.placeholder %>" value="<%= typed['c_' + f.key] || plain[f.key] %>">
+        <% } %>
+        <span class="hint"><%= f.help %></span>
+      </div>
+    <% }) %>
+    <label class="check"><input type="checkbox" name="enabled" value="1" <%= gw.enabled ? 'checked' : '' %>> <span>Activada (se puede usar para cobrar)</span></label>
+    <div class="actions"><button class="btn" type="submit"><%= isNew ? 'Guardar pasarela' : 'Guardar cambios' %></button></div>
+  </form>
+
+  <aside>
+    <section class="card">
+      <h2>Cómo conectarla</h2>
+      <% if (gw.kind === 'stripe') { %>
+        <ol class="small steps">
+          <li>En <strong>dashboard.stripe.com</strong> → Desarrolladores → <em>Claves de API</em>, copia la <strong>clave secreta</strong> (sk_test_… para pruebas, sk_live_… para cobros reales).</li>
+          <li>En Desarrolladores → <em>Webhooks</em> → «Añadir endpoint», pega esta dirección:
+            <% if (webhook) { %><code class="copy-line"><%= webhook %></code> <button type="button" class="btn btn-sm btn-ghost" data-copy="<%= webhook %>">Copiar</button><% } else { %><em>(aparece al guardar)</em><% } %></li>
+          <li>Marca estos eventos: <% kind.events.forEach(function (e, i) { %><code><%= e %></code><%= i < kind.events.length - 1 ? ', ' : '' %><% }) %>.</li>
+          <li>Copia el <strong>secreto de firma</strong> (whsec_…) del endpoint y pégalo aquí.</li>
+          <li>Guarda y pulsa <strong>Comprobar conexión</strong>. Prueba un alta con la tarjeta de pruebas 4242 4242 4242 4242.</li>
+        </ol>
+      <% } else { %>
+        <ol class="small steps">
+          <li>Pide al banco (BBVA, CaixaBank, Santander…) el <strong>TPV virtual Redsys</strong> con <strong>pago por referencia / COF</strong> activado (necesario para cobrar la renovación anual sin pedir otra vez la tarjeta).</li>
+          <li>El banco te da el <strong>código de comercio (FUC)</strong>, el <strong>terminal</strong> y la <strong>clave secreta SHA-256</strong>. Empieza con los datos del entorno de pruebas.</li>
+          <li>Redsys avisa a esta dirección de cada pago (se envía sola en cada operación, no hay que configurarla):
+            <% if (webhook) { %><code class="copy-line"><%= webhook %></code><% } else { %><em>(aparece al guardar)</em><% } %>
+            <br><span class="muted">Tiene que ser accesible desde internet por https (puerto 443) cuando el portal esté en su dominio.</span></li>
+          <li>Guarda y pulsa <strong>Comprobar conexión</strong>. En pruebas, paga con la tarjeta 4548 8120 4940 0004, caducidad 12/34, CVV 123.</li>
+        </ol>
+      <% } %>
+    </section>
+    <% if (!isNew) { %>
+    <details class="card danger-zone">
+      <summary>Eliminar esta pasarela</summary>
+      <% if (inUse) { %>
+        <p class="small"><%= inUse %> socio(s) pagan con ella y se les renovará con ella: no se puede eliminar. Desactívala para no admitir altas nuevas.</p>
+      <% } else { %>
+        <form method="post" action="/admin/ajustes/pasarelas/<%= gw.id %>/eliminar" data-confirm="¿Eliminar la pasarela «<%= gw.name %>» y sus credenciales?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-danger" type="submit">Eliminar pasarela</button>
+        </form>
+      <% } %>
+    </details>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/admin-bottom') %>

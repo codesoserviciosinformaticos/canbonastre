@@ -1,0 +1,9 @@
+<%# Va ENCIMA del campo de referencia catastral. El resultado se abre en una ventana emergente (public/app.js). %>
+<div class="catastro-help">
+  <button type="button" class="btn btn-sm btn-ghost catastro-btn" data-catastro data-csrf="<%= csrf %>">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <%= t('Buscar mi referencia catastral') %>
+  </button>
+  <span class="hint"><%= t('Si ya has introducido la dirección, este botón te ayuda a encontrarla en el Catastro.') %></span>
+  <div class="catastro-result" data-catastro-result hidden></div>
+</div>

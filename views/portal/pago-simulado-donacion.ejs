@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<section class="card sign-card" style="max-width:560px;margin:0 auto">
+  <p class="badge badge-borrador badge-text">Pasarela de pruebas · no se cobra dinero real</p>
+  <h1>Donación mensual Can Bonastre Felino</h1>
+  <p><strong><%= fmtMoney(d.amount_cents) %> al mes</strong> · <%= d.name %> (<%= d.email %>)</p>
+  <form method="post" class="actions">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" name="accion" value="pagar">Pagar (simulado)</button>
+    <button class="btn btn-ghost" name="accion" value="cancelar">Cancelar</button>
+  </form>
+</section>
+<%- include('../partials/footer') %>

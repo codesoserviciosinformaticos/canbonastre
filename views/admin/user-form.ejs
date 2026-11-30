@@ -11,29 +11,34 @@
       <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required value="<%= u.name || '' %>"></div>
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required value="<%= u.email || '' %>"></div>
       <div class="field"><label for="address">Dirección</label><input id="address" name="address" value="<%= u.address || '' %>"></div>
-      <div class="grid2">
-        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= u.phone || '' %>"></div>
+      <div class="grid3">
         <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" value="<%= u.dni || '' %>"></div>
+        <div class="field"><label for="household_size">Personas vivienda</label><input id="household_size" name="household_size" type="number" min="1" max="30" value="<%= u.household_size || '' %>"></div>
+        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= u.phone || '' %>"></div>
       </div>
+      <div class="field"><label for="cadastral_ref">Referencia catastral</label>
+    <%- include('../partials/catastro-button') %><input id="cadastral_ref" name="cadastral_ref" value="<%= u.cadastral_ref || '' %>"></div>
       <div class="grid2">
         <div class="field">
           <label for="status">Estado</label>
           <select id="status" name="status">
             <option value="pendiente" <%= u.status === 'pendiente' ? 'selected' : '' %>>Pendiente de validar</option>
-            <option value="activo" <%= u.status === 'activo' ? 'selected' : '' %>>Validado (puede votar)</option>
-            <option value="bloqueado" <%= u.status === 'bloqueado' ? 'selected' : '' %>>Bloqueado</option>
+            <option value="activo" <%= u.status === 'activo' ? 'selected' : '' %>>Validado/a</option>
+            <option value="bloqueado" <%= u.status === 'bloqueado' ? 'selected' : '' %>>Bloqueado/a</option>
           </select>
         </div>
         <div class="field">
-          <label for="role">Rol</label>
+          <label for="access">Acceso al panel</label>
+          <% var cur = u.role === 'admin' ? 'admin' : (u.role === 'gestor' && u.role_id ? 'role:' + u.role_id : 'vecino'); %>
           <% if (isAdmin) { %>
-            <select id="role" name="role">
-              <option value="vecino" <%= u.role === 'vecino' ? 'selected' : '' %>>Vecino/a</option>
-              <option value="gestor" <%= u.role === 'gestor' ? 'selected' : '' %>>Gestor/a (junta: espacios, datos y vecinos)</option>
-              <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Administrador/a (todo)</option>
+            <select id="access" name="access">
+              <option value="vecino" <%= cur === 'vecino' ? 'selected' : '' %>>Vecino/a (sin acceso)</option>
+              <% (locals.roles || []).forEach(function (r) { %><option value="role:<%= r.id %>" <%= cur === 'role:' + r.id ? 'selected' : '' %>><%= r.name %></option><% }) %>
+              <option value="admin" <%= cur === 'admin' ? 'selected' : '' %>>Administrador/a (todo)</option>
             </select>
+            <span class="hint"><a href="/admin/roles">Gestionar roles y permisos</a></span>
           <% } else { %>
-            <input id="role" value="<%= u.role %>" disabled>
+            <input id="access" value="<%= u.role === 'admin' ? 'Administrador/a' : (u.role_name || 'Vecino/a') %>" disabled>
           <% } %>
         </div>
       </div>
@@ -45,6 +50,10 @@
 
   <% if (!isNew) { %>
   <div>
+    <section class="card">
+      <h2>Foto</h2>
+      <%- include('../partials/photo-form', { who: u, action: '/admin/vecinos/' + u.id + '/foto', removeAction: '/admin/vecinos/' + u.id + '/foto/borrar', note: 'Opcional, si la persona lo desea. Es la misma foto de socio/a.' }) %>
+    </section>
     <% if (canEdit) { %>
     <section class="card">
       <h2>Contraseña</h2>
@@ -53,6 +62,32 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-ghost" type="submit">Restablecer contraseña</button>
       </form>
+    </section>
+    <% } %>
+    <% if (locals.home) { %>
+    <section class="card same-home-card">
+      <h2>Misma vivienda</h2>
+      <p class="small">En esta casa hay <%= home.others.length + 1 %> cuentas registradas. Las personas de la vivienda se cuentan <strong>una sola vez: <%= home.size %></strong>.</p>
+      <ul class="plain small">
+        <% home.others.forEach(function (o) { %><li><a href="/admin/vecinos/<%= o.id %>"><%= o.name %></a> · indicó <%= o.household_size || '—' %> personas</li><% }) %>
+        <li><strong><%= u.name %></strong> · indicó <%= u.household_size || '—' %> personas</li>
+      </ul>
+      <% if (home.discrepancy) { %><p class="small notice notice-warn">Las cifras no coinciden: se cuenta la mayor. Corrígela aquí si sabes cuál es la buena.</p><% } %>
+    </section>
+    <% } %>
+    <% if (locals.member) { %>
+    <section class="card">
+      <h2>Socio/a</h2>
+      <p><span class="badge badge-m-<%= member.status %>"><%= MEMBER_STATUS[member.status] %></span>
+        <%= member.member_number ? 'nº ' + member.member_number : '' %><%= member.current_period_end ? ' · hasta ' + fmtDay(member.current_period_end) : '' %></p>
+      <% if (can('socios')) { %><a class="btn btn-sm btn-ghost" href="/admin/socios/<%= member.id %>">Ver ficha de socio/a</a><% } %>
+      <% if (can('socios') && member.status === 'baja') { %><a class="btn btn-sm" href="/admin/socios/nuevo?vecino=<%= u.id %>">Hacer socio/a</a><% } %>
+    </section>
+    <% } else if (!isNew && can('socios')) { %>
+    <section class="card">
+      <h2>Socio/a</h2>
+      <p class="muted small">Todavía no es socio/a.</p>
+      <a class="btn btn-sm" href="/admin/socios/nuevo?vecino=<%= u.id %>">Hacer socio/a</a>
     </section>
     <% } %>
     <% if (activity) { %>
@@ -79,4 +114,39 @@
   </div>
   <% } %>
 </div>
+<% if (!isNew) { var GEO = { catastro: 'referencia catastral (Catastro)', cartociudad: 'dirección (CartoCiudad, IGN)', manual: 'colocada a mano por la junta' }; %>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<section class="card" id="mapa">
+  <div class="card-head">
+    <div>
+      <h2>Ubicación de la vivienda</h2>
+      <p class="small muted">
+        <% if (u.lat && u.lng) { %>Situada por <%= GEO[u.geo_source] || u.geo_source %><%= u.geo_at ? ' · ' + fmtDate(u.geo_at) : '' %>.
+        <% } else if (u.geo_status === 'fuera') { %>La dirección encontrada queda fuera de Can Bonastre.
+        <% } else if (u.geo_status === 'no_encontrado') { %>No se ha encontrado la dirección automáticamente.
+        <% } else { %>Todavía no se ha buscado su ubicación.<% } %>
+        <% if (canEdit) { %>Arrastra el punto (o haz clic en el mapa) para colocarlo sobre su casa.<% } %>
+      </p>
+    </div>
+    <% if (canEdit) { %>
+    <form method="post" action="/admin/vecinos/<%= u.id %>/geolocalizar">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-sm btn-ghost" type="submit">Buscar por <%= u.cadastral_ref ? 'referencia catastral' : 'dirección' %></button>
+    </form>
+    <% } %>
+  </div>
+  <div id="mapa-vecino" class="map" data-lat="<%= u.lat || '' %>" data-lng="<%= u.lng || '' %>" data-center="<%= geoCenter.lat %>,<%= geoCenter.lng %>" data-editable="<%= canEdit ? 1 : 0 %>"></div>
+  <% if (canEdit) { %>
+  <form method="post" action="/admin/vecinos/<%= u.id %>/ubicacion" class="map-save">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="lat" id="geo-lat" value="<%= u.lat || '' %>">
+    <input type="hidden" name="lng" id="geo-lng" value="<%= u.lng || '' %>">
+    <span class="small muted"><%= u.address || 'Sin dirección' %></span>
+    <button class="btn btn-sm" type="submit" id="geo-save" disabled>Mueve el punto para cambiarlo</button>
+  </form>
+  <% } %>
+</section>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/mapa.js?v=<%= assetV %>"></script>
+<% } %>
 <%- include('../partials/admin-bottom') %>

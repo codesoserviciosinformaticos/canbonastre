@@ -1,0 +1,86 @@
+<%
+  // Agenda: calendario mensual + eventos del mes (con «Añadir a mi calendario») + próximos y anteriores.
+  var cal = agenda.cal;
+  var TZ = 'Europe/Madrid';
+  var hhmm = function (iso) { return new Date(iso).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', timeZone: TZ }); };
+  var dayLong = function (iso) { return new Date(iso).toLocaleDateString(dateLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }); };
+  var when = function (e) {
+    var multi = e.ends_at && dayLong(e.ends_at) !== dayLong(e.starts_at);
+    if (e.all_day) return dayLong(e.starts_at) + (multi ? ' – ' + dayLong(e.ends_at) : '') + ' · todo el día';
+    return dayLong(e.starts_at) + ' · ' + hhmm(e.starts_at) + (e.ends_at ? (multi ? ' – ' + dayLong(e.ends_at) : '–' + hhmm(e.ends_at)) : '');
+  };
+  var M = lang === 'ca' ? ['GEN', 'FEB', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OCT', 'NOV', 'DES'] : ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  var badge = function (iso) {
+    var d = new Date(iso);
+    return '<span class="ev-date"><strong>' + d.toLocaleDateString(dateLocale, { day: 'numeric', timeZone: TZ }) + '</strong>' + M[Number(d.toLocaleDateString('en-US', { month: 'numeric', timeZone: TZ })) - 1] + '</span>';
+  };
+  var agendaUrl = function (ym) { return portalUrl('/web/agenda') + '?mes=' + ym + '#calendario'; };
+  var feed = portalUrl('/agenda.ics');
+  var agendaDayStart = function (e, key) { return new Date(e.starts_at).toLocaleDateString('sv-SE', { timeZone: TZ }) === key; };
+%>
+<section class="cal-section" id="calendario">
+  <div class="cal-head">
+    <a class="cal-nav" href="<%= agendaUrl(cal.prev) %>" aria-label="<%= t('Mes anterior') %>">‹</a>
+    <h2 class="w-h2 cal-title"><%= cal.label.charAt(0).toUpperCase() + cal.label.slice(1) %></h2>
+    <a class="cal-nav" href="<%= agendaUrl(cal.next) %>" aria-label="<%= t('Mes siguiente') %>">›</a>
+    <% if (!cal.isCurrent) { %><a class="w-btn w-btn-outline cal-today" href="<%= portalUrl('/web/agenda') %>?mes=hoy#calendario"><%= t('Hoy') %></a><% } %>
+  </div>
+
+  <div class="cal" role="grid" aria-label="Calendario de <%= cal.label %>">
+    <div class="cal-row cal-dow" role="row"><% (lang === 'ca' ? ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'] : ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']).forEach(function (d) { %><div role="columnheader"><%= d %></div><% }) %></div>
+    <% cal.weeks.forEach(function (w) { %>
+      <div class="cal-row" role="row">
+        <% w.forEach(function (d) { %>
+          <div class="cal-day <%= d.inMonth ? '' : 'is-out' %> <%= d.today ? 'is-today' : '' %> <%= d.events.length ? 'has-ev' : '' %>" role="gridcell">
+            <span class="cal-n"><%= d.n %></span>
+            <% d.events.slice(0, 3).forEach(function (e) { %>
+              <a class="cal-ev" href="<%= portalUrl('/agenda/' + e.id) %>" title="<%= e.title %>"><% if (!e.all_day && agendaDayStart(e, d.key)) { %><b><%= hhmm(e.starts_at) %></b> <% } %><%= e.title %></a>
+            <% }) %>
+            <% (d.booked || []).forEach(function (b) { %><span class="cal-ev cal-booked" title="<%= t('Local social reservado') %>"><b><%= b.start_time %></b> <%= t('Local reservado') %></span><% }) %>
+            <% if (d.events.length > 3) { %><span class="cal-more">+<%= d.events.length - 3 %> <%= t('más') %></span><% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="cal-subscribe">
+    <span>📅 <%- t('AGENDA_SUB') %></span>
+    <span class="cal-subscribe-btns">
+      <a class="w-btn w-btn-outline" href="https://calendar.google.com/calendar/r?cid=<%= encodeURIComponent(feed.replace(/^https?:/, 'webcal:')) %>" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+      <a class="w-btn w-btn-outline" href="<%= feed.replace(/^https?:/, 'webcal:') %>">iPhone / Outlook</a>
+    </span>
+  </div>
+
+  <h3 class="cal-list-title"><%= t('Eventos de') %> <%= cal.label %></h3>
+  <% if (!cal.events.length) { %>
+    <div class="w-empty"><%= t('No hay eventos este mes.') %> <% if (agenda.upcoming.length) { %><%= t('El próximo:') %> <a href="<%= portalUrl('/agenda/' + agenda.upcoming[0].id) %>"><%= agenda.upcoming[0].title %></a>.<% } %></div>
+  <% } %>
+  <div class="cal-list">
+    <% cal.events.forEach(function (e) { var past = Date.parse(e.ends_at || e.starts_at) < Date.now(); %>
+      <article class="cal-item <%= past ? 'is-past' : '' %>">
+        <a class="cal-item-img" href="<%= portalUrl('/agenda/' + e.id) %>"><% if (e.image) { %><img src="<%= e.image %>" alt="" loading="lazy"><% } %><%- badge(e.starts_at) %></a>
+        <div class="cal-item-body">
+          <h4><a href="<%= portalUrl('/agenda/' + e.id) %>"><%= e.title %></a></h4>
+          <p class="cal-when"><%= when(e) %><%= e.location ? ' · ' + e.location : '' %><% if (e.map_url) { %> · <a href="<%= e.map_url %>" target="_blank" rel="noopener noreferrer"><%= t('Cómo llegar ↗') %></a><% } %>
+            <% if (e.price_member_cents === 0 && e.price_neighbor_cents === 0) { %> · <strong><%= t('Gratis') %></strong><% } else if (e.price_member_cents != null || e.price_neighbor_cents != null) { %> · 🎟 <%= e.price_member_cents != null ? t('Socios') + ' ' + (e.price_member_cents ? fmtMoney(e.price_member_cents) : t('gratis')) : '' %><%= e.price_member_cents != null && e.price_neighbor_cents != null ? ' / ' : '' %><%= e.price_neighbor_cents != null ? t('Vecinos') + ' ' + (e.price_neighbor_cents ? fmtMoney(e.price_neighbor_cents) : t('gratis')) : '' %><% } %></p>
+          <% if (!past) { %>
+            <div class="ev-add">
+              <a class="w-btn w-btn-outline" href="<%= e.google %>" target="_blank" rel="noopener noreferrer">+ Google Calendar</a>
+              <a class="w-btn w-btn-outline" href="<%= portalUrl('/agenda/' + e.id + '.ics') %>">+ iPhone / Outlook</a>
+            </div>
+          <% } else { %><span class="small muted"><%= t('Ya celebrado') %></span><% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+
+  <% if (agenda.upcoming.length && !cal.isCurrent) { %>
+    <h3 class="cal-list-title"><%= t('Próximos eventos') %></h3>
+    <div class="ev-cards">
+      <% agenda.upcoming.forEach(function (e) { %>
+        <a class="ev-card" href="<%= portalUrl('/agenda/' + e.id) %>"><span class="ev-card-img <%= e.image ? '' : 'ev-card-noimg' %>"><% if (e.image) { %><img src="<%= e.image %>" alt="" loading="lazy"><% } %></span><%- badge(e.starts_at) %><span class="ev-card-body"><strong><%= e.title %></strong><span><%= when(e) %></span></span></a>
+      <% }) %>
+    </div>
+  <% } %>
+</section>

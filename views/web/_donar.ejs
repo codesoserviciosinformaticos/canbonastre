@@ -1,0 +1,61 @@
+<%
+  // Formulario de donación puntual con tarjeta (sección «Donaciones»)
+  var D = donar; var v = D.v || {};
+  var amounts = [1000, 2000, 5000, 10000];
+  var cur = v.amount_cents || 2000;
+%>
+<section class="res-section" id="donar">
+  <div class="res-grid don-grid">
+    <div class="card res-card">
+      <h2 class="w-h2"><%= t('Haz una donación') %></h2>
+      <p><%- t('DON_INTRO') %></p>
+      <% if (D.cancelled) { %><div class="notice"><%= t('Has cancelado el pago. No se ha cobrado nada.') %></div><% } %>
+      <% if (D.errors && D.errors.length) { %><div class="alert alert-error"><ul><% D.errors.forEach(function (e) { %><li><%= t(e) %></li><% }) %></ul></div><% } %>
+      <form method="post" action="/donar#donar" class="form" data-donar>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <fieldset class="field fel-amounts">
+          <legend><%= t('Importe') %></legend>
+          <% amounts.forEach(function (a) { %>
+            <label class="fel-amount"><input type="radio" name="amount" value="<%= a / 100 %>" <%= cur === a ? 'checked' : '' %>><span><%= a / 100 %> €</span></label>
+          <% }) %>
+          <label class="fel-amount fel-other"><input type="radio" name="amount" value="otra" <%= amounts.indexOf(cur) === -1 ? 'checked' : '' %>><span><%= t('Otra') %></span></label>
+          <input class="fel-other-input" name="amount_other" type="number" min="1" max="5000" step="1" placeholder="€" value="<%= amounts.indexOf(cur) === -1 ? cur / 100 : '' %>" aria-label="<%= t('Otra cantidad en euros') %>">
+        </fieldset>
+        <div class="form-grid">
+          <div class="field"><label for="d-purpose"><%= t('Destino de la donación') %></label>
+            <select id="d-purpose" name="purpose"><% Object.keys(D.purposes).forEach(function (k) { %><option value="<%= k %>" <%= v.purpose === k ? 'selected' : '' %>><%= t(D.purposes[k]) %></option><% }) %></select></div>
+          <div class="field"><label for="d-name"><%= t('Nombre y apellidos o entidad') %></label><input id="d-name" name="name" required maxlength="120" autocomplete="name" value="<%= v.name || (user && user.name) || '' %>"></div>
+          <div class="field"><label for="d-email"><%= t('Email') %></label><input id="d-email" name="email" type="email" required autocomplete="email" value="<%= v.email || (user && user.email) || '' %>"></div>
+          <div class="field"><label for="d-msg"><%= t('Mensaje') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="d-msg" name="message" maxlength="500" value="<%= v.message || '' %>"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="want_cert" value="1" <%= v.want_cert ? 'checked' : '' %> data-toggle-cert> <span><%= t('Quiero certificado de donación (necesitamos tu NIF y domicilio)') %></span></label>
+        <div class="form-grid don-cert" data-cert <%= v.want_cert ? '' : 'hidden' %>>
+          <div class="field"><label for="d-nif">NIF / DNI / NIE</label><input id="d-nif" name="nif" maxlength="12" autocomplete="off" value="<%= v.nif || '' %>"></div>
+          <div class="field"><label for="d-addr"><%= t('Domicilio') %></label><input id="d-addr" name="address" maxlength="200" autocomplete="street-address" value="<%= v.address || '' %>"></div>
+          <div class="field"><label for="d-cp"><%= t('Código postal') %></label><input id="d-cp" name="postcode" maxlength="5" inputmode="numeric" autocomplete="postal-code" value="<%= v.postcode || '' %>"></div>
+          <div class="field"><label for="d-town"><%= t('Población') %></label><input id="d-town" name="town" maxlength="80" autocomplete="address-level2" value="<%= v.town || '' %>"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="anonymous" value="1" <%= v.anonymous ? 'checked' : '' %>> <span><%= t('No quiero que mi nombre aparezca en los agradecimientos') %></span></label>
+        <%- include('../partials/legal-info', { ctx: 'donacion' }) %>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="accept" value="1" required>
+            <span><%= t('He leído la información sobre protección de datos y acepto la') %> <a href="<%= portalUrl('/privacidad') %>" target="_blank" rel="noopener"><%= t('política de privacidad') %></a>.</span></label>
+        </div>
+        <%- include('../partials/captcha') %>
+        <button class="btn sign-btn" type="submit"><%= t('Donar con tarjeta') %></button>
+        <p class="small muted"><%= t('Pago único y seguro en la pasarela del banco: la asociación no ve ni guarda los datos de tu tarjeta. Recibirás un recibo.') %></p>
+      </form>
+    </div>
+    <aside class="card res-busy don-aside">
+      <h3><%= t('¿A qué se destina?') %></h3>
+      <ul class="plain fel-list">
+        <li>🎉 <%= t('Fiestas, actividades y talleres para todas las edades') %></li>
+        <li>🏠 <%= t('Mantenimiento y mejoras del local social') %></li>
+        <li>🐱 <%= t('Can Bonastre Felino: esterilizar y cuidar a los gatos') %></li>
+        <li>📣 <%= t('La voz del barrio ante el Ayuntamiento') %></li>
+      </ul>
+      <p class="small muted"><%= t('Cada euro se registra en la contabilidad de la asociación, que se aprueba cada año en la asamblea.') %></p>
+      <% if (site.contact_email) { %><p class="small muted"><%= t('¿Prefieres transferencia o donar en especie? Escríbenos a') %> <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a>.</p><% } %>
+    </aside>
+  </div>
+</section>

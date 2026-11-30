@@ -1,0 +1,26 @@
+<%#
+  Foto de perfil (opcional). Parámetros: who (usuario con name/photo), action (URL para guardar), removeAction, note (texto opcional)
+%>
+<% var pUrl = photoUrl(who); var ini = String(who.name || '?').trim().split(/\s+/).filter(function (w) { return /^[a-zà-ÿ]/i.test(w); }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); %>
+<div class="photo-box" data-photo-box>
+  <div class="photo-cur">
+    <% if (pUrl) { %><img src="<%= pUrl %>" alt="<%= t('Foto de') %> <%= who.name %>" data-photo-prev><% } else { %><span class="photo-ini" data-photo-ini><%= ini || '?' %></span><img alt="" data-photo-prev hidden><% } %>
+  </div>
+  <div class="photo-side">
+    <form method="post" action="<%= action %>" data-photo-form>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="photo_data" data-photo-data>
+      <% if (locals.back) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
+      <label class="btn btn-ghost btn-sm photo-pick"><input type="file" accept="image/jpeg,image/png,image/webp" data-photo-file hidden> 📷 <%= pUrl ? t('Cambiar foto') : t('Subir una foto') %></label>
+      <button class="btn btn-sm" type="submit" data-photo-save hidden><%= t('Guardar foto') %></button>
+    </form>
+    <% if (pUrl) { %>
+    <form method="post" action="<%= removeAction %>" data-confirm="<%= t('¿Quitar la foto?') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (locals.back) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
+      <button class="btn btn-ghost btn-sm" type="submit"><%= t('Quitar foto') %></button>
+    </form>
+    <% } %>
+    <p class="hint" data-photo-msg><%= locals.note || t('Opcional. Solo la ve la junta. Se recorta en cuadrado.') %></p>
+  </div>
+</div>

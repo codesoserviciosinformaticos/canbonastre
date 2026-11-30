@@ -1,0 +1,93 @@
+<%- include('../partials/header') %>
+<%
+  var socioHref = sociosUrl || portalUrl('/hazte-socio');
+  // El primer <h2> del contenido repite el título: se usa como subtítulo de la cabecera
+  var body = page.content || '';
+  var m = body.match(/^<h2>([\s\S]*?)<\/h2>/);
+  var lead = page.lead || null;
+  if (m && !page.lead) {
+    var h = m[1].replace(/<[^>]*>/g, '').trim();
+    if (h.toLowerCase() === page.title.toLowerCase()) body = body.slice(m[0].length);
+    else if (!parent) { lead = h; body = body.slice(m[0].length); }
+  }
+%>
+<% if (draft) { %><div class="banner banner-info"><div class="w-wrap"><%= t('Borrador: esta sección no está publicada y solo la ve la junta.') %></div></div><% } %>
+
+<section class="w-page-hero <%= page.hero_image ? 'has-img' : '' %>">
+  <% if (page.hero_image) { %><img class="w-page-hero-bg" src="<%= page.hero_image %>" alt=""><% } %>
+  <div class="w-wrap w-page-hero-in">
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>">
+      <a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a>
+      <% if (parent) { %><span>/</span><a href="<%= parent.kind === 'page' ? portalUrl('/web/' + parent.slug) : '#' %>"><%= parent.title %></a><% } %>
+      <span>/</span><span aria-current="page"><%= page.title %></span>
+    </nav>
+    <h1><%= page.title %></h1>
+    <% if (lead) { %><p class="w-page-lead"><%= lead %></p><% } %>
+  </div>
+</section>
+
+<div class="w-wrap w-page-grid <%= page.show_aside === 0 ? 'w-page-grid-full' : '' %>">
+  <article class="w-article">
+    <% if (page.hero_image) { %><figure class="w-article-figure"><img src="<%= page.hero_image %>" alt=""></figure><% } %>
+    <div class="w-prose"><%- buttonize(body) %></div>
+
+    <% if (locals.agenda) { %><%- include('_events', { agenda: agenda }) %><% } %>
+    <% if (locals.donar) { %><%- include('_donar', { donar: donar }) %><% } %>
+    <% if (locals.felino) { %><%- include('_felino', { felino: felino }) %><% } %>
+    <% if (children.length && page.show_children !== 0) { %>
+      <div class="w-cards w-cards-in-page">
+        <% children.forEach(function (c) { var ext = isExternal(c.href); %>
+          <a class="w-card <%= c.hero_image ? '' : 'w-card-plain' %>" href="<%= c.href %>" <% if (ext) { %>target="_blank" rel="noopener noreferrer"<% } %>>
+            <% if (c.hero_image) { %><span class="w-card-img"><img src="<%= c.hero_image %>" alt="" loading="lazy"></span><% } %>
+            <span class="w-card-body">
+              <strong><%= c.title %><% if (ext) { %> ↗<% } %></strong>
+              <% if (c.summary) { %><span><%= c.summary %></span><% } else if (ext) { %><span><%= t('Se abre en la web del Ayuntamiento de Piera.') %></span><% } %>
+            </span>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </article>
+
+  <% if (page.show_aside !== 0) { %>
+  <aside class="w-aside">
+    <% if (siblings.length > 1) { %>
+      <nav class="w-aside-card w-aside-nav" aria-label="<%= parent.title %>">
+        <h2><%= parent.title %></h2>
+        <ul>
+          <% siblings.forEach(function (s) { %>
+            <li><a class="<%= s.id === page.id ? 'on' : '' %>" href="<%= s.href %>"><%= s.title %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+    <% } %>
+<% if (locals.isMember) { %>
+    <div class="w-aside-card w-aside-socio w-aside-member">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+      <h2>✓ <%= t('Eres socio/a') %></h2>
+      <p><%= t('Gracias por tu apoyo. Únete al grupo de WhatsApp de socios.') %></p>
+      <%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa', label: t('Unirme al WhatsApp') }) %>
+    </div>
+    <% } else { %>
+    <div class="w-aside-card w-aside-socio">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+      <h2><%= t('Hazte socio/a') %></h2>
+      <p><%- t('ASIDE_SOCIO').replace('{fee}', fmtMoney(Number(site.fee_cents))) %></p>
+      <a class="w-btn w-btn-primary" href="<%= socioHref %>"><%= t('Quiero ser socio/a') %></a>
+    </div>
+    <% } %>
+    <div class="w-aside-card">
+      <h2><%= t('Contacto') %></h2>
+      <ul class="w-contact">
+        <li>C/ de l'Associació, 12 · Can Bonastre</li>
+        <% if (site.contact_phone) { %><li><a href="tel:+34<%= String(site.contact_phone).replace(/\D/g, '') %>"><%= site.contact_phone %></a></li><% } %>
+        <% if (site.contact_email) { %><li><a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></li><% } %>
+      </ul>
+    </div>
+    <% if (can('web')) { %><a class="w-btn w-btn-outline w-btn-block" href="<%= portalUrl('/admin/web/' + page.id) %>"><%= t('Editar esta sección') %></a><% } %>
+  </aside>
+  <% } %>
+</div>
+<% if (locals.reserva) { %><div class="w-wrap w-full-block"><%- include('_reserva', { reserva: reserva }) %></div><% } %>
+<% if (locals.colabora) { %><div class="w-wrap w-full-block"><%- include('_colabora', { colabora: colabora }) %></div><% } %>
+<%- include('../partials/footer') %>

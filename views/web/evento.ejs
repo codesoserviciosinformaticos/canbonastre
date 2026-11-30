@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+<%
+  var day = function (iso) { return new Date(iso).toLocaleDateString(dateLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }); };
+  var hhmm = function (iso) { return new Date(iso).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); };
+  var multi = ev.ends_at && day(ev.ends_at) !== day(ev.starts_at);
+  var past = Date.parse(ev.ends_at || ev.starts_at) < Date.now();
+%>
+<section class="w-page-hero <%= ev.image ? 'has-img' : '' %>">
+  <% if (ev.image) { %><img class="w-page-hero-bg" src="<%= ev.image %>" alt=""><% } %>
+  <div class="w-wrap w-page-hero-in">
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>"><a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a><span>/</span><a href="<%= portalUrl('/agenda') %>"><%= t('Agenda') %></a><span>/</span><span aria-current="page"><%= ev.title %></span></nav>
+    <h1><%= ev.title %></h1>
+    <p class="w-page-lead"><%= day(ev.starts_at) %><%= multi ? ' – ' + day(ev.ends_at) : '' %><% if (!ev.all_day) { %> · <%= hhmm(ev.starts_at) %><%= ev.ends_at && !multi ? '–' + hhmm(ev.ends_at) : '' %><% } %></p>
+  </div>
+</section>
+<div class="w-wrap w-page-grid">
+  <article class="w-article">
+    <% if (past) { %><p class="notice"><%= t('Este evento ya se ha celebrado.') %></p><% } %>
+    <% if (ev.image) { %><figure class="w-article-figure ev-poster"><img src="<%= ev.image %>" alt="<%= t('Cartel') %>: <%= ev.title %>"></figure><% } %>
+    <div class="w-prose"><%- ev.description || '' %></div>
+  </article>
+  <aside class="w-aside">
+    <div class="w-aside-card">
+      <h2><%= t('Cuándo y dónde') %></h2>
+      <ul class="w-contact">
+        <li>📅 <%= day(ev.starts_at) %><%= multi ? ' – ' + day(ev.ends_at) : '' %></li>
+        <% if (!ev.all_day) { %><li>🕒 <%= hhmm(ev.starts_at) %><%= ev.ends_at && !multi ? ' – ' + hhmm(ev.ends_at) : '' %></li><% } %>
+        <% if (ev.location) { %><li>📍 <%= ev.location %></li><% } %>
+        <% if (ev.price_member_cents != null || ev.price_neighbor_cents != null) { var pz = function (c) { return c ? fmtMoney(c) : t('Gratis'); }; %>
+          <li>🎟 <% if (ev.price_member_cents === 0 && ev.price_neighbor_cents === 0) { %><strong><%= t('Gratis') %></strong><% } else { %>
+            <% if (ev.price_member_cents != null) { %><%= t('Socios') %>: <strong><%= pz(ev.price_member_cents) %></strong><% } %><% if (ev.price_member_cents != null && ev.price_neighbor_cents != null) { %> · <% } %><% if (ev.price_neighbor_cents != null) { %><%= t('Vecinos') %>: <strong><%= pz(ev.price_neighbor_cents) %></strong><% } %><% } %></li>
+        <% } %>
+      </ul>
+      <% if (ev.map_url) { %><a class="w-btn w-btn-primary w-btn-block ev-map" href="<%= ev.map_url %>" target="_blank" rel="noopener noreferrer"><%= t('🗺 Cómo llegar (Google Maps)') %></a><% } %>
+      <% if (!past) { %>
+        <p class="ev-add-title"><%= t('Añadir a mi calendario') %></p>
+        <div class="ev-add">
+          <a class="w-btn w-btn-outline" href="<%= google %>" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+          <a class="w-btn w-btn-outline" href="<%= portalUrl('/agenda/' + ev.id + '.ics') %>">iPhone / Outlook</a>
+        </div>
+      <% } %>
+    </div>
+    <a class="w-btn w-btn-primary w-btn-block" href="<%= portalUrl('/agenda') %>"><%= t('← Toda la agenda') %></a>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

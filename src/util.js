@@ -4,13 +4,16 @@ const config = require('./config');
 
 const TYPES = {
   peticion: {
+    short: 'Firmas',
     label: 'Recogida de firmas',
     item: 'Petición',
     items: 'Peticiones',
     hint: 'Peticiones a las que los vecinos se adhieren con su firma.',
-    defaults: { goal: 100, require_login: false, require_dni: false, require_address: true, show_signers: true },
+    defaults: { goal: 100, require_login: false, require_dni: false, require_address: true, show_signers: true,
+      modalidad: 'apoyo', destinatario: 'Ayuntamiento de Piera', retain_days: 365, min_age: 18 },
   },
   votacion: {
+    short: 'Votaciones',
     label: 'Votaciones',
     item: 'Votación',
     items: 'Votaciones',
@@ -18,13 +21,42 @@ const TYPES = {
     defaults: { max_choices: 1, results: 'al_cerrar' },
   },
   sugerencias: {
+    short: 'Sugerencias',
     label: 'Buzón de sugerencias',
     item: 'Buzón',
     items: 'Buzones',
     hint: 'Los vecinos envían propuestas, quejas o ideas y la junta las responde.',
     defaults: { allow_anonymous: true },
   },
+  // Espacios sin elementos: son páginas de alta
+  registro: {
+    short: 'Vecinos',
+    label: 'Registro de vecinos',
+    item: null,
+    items: null,
+    hint: 'Página de alta para que los vecinos creen su cuenta (p. ej. vecinos.canbonastre.org).',
+    defaults: {},
+  },
+  socios: {
+    short: 'Hazte socio/a',
+    label: 'Alta de socios',
+    item: null,
+    items: null,
+    hint: 'Alta de socios con cuota anual y cobro automático (p. ej. socios.canbonastre.org). Los socios al corriente pueden votar.',
+    defaults: {},
+  },
 };
+const HAS_ITEMS = (type) => !!(TYPES[type] && TYPES[type].item);
+
+const MEMBER_STATUS = {
+  pendiente_pago: 'Pendiente de pago',
+  activo: 'Al corriente',
+  impagado: 'Cuota vencida',
+  baja: 'Baja',
+};
+
+const moneyFmt = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+function fmtMoney(cents) { return moneyFmt.format((Number(cents) || 0) / 100); }
 
 const ITEM_STATE_LABEL = {
   borrador: 'Borrador',
@@ -153,7 +185,8 @@ function sendCsv(res, filename, headers, rows) {
 }
 
 // Redirecciones seguras: rutas relativas o URLs dentro del dominio base
-function safeNext(next, fallback = '/') {
+// Con «req», también vale una URL completa del mismo sitio desde el que se navega (p. ej. vecinos.localhost:3000)
+function safeNext(next, fallback = '/', req = null) {
   const n = str(next, 1000);
   if (!n) return fallback;
   if (n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\')) return n;
@@ -162,6 +195,9 @@ function safeNext(next, fallback = '/') {
     const h = u.hostname.toLowerCase();
     if ((u.protocol === 'https:' || u.protocol === 'http:') &&
         (h === config.baseDomain || h.endsWith('.' + config.baseDomain))) return u.toString();
+    if (req && (u.protocol === 'https:' || u.protocol === 'http:') && u.host.toLowerCase() === String(req.get('host') || '').toLowerCase()) {
+      return (u.pathname.startsWith('//') ? '/' : u.pathname) + u.search + u.hash;
+    }
   } catch { /* noop */ }
   return fallback;
 }
@@ -190,7 +226,7 @@ function randomPassword(len = 12) {
 }
 
 module.exports = {
-  TYPES, ITEM_STATE_LABEL, SUGGESTION_STATUS,
+  TYPES, HAS_ITEMS, MEMBER_STATUS, fmtMoney, ITEM_STATE_LABEL, SUGGESTION_STATUS,
   str, int, isEmail, normalizeDni, isValidDni, validateSlug,
   escapeHtml, paragraphs, fmtDate, fmtDay, toLocalInput, fromLocalInput,
   parseConfig, itemState, ipHash, toCsv, sendCsv, safeNext, rateLimited, randomPassword,

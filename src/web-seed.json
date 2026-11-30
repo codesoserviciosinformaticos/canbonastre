@@ -1,0 +1,280 @@
+{
+  "imported_at": "2026-11-17T18:32:35.039Z",
+  "source": "https://canbonastre.org",
+  "home": {
+    "slides": [
+      {
+        "image": "/static/img/web/637e12-444990360_10227691605168000_4789427872263666200_n.jpg",
+        "title": "Diversión para todas las edades",
+        "text": "Organizamos todo tipo de actividades para todas las edades",
+        "cta": "Ver la agenda",
+        "href": "/web/agenda"
+      },
+      {
+        "image": "/static/img/web/737105-10b80e22-0437-40c7-9ba4-e4bdbde22b30-21.jpg",
+        "title": "Celebraciones particulares",
+        "text": "¿Necesitas un local para tus celebraciones? Aquí lo tienes",
+        "cta": "Conoce el local social",
+        "href": "/web/local-social"
+      },
+      {
+        "image": "/static/img/web/819d40-444213677_10227691605568010_4575512116809603348_n.jpg",
+        "title": "Asociación de Vecinos de Can Bonastre",
+        "text": "Lugar de encuentro donde compartir actividades y eventos",
+        "cta": "Hazte socio/a",
+        "href": "/hazte-socio"
+      }
+    ],
+    "featured": {
+      "image": "/static/img/web/7a7c62-whatsapp-image-2026-05-25-at-16.58.34-1.jpeg",
+      "title": "Fiestas de Can Bonastre 2026",
+      "text": "Accede a nuestra agenda para ver todas las actividades.",
+      "href": "/web/agenda"
+    },
+    "sponsors": [
+      "/static/img/web/079fe1-logo-vermell-molt-gran-nou-apaisat-facebook-169.png",
+      "/static/img/web/a083ee-images-3.png",
+      "/static/img/web/358825-escaner_20241128-4.png",
+      "/static/img/web/8ffec1-escaner_20241128-5.png",
+      "/static/img/web/0f9122-escaner_20241128-6.jpg"
+    ]
+  },
+  "pages": [
+    {
+      "slug": "la-asociacion",
+      "title": "La asociación",
+      "parent": null,
+      "position": 0,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Quiénes somos</h2><p>La Asociación de Vecinos del Barrio de Can Bonastre tiene muchos años de existencia.</p><p>Su principal objetivo es hacer de nuestro barrio sea día a día mejor, no solo para los socios, también para todos los vecinos.</p><p>Velamos por el buen funcionamiento de nuestro barrio en todos los aspectos, técnico o lúdicos, desde el funcionamiento del alumbrado de nuestras calles hasta la organización de las Fiestas Mayores de Can Bonastre.</p><p>La cohesión y colaboración entre entidades también es una de nuestras metas: la unión hace la fuerza.</p><p>Sin la colaboración de los vecinos y sus aportaciones económicas como socios sería imposible nuestra existencia.</p>",
+      "summary": "La Asociación de Vecinos del Barrio de Can Bonastre tiene muchos años de existencia. Su principal objetivo es hacer de nuestro barrio sea día a día mejor, no solo para los socios,…",
+      "source": "https://canbonastre.org/?page_id=692",
+      "hero_image": "/static/img/web/9d5f15-1da36df1-2584-4c0e-8f9c-25278467340d-cuadrado.jpg"
+    },
+    {
+      "slug": "quienes-somos",
+      "title": "Quiénes somos",
+      "parent": "la-asociacion",
+      "position": 1,
+      "kind": "link",
+      "url": "/web/la-asociacion",
+      "in_menu": 1,
+      "summary": "Quiénes somos La Asociación de Vecinos del Barrio de Can Bonastre tiene muchos años de existencia. Su principal objetivo es hacer de nuestro barrio sea día a día mejor, no solo…",
+      "source": "https://canbonastre.org/?page_id=692"
+    },
+    {
+      "slug": "hazte-socio",
+      "title": "Hazte socio/a",
+      "parent": "la-asociacion",
+      "position": 2,
+      "kind": "link",
+      "url": "socios",
+      "in_menu": 1
+    },
+    {
+      "slug": "agenda",
+      "title": "Agenda",
+      "parent": "la-asociacion",
+      "position": 3,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Eventos y actividades</h2><p>En nuestra agenda podrás encontrar todo tipo de eventos y actividades que organizamos y a las que damos nuestro apoyo.</p><p>Estamos abiertos a cualquier sugerencia de nuestros socios. Cualquier idea será bienvenida y estudiada.</p>",
+      "summary": "En nuestra agenda podrás encontrar todo tipo de eventos y actividades que organizamos y a las que damos nuestro apoyo. Estamos abiertos a cualquier sugerencia de nuestros socios.…",
+      "source": "https://canbonastre.org/?page_id=192",
+      "hero_image": "/static/img/web/34ff55-captura-de-pantalla-2024-10-22-154703.jpg"
+    },
+    {
+      "slug": "local-social",
+      "title": "Local social",
+      "parent": "la-asociacion",
+      "position": 4,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Local social</h2><p>En nuestro local social sirve principalmente como lugar de encuentro de los socios.</p><p>En él también realizamos actividades lúdicas, talleres, pequeñas fiestas, etc&#8230;</p><p>Cualquier socio puede solicitar el local para organizar pequeñas fiestas privadas como cumpleaños infantiles o celebraciones similares. Para tal efecto, el socio que solicite el local deberá comprometerse a cumplir una serie de normas muy básicas y lógicas, y abonar la cantidad de 25€ en concepto de limpieza.</p><h2>Reserva el local social</h2><h4>Normas generales</h4><ul><li>La familia que lo reserve será responsable de cualquier desperfecto, debiendo abonar la cantidad que suponga la reposición o reparación.</li><li>El aforo máximo será de 20 personas.</li><li>Únicamente se podrá disponer del local si este está libre de uso para la fecha solicitada (lógico).</li><li>Por respeto a los vecinos colindante al local, no se podrá disponer del local antes de las 9:00 de la mañana y como muy tarde, a las 22:00 deberá quedar libre .</li><li>El local deberá quedar totalmente recogido, tal y como se ha encontrado.</li><li>Se deberá abonar la cantidad de 25€ en concepto de limpieza. Esto se debe a que pese a que se tiene que dejar totalmente recogido, tenemos que contratar un servicio de limpieza para acabar de repasar todo.</li></ul><h2>Formulario de reserva</h2><p>Antes de reservar el local, comprueba que esté disponible en nuestra agenda.</p><p><a href=\"/web/agenda\"> Consultar la agenda </a></p>",
+      "summary": "En nuestro local social sirve principalmente como lugar de encuentro de los socios. En él también realizamos actividades lúdicas, talleres, pequeñas fiestas, etc… Cualquier socio…",
+      "source": "https://canbonastre.org/?page_id=674",
+      "hero_image": "/static/img/web/1d3a1d-320559754_555414776441819_4735527831299057905_n.jpg"
+    },
+    {
+      "slug": "sugerencias-web",
+      "title": "Sugerencias",
+      "parent": "la-asociacion",
+      "position": 5,
+      "kind": "link",
+      "url": "space:sugerencias",
+      "in_menu": 1
+    },
+    {
+      "slug": "entidades",
+      "title": "Entidades",
+      "parent": null,
+      "position": 6,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Entidades</h2><p>En nuestro barrio tenemos un conjunto de entidades que ofrecen actividades a nuestros vecinos.</p><p>Si sabes de cualquier otra que no esté recogida en esta sección, por favor, puedes informarnos mediante nuestro<a href=\"/sugerencias\"> formulario de sugerencias.</a></p><p><a href=\"/sugerencias\">Ir al buzón de sugerencias</a></p>",
+      "summary": "En nuestro barrio tenemos un conjunto de entidades que ofrecen actividades a nuestros vecinos. Si sabes de cualquier otra que no esté recogida en esta sección, por favor, puedes…",
+      "source": "https://canbonastre.org/?page_id=1475",
+      "hero_image": "/static/img/web/550339-community-6706845_1920.jpg"
+    },
+    {
+      "slug": "club-tenis-can-bonastre",
+      "title": "Club Tenis Can Bonastre",
+      "parent": "entidades",
+      "position": 7,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>CLUB TENIS CAN BONASTRE</h2><p>El Club de Tenis y Pádel de Can Bonastre se encuentra situado en un bonito entorno natural, amplio y muy cuidado, por lo que resulta ideal para disfrutar de la práctica del deporte al aire libre.</p><p>Sus instalaciones modernas, funcionales y de la máxima calidad pensadas para divertirse en familia, hacen de nuestro club un lugar excelente para que niños y mayores pasen una jornada inolvidable.</p><p>En la actualidad disponemos de dos pistas de tierra batida de tenis y 3 pistas de pádel.</p><p><a href=\"https://www.ctcanbonastre.com/es/club/\" target=\"_blank\" rel=\"noopener noreferrer\"> WEB CLUB TENIS CAN BONASTRE </a></p><p><a href=\"https://www.ctcanbonastre.com/es/contact/\" target=\"_blank\" rel=\"noopener noreferrer\"> FORMULARIO DE CONTACTO </a></p><p><a href=\"https://www.ctcanbonastre.com/es/\" target=\"_blank\" rel=\"noopener noreferrer\"> <img src=\"/static/img/web/9e81ff-tenis-can-bonastre.jpg\" alt=\"\" loading=\"lazy\" width=\"400\" height=\"268\"> </a></p>",
+      "summary": "El Club de Tenis y Pádel de Can Bonastre se encuentra situado en un bonito entorno natural, amplio y muy cuidado, por lo que resulta ideal para disfrutar de la práctica del…",
+      "source": "https://canbonastre.org/?page_id=1362",
+      "hero_image": "/static/img/web/92c678-305402059_773126390329854_2709540978124994525_n.jpg"
+    },
+    {
+      "slug": "futsal-can-bonastre",
+      "title": "Futsal Can Bonastre",
+      "parent": "entidades",
+      "position": 8,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>FUTSAL CAN BONASTRE</h2><p>Somos una asociación cultural, recreativa y deportiva.</p><p>Nuestro objetivo principal es fomentar el deporte entre los jóvenes de Can Bonastre y otros barrios de Piera, a través del fútbol sala, transmitiendo los valores del juego en equipo, el respeto y la diversidad en este ámbito.</p><p>Escríbenos a <a href=\"mailto:futsalbonastre@gmail.com\"> futsalbonastre@gmail.com</a> para contactar con nosotros.</p><p><a href=\"https://www.instagram.com/fscanbonastre/\" target=\"_blank\" rel=\"noopener noreferrer\"> <img src=\"/static/img/web/431a32-re-mida-gran-300-300-px-cmyk_clipdrop-background-removal.png\" alt=\"\" loading=\"lazy\" width=\"840\" height=\"841\"> </a></p>",
+      "summary": "Somos una asociación cultural, recreativa y deportiva. Nuestro objetivo principal es fomentar el deporte entre los jóvenes de Can Bonastre y otros barrios de Piera, a través del…",
+      "source": "https://canbonastre.org/?page_id=1321",
+      "hero_image": "/static/img/web/9169ce-captura-de-pantalla-2024-11-25-095055-2.jpg"
+    },
+    {
+      "slug": "piera-felina",
+      "title": "Piera Felina",
+      "parent": "entidades",
+      "position": 9,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>PIERA FELINA</h2><p>Somos un grupo de amantes de los animales, que pretende visibilizar, dotar de medios y amparar el trabajo que decenas de voluntarios hace diariamente, cuidando de los gatos sin hogar.</p><p>Puedes ayudarnos haciéndote socio, haciendo una donación o colaborando de alguna manera con la asociación.</p><p>Escríbenos a <a href=\"mailto:aspierafelina@gmail.com\">aspierafelina@gmail.com</a> o bien contacta a través de nuestras redes sociales.</p><p><a href=\"https://aspierafelina.protecms.com/\" target=\"_blank\" rel=\"noopener noreferrer\"> WEB PIERA FELINA </a></p><p><a href=\"https://aspierafelina.protecms.com/formulario/588-contacto\" target=\"_blank\" rel=\"noopener noreferrer\"> FORMULARIO DE CONTACTO </a></p><p><a href=\"https://aspierafelina.protecms.com/\" target=\"_blank\" rel=\"noopener noreferrer\"> <img src=\"/static/img/web/eab401-387733993_289216287392111_8612789599759687711_n.jpg\" alt=\"\" loading=\"lazy\" width=\"231\" height=\"232\"> </a></p>",
+      "summary": "Somos un grupo de amantes de los animales, que pretende visibilizar, dotar de medios y amparar el trabajo que decenas de voluntarios hace diariamente, cuidando de los gatos sin…",
+      "source": "https://canbonastre.org/?page_id=1110",
+      "hero_image": "/static/img/web/68c25e-pwecxzyk26gun1d9tzckz2d4xm1nmoezhrv6dkyj.jpg"
+    },
+    {
+      "slug": "servicios",
+      "title": "Servicios",
+      "parent": null,
+      "position": 10,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Servicios</h2><p>Una de nuestras tareas es ofrecer información acerca de los servicios con los que contamos en nuestro barrio, como transporte público, farmacia, restauración, ocio, etc&#8230;</p><p>Esta información estará en nuestra web a disposición de todos, pero si algún vecino necesita más ayuda, nosotros estamos a su disposición a través del 93 135 54 50.</p>",
+      "summary": "Una de nuestras tareas es ofrecer información acerca de los servicios con los que contamos en nuestro barrio, como transporte público, farmacia, restauración, ocio, etc… Esta…",
+      "source": "https://canbonastre.org/?page_id=819",
+      "hero_image": "/static/img/web/36f1ca-compass-1850673_1280-1.jpg"
+    },
+    {
+      "slug": "tramites",
+      "title": "Trámites (sede electrónica)",
+      "parent": "servicios",
+      "position": 11,
+      "kind": "link",
+      "url": "https://piera.eadministracio.cat/info.6",
+      "in_menu": 1
+    },
+    {
+      "slug": "atencion-ciudadania",
+      "title": "Atención a la ciudadanía",
+      "parent": "servicios",
+      "position": 12,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/atencio-a-la-ciutadania?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "bus-urbano",
+      "title": "Bus urbano",
+      "parent": "servicios",
+      "position": 13,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/bus-urba?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "servicios-municipales",
+      "title": "Servicios municipales",
+      "parent": "servicios",
+      "position": 14,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/serveis?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "tramites-gestiones",
+      "title": "Trámites y gestiones",
+      "parent": "servicios",
+      "position": 15,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/tramits-i-gestions?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "carpeta-ciudadana",
+      "title": "Carpeta ciudadana",
+      "parent": "servicios",
+      "position": 16,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/carpeta-ciutadana?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "notificaciones",
+      "title": "Notificaciones electrónicas",
+      "parent": "servicios",
+      "position": 17,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/notificacions-electroniques?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "verificacion-documentos",
+      "title": "Verificación de documentos",
+      "parent": "servicios",
+      "position": 18,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/verificacio-de-documents?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "impuestos",
+      "title": "Impuestos",
+      "parent": "servicios",
+      "position": 19,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/impostos?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "factura-electronica",
+      "title": "Factura electrónica",
+      "parent": "servicios",
+      "position": 20,
+      "kind": "link",
+      "url": "https://www-viladepiera-cat.translate.goog/serveis-i-tramits/factura-electronica?_x_tr_sl=ca&_x_tr_tl=es&_x_tr_hl=es",
+      "in_menu": 1
+    },
+    {
+      "slug": "colaboradores",
+      "title": "Colaboradores",
+      "parent": null,
+      "position": 21,
+      "kind": "page",
+      "url": "",
+      "in_menu": 1,
+      "content": "<h2>Colaboradores</h2><p>Muchas veces nos vemos limitados para iniciar proyectos por falta de recursos económicos.</p><p>Además de la cuota anual de las familias socias, desde entidades oficiales como el Ayuntamiento de Piera recibimos ayudas en forma de subvenciones.</p><p>Con la colaboración de nuestros patrocinadores podemos llegar un poco más allá, y tirar adelante proyectos como esta misma página web.</p> <h2>Colabora</h2><p>Si tienes un negocio y quieres más información sobre cómo colaborar con nosotros, contáctanos a través del correo <a href=\"mailto:info@canbonastre.org\">info@canbonastre.org</a>, llámanos al <a href=\"tel:+34931355450\">93 135 54 50</a> o rellena el formulario que tienes a continuación. ¡Te estaremos muy agradecidos!</p>",
+      "summary": "Muchas veces nos vemos limitados para iniciar proyectos por falta de recursos económicos. Además de la cuota anual de las familias socias, desde entidades oficiales como el…",
+      "source": "https://canbonastre.org/?page_id=566",
+      "hero_image": "/static/img/web/a43653-pexels-rdne-7414271-1.jpg"
+    }
+  ]
+}

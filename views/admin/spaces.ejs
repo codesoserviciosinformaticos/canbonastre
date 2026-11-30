@@ -19,7 +19,7 @@
       <td><span class="badge badge-<%= s.status %>"><%= s.status %></span></td>
       <td class="num"><%= s.n_items %></td>
       <td class="num small">
-        <% if (s.type === 'peticion') { %><%= s.n_signatures %> firmas<% } else if (s.type === 'votacion') { %><%= s.n_ballots %> votos<% } else { %><%= s.n_suggestions %> sugerencias<% } %>
+        <% if (s.type === 'peticion') { %><%= s.n_signatures %> firmas<% } else if (s.type === 'votacion') { %><%= s.n_ballots %> votos<% } else if (s.type === 'sugerencias') { %><%= s.n_suggestions %> sugerencias<% } else { %>—<% } %>
       </td>
     </tr>
   <% }) %>

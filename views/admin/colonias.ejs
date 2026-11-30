@@ -1,0 +1,160 @@
+<%- include('../partials/admin-top') %>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<% var floor = locals.floor || { m: 0, f: 0, sm: 0, sf: 0 }; var c = col || {}; var isEdit = !!c.id; var newOpen = !isEdit && ((locals.errors && errors.length) || locals.nueva); %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Colonias felinas</h1>
+    <p class="muted">Mapa y censo de las colonias de gatos de la urbanización (método CER: captura, esterilización y retorno).</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/colonias-felinas') %>" target="_blank" rel="noopener">Mapa para compartir ↗</a>
+    <button type="button" class="btn btn-sm btn-ghost" data-copy="<%= locals.shareUrl || '' %>" data-copy-abs="/colonias-felinas">Copiar enlace</button>
+    <a class="btn btn-new" href="/admin/felino/colonias?nueva=1#nueva" data-new-colony><span aria-hidden="true">＋</span> Nueva colonia</a>
+    <a class="btn btn-ghost" href="/admin/felino/colonias/informe" target="_blank" rel="noopener">Informe para el Ayuntamiento</a>
+    <a class="btn btn-ghost" href="/admin/felino/colonias.csv">CSV</a>
+  </div>
+</div>
+<%
+  var KM = tot.criasM || 0, KF = tot.criasF || 0, KU = tot.criasU != null ? tot.criasU : tot.crias;
+  var share = function (n) { return tot.total ? (n * 100 / tot.total).toFixed(1) : 0; };
+  var tone = function (p) { return p >= 80 ? 'ok' : p >= 40 ? 'mid' : 'bad'; };
+%>
+<div class="ck-grid">
+  <div class="ck-card">
+    <div class="ck-top"><span class="ck-ico ck-ico-map" aria-hidden="true">📍</span><span class="ck-lbl">Colonias activas</span></div>
+    <div class="ck-n"><%= tot.colonias %></div>
+    <div class="ck-foot"><span class="ck-chip">🍽 <b><%= tot.puntos %></b> con punto de alimentación autorizado</span></div>
+  </div>
+
+  <div class="ck-card">
+    <div class="ck-top"><span class="ck-ico ck-ico-cat" aria-hidden="true">🐈</span><span class="ck-lbl">Gatos censados</span></div>
+    <div class="ck-n"><%= tot.total %></div>
+    <div class="ck-stack" role="img" aria-label="<%= tot.machos %> machos, <%= tot.hembras %> hembras y <%= tot.crias %> crías">
+      <span class="ck-s-m" style="width:<%= share(tot.machos) %>%"></span><span class="ck-s-f" style="width:<%= share(tot.hembras) %>%"></span><span class="ck-s-k" style="width:<%= share(tot.crias) %>%"></span>
+    </div>
+    <div class="ck-legend">
+      <span><i class="ck-dot ck-m">♂</i><b><%= tot.machos %></b> machos</span>
+      <span><i class="ck-dot ck-f">♀</i><b><%= tot.hembras %></b> hembras</span>
+          <% if (tot.sinId) { %><span><i class="ck-dot ck-u">?</i><b><%= tot.sinId %></b> sin identificar</span><% } %>
+      <span><i class="ck-dot ck-k">🍼</i><b><%= tot.crias %></b> crías</span>
+    </div>
+    <% if (tot.crias) { %><div class="ck-sub">Crías: <b><%= KM %></b> ♂ · <b><%= KF %></b> ♀ · <b><%= KU %></b> sin identificar</div><% } %>
+  </div>
+
+  <div class="ck-card ck-wide">
+    <div class="ck-top"><span class="ck-ico ck-ico-ok" aria-hidden="true">✔</span><span class="ck-lbl">Adultos esterilizados</span></div>
+    <div class="ck-ster">
+      <div class="ck-ring ck-ring-<%= tone(tot.pct) %>" style="--p:<%= tot.pct %>"><span><b><%= tot.pct %>%</b><small><%= tot.esterilizados %> de <%= tot.adultos %></small></span></div>
+      <div class="ck-rows">
+        <% [['m', '♂', 'Machos', tot.estMachos, tot.machos, tot.pctMachos], ['f', '♀', 'Hembras', tot.estHembras, tot.hembras, tot.pctHembras]].forEach(function (r) { %>
+          <div class="ck-row">
+            <div class="ck-row-h"><span><i class="ck-dot ck-<%= r[0] %>"><%= r[1] %></i><%= r[2] %></span><span><b><%= r[3] %></b> de <%= r[4] %> · <em class="ck-pct ck-<%= tone(r[5]) %>"><%= r[5] %> %</em></span></div>
+            <div class="ck-bar"><span class="ck-bar-<%= tone(r[5]) %>" style="width:<%= r[5] %>%"></span></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="ck-card <%= tot.pendientes ? 'ck-alert' : 'ck-done' %>">
+    <div class="ck-top"><span class="ck-ico ck-ico-pend" aria-hidden="true"><%= tot.pendientes ? '✂' : '🎉' %></span><span class="ck-lbl">Por esterilizar</span></div>
+    <div class="ck-n"><%= tot.pendientes %> <small>adultos</small></div>
+    <div class="ck-legend">
+      <span><i class="ck-dot ck-m">♂</i><b><%= tot.pendMachos %></b> machos</span>
+      <span><i class="ck-dot ck-f">♀</i><b><%= tot.pendHembras %></b> hembras</span>
+    </div>
+    <% if (tot.crias) { %><div class="ck-sub">+ <b><%= tot.crias %></b> crías cuando tengan edad</div><% } %>
+  </div>
+</div>
+<div class="col-grid<%= isEdit || newOpen ? '' : ' col-grid-solo' %>" data-col-grid>
+  <section class="card col-map-card">
+    <div id="mapa-colonias" class="map map-big" data-center="41.5047,1.7743"></div>
+    <p class="hint"><%= isEdit ? 'Para mover la colonia que editas, arrastra su chincheta (la que tiene el anillo). Pasa el ratón por las demás para ver su nombre.' : 'Pulsa «＋ Nueva colonia» para añadir una. Pasa el ratón o toca una chincheta para ver su ficha.' %></p>
+  </section>
+  <section class="card col-form-card" data-col-panel<%= isEdit || newOpen ? '' : ' hidden' %>>
+    <div class="col-form-head"><h2 id="nueva"><%= isEdit ? 'Editar colonia' : 'Nueva colonia' %></h2>
+      <% if (isEdit) { %><a class="btn btn-sm btn-new" href="/admin/felino/colonias?nueva=1#nueva" data-new-colony><span aria-hidden="true">＋</span> Nueva colonia</a><% } else { %><span class="col-badge-new">＋ Añadiendo</span><button type="button" class="col-close" data-new-close aria-label="Cerrar sin añadir" title="Cerrar">✕</button><% } %></div>
+    <% if (locals.errors && errors.length) { %><div class="alert alert-error"><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <form method="post" action="/admin/felino/colonias<%= isEdit ? '/' + c.id : '' %>" class="form" data-colony-form data-edit-id="<%= isEdit ? c.id : '' %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="lat" value="<%= c.lat || '' %>" data-lat>
+      <input type="hidden" name="lng" value="<%= c.lng || '' %>" data-lng>
+      <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="name" required maxlength="120" placeholder="Colonia del parque" value="<%= c.name || '' %>"></div>
+      <% var addr0 = (c.street || c.street_no) ? { street: c.street || '', number: c.street_no || '' } : (function (a) { var m = String(a || '').match(/^(.*?)[\s,]+(\d+[a-zA-Z]?)\s*$/); return m ? { street: m[1], number: m[2] } : { street: a || '', number: '' }; })(c.address); %>
+      <div class="field"><label for="c-street">Calle o lugar y número</label>
+        <div class="col-addr">
+          <input id="c-street" name="street" required maxlength="160" placeholder="Carrer de la Generalitat" value="<%= addr0.street %>" data-addr-part>
+          <span class="secret-field col-no"><input id="c-no" name="street_no" maxlength="20" placeholder="Nº" aria-label="Número (dato oculto)" value="<%= addr0.number %>" data-addr-part class="is-secret" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-sm btn-ghost" data-secret-toggle aria-controls="c-no" title="Mostrar u ocultar el número">👁 Mostrar</button></span>
+          <button type="button" class="btn btn-sm btn-ghost" data-geocode data-csrf="<%= csrf %>">Situar en el mapa</button>
+        </div>
+        <input type="hidden" name="address" value="<%= c.address || '' %>" data-addr-full>
+        <span class="hint">🔒 El número solo sirve para situarla en el mapa: no sale en listas, informes ni exportaciones.</span>
+        <span class="hint" data-geo-msg><%= c.lat ? 'Situada en el mapa.' : 'Escribe la dirección y pulsa «Situar en el mapa», o haz clic en el mapa.' %></span></div>
+      <% var au = c.adults_u || 0; var atot = (c.males || 0) + (c.females || 0) + au; %>
+      <fieldset class="col-kits col-adults" data-adults>
+        <legend>🐈 Gatos adultos <span class="col-kits-tot" data-ad-tot-badge><%= atot %></span></legend>
+        <div class="grid4">
+        <div class="field"><label for="c-at">Total de gatos</label><input id="c-at" name="adults_total" type="number" min="0" max="1500" value="<%= atot %>" data-ad-total></div>
+        <div class="field"><label for="c-m">Machos adultos <i class="sx-ic sx-ic-m" aria-hidden="true"></i></label><input id="c-m" name="males" type="number" min="<%= floor.m %>" max="500" value="<%= c.males || 0 %>"><% if (floor.m) { %><span class="hint col-min">Mínimo <%= floor.m %>: gatos machos con ficha en esta colonia.</span><% } %></div>
+        <div class="field"><label for="c-f">Hembras adultas <i class="sx-ic sx-ic-f" aria-hidden="true"></i></label><input id="c-f" name="females" type="number" min="<%= floor.f %>" max="500" value="<%= c.females || 0 %>"><% if (floor.f) { %><span class="hint col-min">Mínimo <%= floor.f %>: gatas con ficha en esta colonia.</span><% } %></div>
+        <div class="field"><label>Sin identificar <span class="sx-ic-u" aria-hidden="true">?</span></label><output class="col-ad-u" data-ad-u><%= au %></output></div>
+        </div>
+        <p class="hint" data-ad-msg>Si no sabes el sexo de algún gato, cuéntalo en el total: los que no son machos ni hembras quedan como «sin identificar».</p>
+        <p class="col-ad-err" data-ad-err hidden></p>
+      </fieldset>
+      <% var ku = c.kittens_u != null ? c.kittens_u : (c.kittens || 0); %>
+      <fieldset class="col-kits" data-kits>
+        <legend>🍼 Crías <span class="col-kits-tot" data-kits-tot><%= (c.kittens_m || 0) + (c.kittens_f || 0) + ku %></span></legend>
+        <div class="grid3">
+          <div class="field"><label for="c-km">Crías macho <i class="sx-ic sx-ic-m" aria-hidden="true"></i></label><input id="c-km" name="kittens_m" type="number" min="0" max="500" value="<%= c.kittens_m || 0 %>"></div>
+          <div class="field"><label for="c-kf">Crías hembra <i class="sx-ic sx-ic-f" aria-hidden="true"></i></label><input id="c-kf" name="kittens_f" type="number" min="0" max="500" value="<%= c.kittens_f || 0 %>"></div>
+          <div class="field"><label for="c-ku">Sin identificar</label><input id="c-ku" name="kittens_u" type="number" min="0" max="500" value="<%= ku %>"></div>
+        </div>
+        <input type="hidden" name="kittens" value="<%= (c.kittens_m || 0) + (c.kittens_f || 0) + ku %>" data-kits-sum>
+        <p class="hint">Cuando sepas el sexo de una cría, pásala de «sin identificar» a macho o hembra.</p>
+      </fieldset>
+      <div class="grid2">
+        <div class="field"><label for="c-sm">Machos esterilizados</label><input id="c-sm" name="sterilized_males" type="number" min="<%= floor.sm %>" max="500" value="<%= c.sterilized_males || 0 %>"><% if (floor.sm) { %><span class="hint col-min">Mínimo <%= floor.sm %>: machos esterilizados con ficha en esta colonia.</span><% } %></div>
+        <div class="field"><label for="c-sf">Hembras esterilizadas</label><input id="c-sf" name="sterilized_females" type="number" min="<%= floor.sf %>" max="500" value="<%= c.sterilized_females || 0 %>"><% if (floor.sf) { %><span class="hint col-min">Mínimo <%= floor.sf %>: hembras esterilizadas con ficha en esta colonia.</span><% } %></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="c-care">Quién la cuida <span class="opt">· dato oculto: solo se ve aquí, nunca en listas, mapas, informes ni exportaciones</span></label><span class="secret-field"><input id="c-care" name="caretaker" maxlength="120" value="<%= c.caretaker || '' %>" class="is-secret" autocomplete="off" spellcheck="false" data-secret><button type="button" class="btn btn-sm btn-ghost" data-secret-toggle aria-controls="c-care">👁 Mostrar</button></span></div>
+        <div class="field"><label for="c-st">Estado</label><select id="c-st" name="status"><option value="activa" <%= c.status !== 'inactiva' ? 'selected' : '' %>>Activa</option><option value="inactiva" <%= c.status === 'inactiva' ? 'selected' : '' %>>Inactiva (ya no hay gatos)</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" name="feeding_point" value="1" <%= c.feeding_point ? 'checked' : '' %>> <span>Tiene punto de alimentación autorizado</span></label>
+      <div class="field"><label for="c-notes">Notas</label><textarea id="c-notes" name="notes" rows="2" maxlength="2000"><%= c.notes || '' %></textarea></div>
+      <div class="actions">
+        <button class="btn" type="submit"><%= isEdit ? '✔ Guardar cambios' : '＋ Añadir colonia' %></button>
+      <% if (isEdit) { %><a class="btn btn-ghost" href="/admin/felino/colonias">Cancelar</a><button class="btn btn-danger-text" type="submit" form="col-del">🗑 Eliminar</button><% } else { %><a class="btn btn-ghost" href="/admin/felino/colonias" data-new-close>Cancelar</a><% } %>
+      </div>
+    </form>
+    <% if (isEdit) { %>
+      <form method="post" action="/admin/felino/colonias/<%= c.id %>/eliminar" id="col-del" data-confirm="¿Eliminar la colonia «<%= c.name %>»? No se puede deshacer." hidden>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+      </form>
+    <% } %>
+  </section>
+</div>
+<section class="card">
+  <h2>Colonias</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Colonia</th><th class="num">♂</th><th class="num">♀</th><th class="num" title="Adultos sin identificar">?</th><th class="num">Crías</th><th class="num">Esterilizados</th><th>Alimentación</th><th>Estado</th></tr></thead>
+    <tbody>
+      <% if (!all.length) { %><tr><td colspan="8" class="muted">Todavía no hay colonias. Añade la primera con el formulario.</td></tr><% } %>
+      <% all.forEach(function (x) { %>
+        <tr class="<%= x.status === 'inactiva' ? 'is-muted' : '' %>">
+          <td><a href="/admin/felino/colonias/<%= x.id %>"><strong><%= x.name %></strong></a><br><span class="small muted"><%= x.street || String(x.address || '').replace(/[\s,]+(n[º°o.]?\s*)?\d+\s*[a-zA-Z]?(\s*[-–]\s*\d+[a-zA-Z]?)?\s*$/, '') %><%= x.lat ? '' : ' · sin situar en el mapa' %></span></td>
+          <td class="num"><%= x.males %></td><td class="num"><%= x.females %></td><td class="num"><%= x.adults_u || 0 %></td><td class="num"><%= x.kittens %><% if (x.kittens) { %><br><span class="small muted" title="Machos · hembras · sin identificar"><%= x.kittens_m || 0 %>♂ <%= x.kittens_f || 0 %>♀ <%= x.kittens_u != null ? x.kittens_u : x.kittens %>?</span><% } %></td>
+          <td class="num"><%= x.sterilized_males + x.sterilized_females %> / <%= x.males + x.females + (x.adults_u || 0) %></td>
+          <td class="small"><%= x.feeding_point ? 'Sí' : 'No' %></td>
+          <td><span class="badge <%= x.status === 'activa' ? 'badge-activo' : 'badge-archivado' %> badge-text"><%= x.status === 'activa' ? 'Activa' : 'Inactiva' %></span></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<script type="application/json" id="colonias-data"><%- JSON.stringify({ colonies: all.filter(function (x) { return x.lat; }).map(function (x) { return { id: x.id, cats: (locals.CATS || {})[x.id] || [], n: x.name, a: x.street || String(x.address || '').replace(/[\s,]+(n[º°o.]?\s*)?\d+\s*[a-zA-Z]?(\s*[-–]\s*\d+[a-zA-Z]?)?\s*$/, ''), lat: x.lat, lng: x.lng, m: x.males, f: x.females, u: x.adults_u || 0, k: x.kittens, km: x.kittens_m || 0, kf: x.kittens_f || 0, ku: x.kittens_u != null ? x.kittens_u : x.kittens, s: x.sterilized_males + x.sterilized_females, sm: x.sterilized_males, sf: x.sterilized_females, active: x.status === 'activa' }; }), editing: c.id || null }).replace(/</g, '\\u003c') %></script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/colonias.js?v=<%= assetV %>"></script>
+<%- include('../partials/admin-bottom') %>

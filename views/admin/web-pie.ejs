@@ -1,0 +1,43 @@
+<%- include('../partials/admin-top') %>
+<p class="small"><a href="/admin/web">← Web</a></p>
+<div class="page-head">
+  <div>
+    <h1>Pie de página</h1>
+    <p class="muted">Lo que sale abajo del todo en todas las páginas de la web. Cambia textos, columnas, enlaces y colores: la vista previa se actualiza al momento y nada se publica hasta que pulses «Guardar».</p>
+  </div>
+  <div class="actions">
+    <div class="vx-lang" role="group" aria-label="Idioma que editas">
+      <a class="btn btn-sm <%= lang === 'es' ? '' : 'btn-ghost' %>" href="/admin/web/pie">ES</a>
+      <a class="btn btn-sm <%= lang === 'ca' ? '' : 'btn-ghost' %>" href="/admin/web/pie?lang=ca">CA</a>
+    </div>
+    <a class="btn btn-ghost" href="<%= portalUrl('/') %>#pie" target="_blank" rel="noopener">Ver la web ↗</a>
+  </div>
+</div>
+<% if (lang === 'ca' && fresh) { %><div class="alert alert-info">Aún no hay pie en catalán: estás viendo el de castellano. Tradúcelo y guarda; mientras tanto la web en catalán usa el de castellano.</div><% } %>
+<div class="pie-layout">
+  <section class="card pie-preview">
+    <div class="pie-preview-head"><strong>Vista previa</strong><span class="small muted">se actualiza mientras escribes · aún sin publicar</span>
+      <span class="pie-dev" role="group" aria-label="Ver como"><button type="button" class="on" data-pie-dev="desktop">🖥 Ordenador</button><button type="button" data-pie-dev="mobile">📱 Móvil</button></span><button type="button" class="btn btn-sm btn-ghost" data-pie-fold aria-expanded="true">Ocultar ▴</button></div>
+    <div class="pie-frame-wrap" data-pie-wrap><iframe name="pie-vista" title="Vista previa del pie de página"></iframe></div>
+  </section>
+  <form method="post" action="/admin/web/pie" class="form" data-pie-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="lang" value="<%= lang %>">
+    <input type="hidden" name="footer" data-pie-json>
+    <div data-pie-editor></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn" type="submit">✔ Guardar pie de página</button>
+      <button class="btn btn-ghost" type="submit" name="reset" value="1" data-msg="¿Volver al pie de siempre? Se pierden los cambios guardados<%= lang === 'ca' ? ' en catalán' : '' %>.">↺ Restaurar el de siempre</button>
+    </div>
+  </form>
+
+</div>
+<form method="post" action="/admin/web/pie/vista" target="pie-vista" data-pie-preview hidden>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="lang" value="<%= lang %>">
+  <input type="hidden" name="footer">
+</form>
+<datalist id="pie-links"><% data.links.forEach(function (l) { %><option value="<%= l.value %>"><%= l.label %></option><% }) %></datalist>
+<script type="application/json" id="pie-data"><%- JSON.stringify(data).replace(/</g, '\\u003c') %></script>
+<script src="/static/js/pie.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,41 @@
+<%- include('../partials/header') %>
+<% var back = base + '/i/' + item.id; %>
+<section class="card sigc">
+  <% if (done) { %>
+    <div class="sigc-icon sigc-ok">✔</div>
+    <h1><%= t('¡Firma confirmada!') %></h1>
+    <p><%= t('Gracias. Tu firma ya cuenta en') %> <strong>«<%= item.title %>»</strong>.</p>
+    <p class="sigc-count"><strong><%= count %></strong> <%= t('firmas confirmadas') %></p>
+    <a class="btn" href="<%= back %>"><%= t('Ver la petición') %></a>
+  <% } else if (r.already) { %>
+    <div class="sigc-icon sigc-ok">✔</div>
+    <h1><%= t('Esta firma ya estaba confirmada') %></h1>
+    <p><%= t('No tienes que hacer nada más. ¡Gracias!') %></p>
+    <a class="btn" href="<%= back %>"><%= t('Ver la petición') %></a>
+  <% } else if (r.error === 'expired') { %>
+    <div class="sigc-icon sigc-ko">⏱</div>
+    <h1><%= t('El enlace ha caducado') %></h1>
+    <p><%= t('Vuelve a firmar con el mismo email y te enviaremos un enlace nuevo.') %></p>
+    <a class="btn" href="<%= back %>#firmar"><%= t('Ir a la petición') %></a>
+  <% } else if (r.error) { %>
+    <div class="sigc-icon sigc-ko">✖</div>
+    <h1><%= t('Enlace no válido') %></h1>
+    <p><%= t('El enlace no es correcto o ya se ha usado. Si quieres firmar, hazlo desde la petición.') %></p>
+    <a class="btn" href="<%= back %>"><%= t('Ir a la petición') %></a>
+  <% } else { %>
+    <div class="sigc-icon">✍</div>
+    <h1><%= t('Confirma tu firma') %></h1>
+    <p><%= t('Petición') %>: <strong>«<%= item.title %>»</strong></p>
+    <dl class="sigc-dl">
+      <dt><%= t('Nombre') %></dt><dd><%= r.sig.name %></dd>
+      <dt><%= t('Email') %></dt><dd><%= r.sig.email %></dd>
+      <dt><%= t('Firmada el') %></dt><dd><%= fmtDate(r.sig.created_at) %></dd>
+    </dl>
+    <form method="post" action="<%= back %>/confirmar/<%= token %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-lg sigc-btn" type="submit">✔ <%= t('Validar mi firma') %></button>
+    </form>
+    <p class="small muted"><%= t('Al pulsar confirmas que eres tú quien ha firmado. Si no has sido tú, cierra esta página: la firma no contará y se borrará en 30 días.') %></p>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

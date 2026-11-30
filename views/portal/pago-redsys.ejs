@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<section class="card sign-card redsys-go">
+  <h1>Te llevamos al pago seguro</h1>
+  <p class="muted">Vas a pagar <strong><%= fmtMoney(amount) %></strong> en la página segura del banco (Redsys). Allí escribes los datos de la tarjeta: la asociación nunca los ve.</p>
+  <form method="post" action="<%= f.action %>" data-autosubmit>
+    <input type="hidden" name="Ds_SignatureVersion" value="<%= f.Ds_SignatureVersion %>">
+    <input type="hidden" name="Ds_MerchantParameters" value="<%= f.Ds_MerchantParameters %>">
+    <input type="hidden" name="Ds_Signature" value="<%= f.Ds_Signature %>">
+    <button class="btn sign-btn" type="submit">Ir al pago seguro</button>
+  </form>
+  <p class="hint">Si no pasa nada en unos segundos, pulsa el botón.</p>
+</section>
+<%- include('../partials/footer') %>

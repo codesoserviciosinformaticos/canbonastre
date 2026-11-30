@@ -1,0 +1,95 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/socios">Socios</a> › <%= m.name %></nav>
+<div class="page-head">
+  <div>
+    <h1><%= m.member_number ? 'Socio/a nº ' + m.member_number : 'Solicitud de alta' %> · <%= m.name %></h1>
+    <p class="muted"><span class="badge badge-m-<%= m.status %>"><%= MEMBER_STATUS[m.status] %></span>
+      <% if (m.current_period_end) { %> · pagado hasta el <%= fmtDay(m.current_period_end) %><% } %>
+      · renovación <%= m.auto_renew ? 'automática' : 'cancelada' %> · <%= m.provider %></p>
+  </div>
+  <a class="btn btn-ghost" href="/admin/vecinos/<%= m.uid %>">Ficha de vecino/a</a>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Datos</h2>
+    <%- include('../partials/photo-form', { who: { name: m.name, photo: m.photo }, action: '/admin/vecinos/' + m.uid + '/foto', removeAction: '/admin/vecinos/' + m.uid + '/foto/borrar', note: 'Opcional. Es la misma foto que en su ficha de vecino/a.', back: '/admin/socios/' + m.id }) %>
+    <dl class="creds">
+      <dt>Email</dt><dd><%= m.email %></dd>
+      <dt>DNI/NIE</dt><dd><%= m.dni || '—' %></dd>
+      <dt>Dirección</dt><dd><%= m.address || '—' %></dd>
+      <dt>Teléfono</dt><dd><%= m.phone || '—' %></dd>
+      <dt>Personas vivienda</dt><dd><%= m.household_size || '—' %></dd>
+      <dt>Nº de socio/a</dt><dd>
+        <form method="post" action="/admin/socios/<%= m.id %>/numero" class="inline-form member-num" data-confirm="¿Cambiar el número de socio/a? Si otro socio lo tiene, pasará al número libre más bajo.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="member_number" type="number" min="1" max="999999" required value="<%= m.member_number || '' %>" aria-label="Número de socio/a">
+          <button class="btn btn-sm btn-ghost" type="submit">Cambiar</button>
+        </form></dd>
+      <dt>Cuota</dt><dd><%= fmtMoney(m.fee_cents) %>/año</dd>
+      <dt>Tarjeta</dt><dd><%= m.card_last4 ? (m.card_brand || '').toUpperCase() + ' •••• ' + m.card_last4 + (m.card_exp ? ' (cad. ' + m.card_exp + ')' : '') : '—' %></dd>
+      <dt>Ref. pasarela</dt><dd class="small"><%= m.provider_customer_id || '—' %><%= m.provider_subscription_id ? ' · ' + m.provider_subscription_id : '' %></dd>
+      <dt>Alta</dt><dd><%= fmtDate(m.created_at) %></dd>
+      <% if (m.cancelled_at) { %><dt>Renovación cancelada</dt><dd><%= fmtDate(m.cancelled_at) %></dd><% } %>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Registrar un pago</h2>
+    <p class="small muted">Para cuotas pagadas en efectivo o por transferencia. Extiende un año la condición de socio/a.</p>
+    <form method="post" action="/admin/socios/<%= m.id %>/pago" class="form" data-confirm="¿Registrar el pago de esta cuota?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="grid2">
+        <div class="field"><label for="amount">Importe (€)</label><input id="amount" name="amount" inputmode="decimal" required value="<%= (fee / 100).toFixed(2).replace('.', ',') %>"></div>
+        <div class="field"><label for="method">Forma de pago</label>
+          <select id="method" name="method"><option>Efectivo</option><option>Transferencia</option><option>Bizum</option><option>Otro</option></select></div>
+      </div>
+      <div class="field"><label for="note">Nota <span class="opt">(opcional)</span></label><input id="note" name="note" maxlength="300"></div>
+      <button class="btn" type="submit">Registrar pago</button>
+    </form>
+    <hr>
+    <div class="actions">
+      <% if (m.auto_renew) { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Cancelar la renovación automática de este socio/a?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="cancelar_renovacion">
+          <button class="btn btn-sm btn-ghost" type="submit">Cancelar renovación</button>
+        </form>
+      <% } else { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="reactivar_renovacion">
+          <button class="btn btn-sm btn-ghost" type="submit">Reactivar renovación</button>
+        </form>
+      <% } %>
+      <% if (m.status !== 'baja') { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Dar de baja a este socio/a? Se cancelará la renovación y perderá el derecho a voto.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="baja">
+          <button class="btn btn-sm btn-danger" type="submit">Dar de baja</button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Historial de pagos</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Fecha</th><th>Concepto</th><th>Estado</th><th class="num">Importe</th><th>Periodo</th><th>Pasarela / ref.</th><th>Nota</th></tr></thead>
+    <tbody>
+    <% if (!history.length) { %><tr><td colspan="7" class="muted">Sin pagos.</td></tr><% } %>
+    <% history.forEach(function (p) { %>
+      <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="small"><%= p.kind %></td><td><span class="badge badge-<%= p.status === 'pagado' ? 'activo' : 'bloqueado' %>"><%= p.status %></span></td>
+        <td class="num"><%= fmtMoney(p.amount_cents) %></td><td class="small"><%= p.period_start ? fmtDay(p.period_start) + ' → ' + fmtDay(p.period_end) : '—' %></td>
+        <td class="small"><%= p.provider %><%= p.provider_ref ? ' · ' + p.provider_ref : '' %></td><td class="small"><%= p.note || '' %></td></tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Prueba del consentimiento</h2>
+  <p class="small muted">Aceptado el <%= fmtDate(m.consent_at) %> · huella IP <code><%= m.consent_ip_hash || '—' %></code></p>
+  <blockquote class="consent-quote"><%= m.consent_text %></blockquote>
+</section>
+<%- include('../partials/admin-bottom') %>

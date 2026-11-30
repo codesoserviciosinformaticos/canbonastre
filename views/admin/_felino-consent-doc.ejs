@@ -1,0 +1,49 @@
+<%
+  // Hoja de alta y consentimiento de Can Bonastre Felino (RGPD y LOPDGDD).
+  // p = { name, email, phone, amount, method, date }. Con live = true, los datos llevan data-cv para rellenarse en la ventana del panel.
+  var L = locals.live;
+  var S = locals.site || {};
+  var p = locals.p || {};
+  var val = function (k, blank) { var v = p[k]; return '<span class="cs-v"' + (L ? ' data-cv="' + k + '"' : '') + '>' + (v ? String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) : (blank || '____________________')) + '</span>'; };
+%>
+<div class="cs-doc">
+  <header class="cs-doc-h">
+    <p class="cs-doc-org"><%= S.legal_name || 'Associació de Veïns Can Bonastre' %></p>
+    <h2>Hoja de alta y consentimiento<br><small>Can Bonastre Felino · socio/a colaborador/a</small></h2>
+    <p class="cs-doc-ver">Versión <%= locals.version || '1' %></p>
+  </header>
+
+  <h3>1. Datos de la persona</h3>
+  <table class="cs-t">
+    <tr><th>Nombre y apellidos</th><td><%- val('name') %></td></tr>
+    <tr><th>Email</th><td><%- val('email', '—') %></td></tr>
+    <tr><th>Teléfono</th><td><%- val('phone', '—') %></td></tr>
+  </table>
+
+  <h3>2. Alta y aportación</h3>
+  <p>Me doy de alta como socio/a colaborador/a de <strong>Can Bonastre Felino</strong>, el programa de <%= S.legal_name || 'la asociación' %> para el cuidado, la alimentación controlada y la esterilización de las colonias felinas de la urbanización (método CER: captura, esterilización y retorno),
+    con una aportación de <strong><%- val('amount', '____') %> € al mes</strong>, que pagaré <strong><%- val('method', '________________') %></strong>.</p>
+  <p>Puedo darme de baja en cualquier momento comunicándolo a la asociación. Desde ese momento no se me pedirá ninguna aportación más. Las aportaciones ya hechas no se devuelven, salvo error.</p>
+  <p>Si tengo acceso al mapa de colonias, me comprometo a <strong>no difundir su ubicación</strong>, para proteger a los animales.</p>
+
+  <h3>3. Información sobre protección de datos</h3>
+  <p class="cs-small">Reglamento (UE) 2016/679 (RGPD) y Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD).</p>
+  <table class="cs-t cs-t-info">
+    <tr><th>Responsable</th><td><%= S.legal_name || '' %><% if (S.legal_nif) { %> · NIF <%= S.legal_nif %><% } %><% if (S.legal_address) { %> · <%= S.legal_address %><% } %><% if (S.contact_email) { %> · <%= S.contact_email %><% } %></td></tr>
+    <tr><th>Finalidad</th><td>Gestionar tu alta como socio/a colaborador/a y tus aportaciones; llevar la contabilidad de la asociación; darte acceso al mapa de colonias si tienes cuenta en el portal; y, si lo autorizas abajo, enviarte avisos e información del programa.</td></tr>
+    <tr><th>Base jurídica</th><td>Tu consentimiento (art. 6.1.a RGPD), la relación que se establece al hacerte socio/a colaborador/a (art. 6.1.b) y el cumplimiento de obligaciones contables y fiscales (art. 6.1.c).</td></tr>
+    <tr><th>Datos</th><td>Nombre y apellidos, email, teléfono, importe y forma de pago, historial de aportaciones y esta hoja de consentimiento (con tu firma, si firmas).</td></tr>
+    <tr><th>Destinatarios</th><td>No se ceden a terceros salvo obligación legal (por ejemplo, la Agencia Tributaria si se emite certificado de donaciones). Accede a ellos, como encargado del tratamiento, el proveedor de alojamiento del portal.</td></tr>
+    <tr><th>Conservación</th><td>Mientras seas socio/a colaborador/a. Después, bloqueados durante los plazos legales (hasta 6 años para la contabilidad) y suprimidos al terminar. Esta hoja, mientras puedan exigirse responsabilidades.</td></tr>
+    <tr><th>Tus derechos</th><td>Acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, y <strong>retirar tu consentimiento en cualquier momento</strong> sin que afecte a lo hecho antes, escribiendo a <%= S.contact_email || 'la asociación' %><% if (S.legal_address) { %> o en <%= S.legal_address %><% } %>. Si crees que no se respetan, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</td></tr>
+  </table>
+
+  <h3>4. Consentimiento</h3>
+  <p class="cs-check"><span class="cs-box"><%- locals.accepted ? '✔' : '' %></span> <strong>He leído la información anterior y doy mi consentimiento</strong> para que <%= S.legal_name || 'la asociación' %> trate mis datos con las finalidades indicadas. <em>(Obligatorio para el alta)</em></p>
+  <p class="cs-check"><span class="cs-box"><%- locals.comms ? '✔' : '' %></span> Acepto recibir por email, teléfono o WhatsApp avisos e información de Can Bonastre Felino. <em>(Opcional)</em></p>
+
+  <div class="cs-sign">
+    <p>En Can Bonastre (Piera), a <%- val('date', '____ de ______________ de ______') %>.</p>
+    <div class="cs-sign-box"><%- locals.signatureImg ? '<img src="' + signatureImg + '" alt="Firma">' : '' %><span>Firma<% if (locals.signer) { %>: <%= signer %><% } %></span></div>
+  </div>
+</div>

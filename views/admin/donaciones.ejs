@@ -1,0 +1,63 @@
+<%- include('../partials/admin-top') %>
+<% var B = { pendiente: 'badge-pendiente', pagado: 'badge-activo', fallido: 'badge-archivado', devuelto: 'badge-bloqueado' }; %>
+<p class="small"><a href="/admin/contabilidad">← Contabilidad</a></p>
+<div class="page-head">
+  <div><h1>Donaciones</h1><p class="muted">Donaciones puntuales hechas desde la web (con tarjeta) o recibidas en mano o por transferencia. Se apuntan solas en la contabilidad.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= portalUrl('/donar') %>" target="_blank" rel="noopener">Ver la página de donaciones ↗</a></div>
+</div>
+<div class="stats">
+  <div class="stat stat-ok"><span class="stat-n"><%= fmtMoney(stats.year) %></span><span>Donado este año</span></div>
+  <div class="stat"><span class="stat-n"><%= fmtMoney(stats.total) %></span><span>Donado en total</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.n %></span><span>Donaciones cobradas</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.pending %></span><span>Pendientes de pago</span></div>
+</div>
+<details class="card">
+  <summary><strong>+ Registrar una donación recibida en mano o por transferencia</strong></summary>
+  <form method="post" action="/admin/contabilidad/donaciones" class="form" style="margin-top:12px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="amount" value="otra">
+    <div class="grid3">
+      <div class="field"><label>Fecha</label><input type="date" name="date" required value="<%= new Date().toISOString().slice(0, 10) %>"></div>
+      <div class="field"><label>Importe (€)</label><input name="amount_other" required inputmode="decimal"></div>
+      <div class="field"><label>Destino</label><select name="purpose"><% Object.keys(PURPOSES).forEach(function (k) { %><option value="<%= k %>"><%= PURPOSES[k] %></option><% }) %></select></div>
+      <div class="field"><label>Nombre o entidad</label><input name="name" required maxlength="120"></div>
+      <div class="field"><label>Email</label><input name="email" type="email" required></div>
+      <div class="field"><label>Mensaje / nota <span class="opt">(opcional)</span></label><input name="message" maxlength="500"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="want_cert" value="1" data-toggle-cert> <span>Quiere certificado (NIF y domicilio)</span></label>
+    <div class="grid3 don-cert" data-cert hidden>
+      <div class="field"><label>NIF</label><input name="nif" maxlength="12"></div>
+      <div class="field"><label>Domicilio</label><input name="address" maxlength="200"></div>
+      <div class="field"><label>Código postal</label><input name="postcode" maxlength="5"></div>
+      <div class="field"><label>Población</label><input name="town" maxlength="80"></div>
+    </div>
+    <button class="btn" type="submit">Registrar donación</button>
+  </form>
+</details>
+<form method="get" class="filters card">
+  <select name="estado" aria-label="Estado"><option value="">Todas</option><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= estado === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Nº</th><th>Donante</th><th>Destino</th><th class="num">Importe</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="7" class="muted">Todavía no hay donaciones.</td></tr><% } %>
+      <% rows.forEach(function (g) { %>
+        <tr>
+          <td class="small"><%= String(g.id).padStart(5, '0') %></td>
+          <td><strong><%= g.name %></strong><br><span class="small muted"><%= g.email %><%= g.nif ? ' · NIF ' + g.nif : '' %><%= g.anonymous ? ' · anónima' : '' %></span><% if (g.message) { %><br><span class="small">«<%= g.message %>»</span><% } %></td>
+          <td class="small"><%= PURPOSES[g.purpose] || g.purpose %></td>
+          <td class="num"><%= fmtMoney(g.amount_cents) %></td>
+          <td><span class="badge <%= B[g.status] %> badge-text"><%= STATUS[g.status] %></span><br><span class="small muted"><%= g.created_by ? 'Registrada por la junta' : (g.provider === 'manual' ? 'Transferencia' : (g.card_last4 ? 'Tarjeta ····' + g.card_last4 : g.provider || '')) %></span></td>
+          <td class="small nowrap"><%= fmtDate(g.paid_at || g.created_at) %></td>
+          <td class="nowrap">
+            <% if (g.status === 'pagado') { %><a class="btn btn-sm btn-ghost" href="/admin/contabilidad/donaciones/<%= g.id %>/certificado" target="_blank" rel="noopener">Certificado</a><% } %>
+            <% if (g.status === 'pendiente') { %><form method="post" action="/admin/contabilidad/donaciones/<%= g.id %>" class="inline" data-confirm="¿Has recibido el dinero de esta donación?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" name="accion" value="cobrada">Marcar cobrada</button></form><% } %>
+            <% if (g.status === 'pagado') { %><form method="post" action="/admin/contabilidad/donaciones/<%= g.id %>" class="inline" data-confirm="¿Marcar esta donación como devuelta? Se descontará de los ingresos."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" name="accion" value="devuelta">Devuelta</button></form><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/admin-bottom') %>

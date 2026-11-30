@@ -1,7 +1,7 @@
 'use strict';
 const crypto = require('crypto');
 const config = require('./config');
-const { get, run, now } = require('./db');
+const { get, run, now, PERMS } = require('./db');
 
 const SESSION_COOKIE = 'cb_sid';
 const CSRF_COOKIE = 'cb_csrf';
@@ -54,7 +54,13 @@ function cookieOpts(extra = {}) {
 // ---------- Sesiones ----------
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
-function createSession(res, userId) {
+// Hash ficticio: se verifica contra él cuando el email no existe, para que el tiempo de respuesta
+// no revele qué emails están registrados.
+const DUMMY_HASH = hashPassword(crypto.randomBytes(16).toString('hex'));
+
+function createSession(res, userId, req) {
+  // Evita la fijación de sesión: la sesión anterior de este navegador se invalida
+  if (req && req.cookies && req.cookies[SESSION_COOKIE]) run('DELETE FROM sessions WHERE id = ?', sha(req.cookies[SESSION_COOKIE]));
   const token = crypto.randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
   run('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
@@ -73,10 +79,12 @@ function loadSession(req, _res, next) {
   req.user = null;
   const token = req.cookies[SESSION_COOKIE];
   if (token) {
-    const row = get(`SELECT u.*, s.expires_at AS s_expires FROM sessions s JOIN users u ON u.id = s.user_id
+    const row = get(`SELECT u.*, s.expires_at AS s_expires, r.name AS role_name, r.perms AS role_perms
+                     FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN roles r ON r.id = u.role_id
                      WHERE s.id = ?`, sha(token));
     if (row && Date.parse(row.s_expires) > Date.now() && row.status !== 'bloqueado') {
       delete row.password_hash;
+      row.perms = permsOf(row);
       req.user = row;
     } else if (row) {
       run('DELETE FROM sessions WHERE id = ?', sha(token));
@@ -99,7 +107,8 @@ function csrf(req, res, next) {
   }
   res.locals.csrf = token;
   if (req.method === 'POST') {
-    const sent = req.body && req.body._csrf;
+    // Formularios: campo _csrf. Subidas de archivos por JavaScript: cabecera X-CSRF-Token.
+    const sent = (req.body && !Buffer.isBuffer(req.body) && req.body._csrf) || req.get('x-csrf-token');
     const ok = typeof sent === 'string' && sent.length === token.length &&
       crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(token));
     if (!ok || !req.cookies[CSRF_COOKIE]) {
@@ -139,7 +148,30 @@ function requireLogin(req, res, next) {
   next();
 }
 
-const isStaff = (u) => !!u && (u.role === 'admin' || u.role === 'gestor');
+// Permisos por apartado. Admin: todos. Gestor: los de su rol. Vecino: ninguno.
+function permsOf(u) {
+  if (!u) return [];
+  if (u.role === 'admin') return Object.keys(PERMS);
+  if (u.role !== 'gestor' || u.status !== 'activo') return [];
+  try { return JSON.parse(u.role_perms || '[]').filter((p) => p in PERMS); } catch { return []; }
+}
+const can = (u, perm) => !!u && (u.perms || permsOf(u)).includes(perm);
+const isStaff = (u) => !!u && (u.perms || permsOf(u)).length > 0;
+
+// Middleware: exige un permiso concreto
+function requirePerm(perm) {
+  return (req, res, next) => {
+    if (!req.user) return res.redirect(loginUrl(req));
+    if (!can(req.user, perm)) return res.status(403).render('error', { title: 'Acceso restringido', message: 'Tu rol no tiene acceso a este apartado.' });
+    next();
+  };
+}
+
+// Cierra todas las sesiones de un usuario salvo (opcionalmente) la actual
+function destroyOtherSessions(userId, req) {
+  const cur = req && req.cookies[SESSION_COOKIE] ? sha(req.cookies[SESSION_COOKIE]) : '';
+  run('DELETE FROM sessions WHERE user_id = ? AND id != ?', userId, cur);
+}
 
 function requireStaff(req, res, next) {
   if (!req.user) return res.redirect(loginUrl(req));
@@ -154,6 +186,6 @@ function requireAdmin(req, res, next) {
 }
 
 module.exports = {
-  hashPassword, verifyPassword, parseCookies, loadSession, createSession, destroySession,
+  hashPassword, verifyPassword, DUMMY_HASH, permsOf, can, requirePerm, destroyOtherSessions, parseCookies, loadSession, createSession, destroySession,
   csrf, flash, requireLogin, requireStaff, requireAdmin, isStaff, loginUrl,
 };

@@ -1,0 +1,45 @@
+<%- include('../partials/admin-top') %>
+<% var B = { nueva: 'badge-pendiente', contactada: 'badge-pendiente', aceptada: 'badge-activo', descartada: 'badge-archivado' }; %>
+<div class="page-head">
+  <div>
+    <h1>Solicitudes de colaboración</h1>
+    <p class="muted">Negocios que quieren colaborar o patrocinar la asociación desde la sección «Colaboradores» de la web.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/web/colaboradores#colabora') %>" target="_blank" rel="noopener">Ver el formulario ↗</a>
+    <a class="btn btn-ghost" href="/admin/web/opciones#sponsors">Logotipos de la web</a>
+  </div>
+</div>
+<form method="get" class="filters card">
+  <select name="estado" aria-label="Estado"><option value="">Todas</option><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= estado === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+<% if (!rows.length) { %><p class="card muted">Todavía no hay solicitudes.</p><% } %>
+<% rows.forEach(function (r) { %>
+  <section class="card colab-row" id="c<%= r.id %>">
+    <div class="colab-row-head">
+      <% if (r.logo) { %><img src="<%= r.logo %>" alt="Logotipo de <%= r.business %>" class="colab-row-logo"><% } else { %><span class="colab-row-logo colab-nologo">Sin logo</span><% } %>
+      <div>
+        <h2><%= r.business %> <span class="badge <%= B[r.status] %> badge-text"><%= STATUS[r.status] %></span><% if (r.in_web) { %> <span class="badge badge-activo badge-text">Logo en la web</span><% } %></h2>
+        <p class="small muted">Recibida el <%= fmtDate(r.created_at) %></p>
+      </div>
+    </div>
+    <dl class="dl-grid small">
+      <dt>Contacto</dt><dd><%= r.contact_name %> · <a href="mailto:<%= r.email %>"><%= r.email %></a> · <a href="tel:<%= r.phone.replace(/[^\d+]/g, '') %>"><%= r.phone %></a></dd>
+      <dt>Dirección</dt><dd><%= r.address %>, <%= r.postcode %> <%= r.town %> (<%= r.province %>)</dd>
+      <% if (r.link) { %><dt>Enlace</dt><dd><a href="<%= r.link %>" target="_blank" rel="noopener noreferrer nofollow"><%= r.link %></a></dd><% } %>
+      <% if (r.message) { %><dt>Mensaje</dt><dd><%= r.message %></dd><% } %>
+    </dl>
+    <form method="post" action="/admin/colaboradores/<%= r.id %>" class="inline-form colab-actions">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <select name="status" aria-label="Estado"><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= r.status === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+      <input name="admin_note" maxlength="300" placeholder="Nota interna (opcional)" value="<%= r.admin_note || '' %>">
+      <% if (r.logo) { %><label class="check"><input type="checkbox" name="in_web" value="1" <%= r.in_web ? 'checked' : '' %>> <span>Mostrar su logo en la web</span></label><% } %>
+      <button class="btn btn-sm" type="submit">Guardar</button>
+    </form>
+    <form method="post" action="/admin/colaboradores/<%= r.id %>/eliminar" data-confirm="¿Borrar la solicitud de «<%= r.business %>»? También se quitará su logo de la web." class="colab-del">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Borrar solicitud</button>
+    </form>
+  </section>
+<% }) %>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<%
+  // Portada de la web: una lista de bloques (se diseña con el editor visual). Las partes fijas
+  // (carrusel, agenda, entidades…) son bloques de tipo «home» que pintan _home_part.
+  var hb = locals.homeBlocks || ['carrusel', 'participa', 'intro', 'socio', 'servicios', 'destacado', 'agenda', 'decide', 'entidades', 'contacto'].map(function (p) { return { type: 'home', part: p }; });
+%>
+<div class="b-page b-home" data-canvas>
+<%- include('_blocks', { blocks: hb, editing: locals.editing, parent: null, page: null }) %>
+</div>
+<% if (locals.editing) { %><script src="/static/js/estilo-comun.js?v=<%= assetV %>" defer></script><script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script><script src="/static/js/lienzo.js?v=<%= assetV %>" defer></script><% } %>
+<%- include('../partials/footer') %>

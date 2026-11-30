@@ -1,0 +1,92 @@
+<%- include('../partials/admin-top') %>
+<% var keys = Object.keys(PERMS); %>
+<div class="page-head">
+  <div>
+    <h1>Roles y accesos</h1>
+    <p class="muted">Decide qué apartados del panel puede ver y gestionar cada miembro de la junta. Los administradores tienen acceso a todo; los vecinos, a ninguno.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Dar acceso a una persona</h2>
+  <p class="small muted">La persona debe tener cuenta (registrada como vecino/a o dada de alta en Vecinos). Al cambiar su acceso se cierra su sesión para que se aplique al momento.</p>
+  <form method="post" action="/admin/roles/asignar" class="inline-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input name="email" type="email" required placeholder="email@ejemplo.org" aria-label="Email">
+    <select name="access" aria-label="Acceso">
+      <option value="vecino">Vecino/a (sin acceso al panel)</option>
+      <% roles.forEach(function (r) { %><option value="role:<%= r.id %>"><%= r.name %></option><% }) %>
+      <option value="admin">Administrador/a (acceso total)</option>
+    </select>
+    <button class="btn btn-sm" type="submit">Asignar</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Personas con acceso al panel</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Nombre</th><th>Acceso</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    <% staff.forEach(function (u) { %>
+      <tr>
+        <td><a href="/admin/vecinos/<%= u.id %>"><strong><%= u.name %></strong></a><br><span class="small muted"><%= u.email %></span></td>
+        <td><span class="badge"><%= u.role === 'admin' ? 'Administrador/a' : (u.role_name || 'Sin rol') %></span></td>
+        <td><span class="badge badge-<%= u.status %>"><%= u.status %></span></td>
+        <td class="right"><a class="btn btn-sm btn-ghost" href="/admin/vecinos/<%= u.id %>">Cambiar</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<h2 class="section-title">Roles</h2>
+<div class="table-wrap card">
+<table class="table perm-matrix">
+  <thead>
+    <tr><th>Rol</th><% keys.forEach(function (k) { %><th class="center small"><%= PERMS[k] %></th><% }) %><th></th></tr>
+  </thead>
+  <tbody>
+    <tr class="muted-row">
+      <td><strong>Administrador/a</strong><br><span class="small muted">Todo, incluidos roles y accesos</span></td>
+      <% keys.forEach(function () { %><td class="center">✔</td><% }) %><td></td>
+    </tr>
+    <% roles.forEach(function (r) { %>
+      <tr>
+        <td>
+          <form id="role<%= r.id %>" method="post" action="/admin/roles/<%= r.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input name="name" value="<%= r.name %>" aria-label="Nombre del rol" class="role-name">
+            <input name="description" value="<%= r.description || '' %>" aria-label="Descripción" placeholder="Descripción" class="small">
+          </form>
+          <span class="small muted"><%= counts[r.id] || 0 %> persona(s)</span>
+        </td>
+        <% keys.forEach(function (k) { %>
+          <td class="center"><input type="checkbox" form="role<%= r.id %>" name="perms" value="<%= k %>" <%= r.permList.includes(k) ? 'checked' : '' %> aria-label="<%= r.name %>: <%= PERMS[k] %>"></td>
+        <% }) %>
+        <td class="right nowrap">
+          <button class="btn btn-sm" type="submit" form="role<%= r.id %>">Guardar</button>
+          <form method="post" action="/admin/roles/<%= r.id %>" class="inline" data-confirm="¿Eliminar el rol «<%= r.name %>»? Sus miembros perderán el acceso al panel.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="eliminar">
+            <button class="btn btn-sm btn-ghost" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    <tr>
+      <td>
+        <form id="rolenew" method="post" action="/admin/roles">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="name" placeholder="Nuevo rol…" required aria-label="Nombre del nuevo rol" class="role-name">
+          <input name="description" placeholder="Descripción" aria-label="Descripción" class="small">
+        </form>
+      </td>
+      <% keys.forEach(function (k) { %><td class="center"><input type="checkbox" form="rolenew" name="perms" value="<%= k %>" aria-label="Nuevo rol: <%= PERMS[k] %>"></td><% }) %>
+      <td class="right"><button class="btn btn-sm" type="submit" form="rolenew">+ Crear rol</button></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="hint">Solo los administradores pueden crear roles y dar accesos: así nadie puede ampliarse sus propios permisos. Los cambios quedan en el registro de actividad.</p>
+<%- include('../partials/admin-bottom') %>

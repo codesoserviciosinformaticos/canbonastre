@@ -1,0 +1,22 @@
+<div class="web-row <%= child ? 'is-child' : '' %> <%= p.published ? '' : 'is-draft' %>">
+  <div class="web-move">
+    <form method="post" action="/admin/web/<%= p.id %>/mover" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="dir" value="arriba"><button class="icon-btn" type="submit" title="Subir" <%= first ? 'disabled' : '' %>>↑</button></form>
+    <form method="post" action="/admin/web/<%= p.id %>/mover" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="dir" value="abajo"><button class="icon-btn" type="submit" title="Bajar" <%= last ? 'disabled' : '' %>>↓</button></form>
+  </div>
+  <% if (p.hero_image) { %><img class="web-thumb" src="<%= p.hero_image %>" alt=""><% } else { %><span class="web-thumb web-thumb-empty"><%= p.kind === 'link' ? '↗' : '¶' %></span><% } %>
+  <div class="web-main">
+    <a href="/admin/web/<%= p.id %>"><strong><%= p.title %></strong></a>
+    <span class="small muted">
+      <% if (p.kind === 'link') { %>Enlace → <%= p.url %><% } else { %>
+        <a href="<%= portalUrl('/web/' + p.slug) %>" target="_blank" rel="noopener">/web/<%= p.slug %> ↗</a>
+      <% } %>
+      <% if (!p.in_menu) { %> · fuera del menú<% } %>
+      · editada el <%= fmtDay(p.updated_at) %><% if (p.editor) { %> por <%= p.editor %><% } %>
+    </span>
+  </div>
+  <form method="post" action="/admin/web/<%= p.id %>/publicar" class="inline">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="badge-btn badge <%= p.published ? 'badge-activo' : 'badge-borrador' %>" type="submit" title="<%= p.published ? 'Pulsa para ocultarla' : 'Pulsa para publicarla' %>"><%= p.published ? 'Publicada' : 'Oculta' %></button>
+  </form>
+  <a class="btn btn-sm btn-ghost" href="/admin/web/<%= p.id %>">Editar</a>
+</div>

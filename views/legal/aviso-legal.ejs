@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<article class="card prose legal-page">
+  <h1>Aviso legal</h1>
+  <h2>Titular del portal</h2>
+  <p>En cumplimiento del art. 10 de la Ley 34/2002 de servicios de la sociedad de la información (LSSI-CE):</p>
+  <p><strong><%= site.legal_name %></strong><br>NIF: <%= site.legal_nif %><br>Domicilio: <%= site.legal_address %>
+    <% if (site.legal_registry) { %><br><%= site.legal_registry %><% } %>
+    <% if (site.contact_email) { %><br>Email: <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %></p>
+
+  <h2>Objeto</h2>
+  <p>Este portal permite a los vecinos y vecinas de Can Bonastre registrarse, hacerse socios/as de la asociación, participar en votaciones, firmar peticiones y enviar sugerencias a la junta.</p>
+
+  <h2>Condiciones de uso</h2>
+  <p>Al usar el portal te comprometes a facilitar datos veraces y propios, a no suplantar a otras personas, a no registrar más de una cuenta y a no publicar contenidos ilícitos, ofensivos o que vulneren derechos de terceros. La asociación puede bloquear las cuentas que incumplan estas condiciones y anular firmas o votos fraudulentos.</p>
+
+  <h2>Cuota de socio/a</h2>
+  <p>La cuota anual y su forma de pago se indican en la página de alta de socios. Cuando el pago es con tarjeta, se renueva y se cobra automáticamente cada año hasta que canceles la renovación desde tu cuenta; la cancelación surte efecto al final del periodo ya pagado.</p>
+
+  <h2>Responsabilidad</h2>
+  <p>La asociación no se hace responsable de las opiniones expresadas por los usuarios ni de los daños derivados de un uso indebido del portal. Los enlaces a sitios de terceros se ofrecen a título informativo.</p>
+
+  <h2>Propiedad intelectual</h2>
+  <p>Los textos, logotipos y contenidos propios del portal pertenecen a la asociación. Se permite su reproducción citando la fuente y sin finalidad comercial.</p>
+
+  <h2>Protección de datos</h2>
+  <p>Consulta la <a href="/privacidad">política de privacidad</a>.</p>
+
+  <h2>Legislación aplicable</h2>
+  <p>Este aviso se rige por la legislación española. Para cualquier controversia serán competentes los juzgados y tribunales que correspondan conforme a la normativa vigente.</p>
+</article>
+<%- include('../partials/footer') %>

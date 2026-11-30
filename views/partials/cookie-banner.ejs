@@ -1,0 +1,33 @@
+<%
+  // Aviso de cookies (art. 22.2 LSSI-CE y Guía de cookies de la AEPD): aceptar, rechazar y configurar con el mismo peso.
+  var cc = locals.cookieConsent; // null = todavía no ha decidido
+%>
+<div class="cookie-banner" role="dialog" aria-modal="false" aria-labelledby="cookie-title" data-cookie-banner <%= cc ? 'hidden' : '' %>>
+  <div class="cookie-in">
+    <div class="cookie-text" data-cookie-main>
+      <h2 id="cookie-title"><%= t('Usamos cookies') %></h2>
+      <p><%- t('COOKIE_TEXT') %> <a href="<%= portalUrl('/cookies') %>"><%= t('Política de cookies') %></a>.</p>
+    </div>
+    <form class="cookie-prefs" data-cookie-prefs hidden>
+      <h2><%= t('Personalizar cookies') %></h2>
+      <label class="cookie-cat">
+        <input type="checkbox" checked disabled>
+        <span><strong><%= t('Técnicas (siempre activas)') %></strong><small><%= t('COOKIE_TEC') %></small></span>
+      </label>
+      <label class="cookie-cat">
+        <input type="checkbox" name="pref" value="1" <%= cc && cc.pref ? 'checked' : '' %> data-cookie-pref>
+        <span><strong><%= t('Preferencias') %></strong><small><%= t('COOKIE_PREF') %></small></span>
+      </label>
+      <label class="cookie-cat cookie-cat-off">
+        <input type="checkbox" disabled>
+        <span><strong><%= t('Analítica y publicidad') %></strong><small><%= t('No las usamos.') %></small></span>
+      </label>
+    </form>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn" data-cookie="reject"><%= t('Rechazar') %></button>
+      <button type="button" class="cookie-btn" data-cookie="custom" aria-expanded="false"><%= t('Personalizar') %></button>
+      <button type="button" class="cookie-btn" data-cookie="save" hidden><%= t('Guardar selección') %></button>
+      <button type="button" class="cookie-btn cookie-btn-main" data-cookie="accept"><%= t('Aceptar todo') %></button>
+    </div>
+  </div>
+</div>

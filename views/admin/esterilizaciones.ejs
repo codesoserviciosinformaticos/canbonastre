@@ -1,0 +1,74 @@
+<%- include('../partials/admin-top') %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Esterilizaciones</h1>
+    <p class="muted">Cada gato esterilizado: de qué colonia, cuándo, dónde y cuánto costó, con su factura. Sube una o varias facturas en PDF (o arrástralas a la página) y se rellenan solas: las vas guardando una tras otra.</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn btn-new" data-upload-invoice data-csrf="<%= csrf %>"><span aria-hidden="true">📄</span> Subir facturas</button>
+    <a class="btn btn-ghost" href="/admin/felino/esterilizaciones/nueva"><span aria-hidden="true">＋</span> Registrar a mano</a>
+    <a class="btn btn-ghost" href="/admin/felino/esterilizaciones.csv">CSV</a>
+  </div>
+</div>
+
+<% var ES = locals.ESTADOS || {}; var est = f.estado || ''; var stl = function (k) { return (est === k ? ' is-on' : '') + '" href="/admin/felino/esterilizaciones' + (est === k ? '' : '?estado=' + k) + '#registro" title="' + (est === k ? 'Quitar el filtro' : 'Ver cuáles son en la tabla'); }; %>
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= all.n %></span><span>Gatos esterilizados</span><span class="ster-pend"><span>♂ <b><%= all.m %></b> machos</span><span>♀ <b><%= all.f %></b> hembras</span></span></div>
+  <a class="stat stat-link<%- stl('este-anio') %>"><span class="stat-n"><%= all.year %></span><span>Este año</span></a>
+  <div class="stat"><span class="stat-n"><%= eur(all.cost) %> €</span><span>Coste total</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(all.yearCost) %> €</span><span>Coste este año</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(all.avg) %> €</span><span>Coste medio por gato<% if (all.ayto) { %> <small>(de los que paga la asociación)</small><% } %></span></div>
+  <% if (all.ayto) { %><a class="stat stat-ok stat-link<%- stl('ayuntamiento') %>"><span class="stat-n"><%= all.ayto %></span><span>Pagadas por el Ayuntamiento (<%= eur(all.aytoCost) %> €)</span></a><% } %>
+  <% if (all.pf) { %><a class="stat stat-ok stat-link<%- stl('piera-felina') %>"><span class="stat-n"><%= all.pf %></span><span>Pagadas por Piera Felina (<%= eur(all.pfCost) %> €)</span></a><% } %>
+  <% if (all.dead) { %><a class="stat stat-link<%- stl('fallecidos') %>"><span class="stat-n"><%= all.dead %></span><span>✝ Fallecidos</span></a><% } %>
+  <% if (all.unpaid) { %><a class="stat stat-alert stat-link<%- stl('pendientes') %>"><span class="stat-n"><%= all.unpaid %></span><span>Pendientes de pago (<%= eur(all.unpaidCost) %> €)</span></a><% } %>
+  <% if (all.noInvoice) { %><a class="stat stat-alert stat-link<%- stl('sin-factura') %>"><span class="stat-n"><%= all.noInvoice %></span><span>Con coste y sin factura</span></a><% } %>
+</div>
+
+<form method="get" class="filters card">
+  <input name="q" value="<%= f.q %>" placeholder="Buscar por gato, color, clínica o notas" aria-label="Buscar">
+  <select name="colonia" aria-label="Colonia"><option value="">Todas las colonias</option><% colonies.forEach(function (c) { %><option value="<%= c.id %>" <%= f.colonia === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
+  <select name="anio" aria-label="Año"><option value="">Todos los años</option><% years.forEach(function (y) { %><option value="<%= y %>" <%= String(f.anio) === y ? 'selected' : '' %>><%= y %></option><% }) %></select>
+  <select name="sexo" aria-label="Sexo"><option value="">Machos y hembras</option><option value="m" <%= f.sexo === 'm' ? 'selected' : '' %>>Machos</option><option value="f" <%= f.sexo === 'f' ? 'selected' : '' %>>Hembras</option></select>
+  <select name="estado" aria-label="Estado"><option value="">Todas</option><% Object.keys(ES).forEach(function (k) { %><option value="<%= k %>" <%= est === k ? 'selected' : '' %>><%= ES[k] %></option><% }) %></select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+  <% if (f.q || f.colonia || f.anio || f.sexo || est) { %><a class="btn btn-sm btn-ghost" href="/admin/felino/esterilizaciones">Quitar filtros</a><% } %>
+</form>
+
+<section class="card" id="registro">
+  <h2>Registro <% if (f.q || f.colonia || f.anio || f.sexo || est) { %><span class="small muted">· <% if (est) { %><strong><%= ES[est] %></strong> · <% } %><%= stats.n %> resultado<%= stats.n === 1 ? '' : 's' %> · <%= eur(stats.cost) %> €</span><% } %></h2>
+  <div class="table-wrap"><table class="table" data-dt data-dt-key="esterilizaciones" data-dt-sort="0" data-dt-dir="desc">
+    <thead><tr><th data-dt-type="date">Fecha</th><th data-dt-type="text">Gato</th><th data-dt-type="text">Colonia</th><th data-dt-type="text">Clínica</th><th class="num" data-dt-type="num">Coste</th><th data-dt-type="text">Factura</th><th data-dt-nosort></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr data-dt-empty><td colspan="7" class="muted">Todavía no hay esterilizaciones registradas. <a href="/admin/felino/esterilizaciones/nueva">Registra la primera</a>.</td></tr><% } %>
+      <% rows.forEach(function (r) { %>
+        <tr id="fila-<%= r.id %>">
+          <td class="nowrap small" data-sort="<%= r.date %>"><%= r.date.split('-').reverse().join('/') %></td>
+          <td data-sort="<%= r.cat_name %>"><% if (r.photo) { %><img class="ster-thumb" src="<%= r.photo %>" alt="" loading="lazy"><% } %><a href="/admin/felino/esterilizaciones/<%= r.id %>"><strong><%= r.cat_name %></strong></a> <span class="ster-sex ster-sex-<%= r.sex %>" title="<%= SEX[r.sex] %>"><%= r.sex === 'm' ? '♂' : '♀' %></span><% if (r.deceased) { %> <span class="ster-dead-badge" title="<%= r.deceased_note || 'Fallecido' %>">✝ Fallecid<%= r.sex === 'f' ? 'a' : 'o' %><%= r.deceased_date ? ' ' + r.deceased_date.split('-').reverse().join('/') : '' %></span><% } %>
+            <% if (r.color) { var sw = swatchOf(r.color); %><br><span class="ster-color"><% if (sw) { %><i style="background: <%= sw %>"></i><% } %><%= r.color %></span><% } %></td>
+          <td class="small" data-sort="<%= r.colony_now || r.colony_name || '' %>"><%= r.colony_now || r.colony_name || '—' %><% if (r.colony_street) { %><br><span class="muted"><%= r.colony_street %></span><% } %></td>
+          <td class="small"><%= r.clinic || '—' %></td>
+          <td class="num nowrap" data-sort="<%= r.cost_cents || 0 %>"><% if (r.payer && r.payer !== 'asociacion') { %>0,00 €<br><span class="ster-ayto"><%= { ayuntamiento: '🏛 Ayuntamiento', piera_felina: '🐾 Piera Felina' }[r.payer] || '🤝 Otro' %><%= r.cost_cents ? ' · ' + eur(r.cost_cents) + ' €' : '' %></span><% } else { %><%= r.cost_cents ? eur(r.cost_cents) + ' €' : '—' %><% } %><% var IT = itemsOf(r); if (IT.length > 1 || (IT.length === 1 && IT[0].c)) { %><br><span class="ster-items-mini"><%= IT.map(function (i) { return i.c; }).join(' · ') %></span><% } %></td>
+          <td class="small nowrap" data-sort="<%= r.invoice ? '1 con factura' : r.cost_cents ? '0 falta' : '2 sin coste' %>"><% if (r.invoice) { %><a href="/admin/felino/esterilizaciones/factura/<%= r.invoice %>" target="_blank" rel="noopener" data-inv-view data-inv-name="<%= ['factura', (r.invoice_ref || '').split(',')[0].trim(), r.cat_name].filter(Boolean).join('-') %>" data-inv-title="Factura de <%= r.cat_name %><%= r.invoice_ref ? ' · ' + r.invoice_ref : '' %>">📎 Ver</a><% } else if (r.cost_cents) { %><span class="muted">—</span><% } else { %>—<% } %>
+            <% if (r.ledger_id) { %><span class="ster-acc" title="Gasto anotado en Contabilidad">📒</span><% } %>
+            <% if (r.cost_cents && !r.paid && (!r.payer || r.payer === 'asociacion')) { %><br><span class="ster-unpaid">⏳ Pendiente de pago</span><% } %></td>
+          <td class="right nowrap"><% if (r.cost_cents && !r.paid && (!r.payer || r.payer === 'asociacion')) { %><form method="post" action="/admin/felino/esterilizaciones/<%= r.id %>/pagada" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin/felino/esterilizaciones"><button class="btn btn-sm btn-pay" type="submit">✔ Marcar pagada</button></form> <% } %><a class="btn btn-sm btn-ghost" href="/admin/felino/esterilizaciones/<%= r.id %>">Editar</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+
+<% if (byColony.length) { %>
+<section class="card">
+  <h2>Por colonia</h2>
+  <div class="table-wrap"><table class="table" data-dt data-dt-key="ester-colonias" data-dt-sort="3" data-dt-dir="desc" data-dt-per="0">
+    <thead><tr><th data-dt-type="text">Colonia</th><th class="num">♂</th><th class="num">♀</th><th class="num">Total</th><th class="num">Coste</th></tr></thead>
+    <tbody><% byColony.forEach(function (b) { %><tr><td><%= b.name %></td><td class="num"><%= b.m %></td><td class="num"><%= b.f %></td><td class="num"><strong><%= b.n %></strong></td><td class="num" data-sort="<%= b.cost || 0 %>"><%= eur(b.cost || 0) %> €</td></tr><% }) %></tbody>
+  </table></div>
+</section>
+<% } %>
+<div class="ster-dropzone" data-invoice-drop hidden><div><strong>Suelta aquí las facturas</strong><span>Una o varias (PDF o foto) · se leen y vas registrándolas una tras otra</span></div></div>
+<script src="/static/js/esterilizaciones.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

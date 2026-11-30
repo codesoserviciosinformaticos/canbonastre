@@ -11,7 +11,7 @@
   </div>
   <div class="actions">
     <a class="btn btn-ghost" href="/admin/espacios/<%= s.id %>/editar">Editar espacio</a>
-    <a class="btn" href="/admin/espacios/<%= s.id %>/items/nuevo">+ <%= TYPES[s.type].item %></a>
+    <% if (TYPES[s.type].item) { %><a class="btn" href="/admin/espacios/<%= s.id %>/items/nuevo">+ <%= TYPES[s.type].item %></a><% } %>
   </div>
 </div>
 
@@ -24,6 +24,14 @@
   <% if (s.status === 'borrador') { %><p class="small">Está en <strong>borrador</strong>: solo la junta (con sesión iniciada) puede verlo. Cámbialo a «Activo» para publicarlo.</p><% } %>
 </div>
 
+<% if (!TYPES[s.type].item) { %>
+  <section class="card">
+    <h2><%= s.type === 'socios' ? 'Alta de socios' : 'Registro de vecinos' %></h2>
+    <p class="muted"><%= TYPES[s.type].hint %></p>
+    <% if (s.type === 'socios') { %><a class="btn" href="/admin/socios">Ver socios y cuotas</a> <a class="btn btn-ghost" href="/admin/ajustes/cuota">Cuota y pasarela de pago</a>
+    <% } else { %><a class="btn" href="/admin/vecinos">Ver vecinos registrados</a><% } %>
+  </section>
+<% } else { %>
 <h2 class="section-title"><%= TYPES[s.type].items %></h2>
 <div class="table-wrap card">
 <table class="table">
@@ -50,4 +58,5 @@
   </tbody>
 </table>
 </div>
+<% } %>
 <%- include('../partials/admin-bottom') %>

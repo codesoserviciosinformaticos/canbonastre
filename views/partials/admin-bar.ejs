@@ -1,0 +1,15 @@
+<%
+  // Barra flotante para la junta mientras navega por la web: editar lo que está viendo
+  var canWeb = typeof can === 'function' && can('web');
+  var E = locals.editLinks || [];
+%>
+<% if (user && isStaff && !locals.editing) { %>
+<div class="adm-bar" role="region" aria-label="Edición rápida">
+  <span class="adm-bar-who">✎</span>
+  <% E.filter(function (l) { return !l.perm || (typeof can === 'function' && can(l.perm)); }).forEach(function (l, i) { %>
+    <a class="adm-bar-btn <%= i === 0 ? 'is-main' : '' %>" href="<%= l.href %>"><%= l.label %></a>
+  <% }) %>
+  <a class="adm-bar-btn" href="<%= portalUrl('/admin') %>">Panel</a>
+  <button type="button" class="adm-bar-x" data-adm-bar-hide title="Ocultar">×</button>
+</div>
+<% } %>

@@ -1,12 +1,22 @@
 </main>
+<% if (locals.webMode) { %>
+<%- include('web-footer') %>
+<% } else { %>
 <footer class="footer">
   <div class="wrap footer-in">
-    <span><%= site.site_name %><% if (site.contact_email) { %> · <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %></span>
+    <span><%= site.legal_name %> · NIF <%= site.legal_nif %><% if (site.contact_email) { %> · <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %></span>
     <span>
       <% if (site.main_site_url) { %><a href="<%= site.main_site_url %>">Web de la asociación</a> · <% } %>
-      <a href="<%= portalUrl('/') %>">Portal vecinal</a>
+      <a href="<%= portalUrl('/') %>">Portal vecinal</a> ·
+      <a href="<%= portalUrl('/aviso-legal') %>">Aviso legal</a> ·
+      <a href="<%= portalUrl('/privacidad') %>">Privacidad</a> ·
+      <a href="<%= portalUrl('/cookies') %>">Cookies</a> ·
+      <button type="button" class="linkbtn" data-cookie-open>Configurar cookies</button>
     </span>
   </div>
 </footer>
+<% } %>
+<%- include('admin-bar') %>
+<%- include('cookie-banner') %>
 </body>
 </html>

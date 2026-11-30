@@ -1,0 +1,87 @@
+<%
+  // Primera capa de información (art. 13 RGPD y art. 11 LOPDGDD). ctx: registro | socio | firma | sugerencia
+  var ctx = locals.ctx || 'registro';
+  var FIN = {
+    registro: 'Gestionar tu cuenta de vecino/a, comprobar que resides en Can Bonastre, evitar cuentas duplicadas (un DNI, una cuenta), situar la vivienda en un mapa interno de la junta y permitirte participar en las iniciativas de la asociación.',
+    socio: 'Gestionar tu alta como socio/a, el cobro de la cuota anual y su renovación, tu derecho a voto y la relación asociativa.',
+    firma: 'Recoger tu adhesión a esta petición y presentarla, con los datos que en ella se indican, ante la administración o entidad destinataria.',
+    sugerencia: 'Atender tu sugerencia, propuesta o queja y, si nos dejas un contacto, responderte.',
+    reserva: 'Gestionar tu solicitud de uso del local social y contactarte para confirmarla.',
+    felino: 'Gestionar tu donación mensual a Can Bonastre Felino (cobros, recibos y baja) y contactarte sobre ella.',
+    colabora: 'Atender tu solicitud de colaboración, contactarte y, si se acuerda, mostrar el logotipo y el enlace de tu negocio en la web.',
+    donacion: 'Gestionar tu donación, enviarte el recibo y, si lo pides, el certificado de donación; llevar la contabilidad de la asociación.'
+  };
+  var LEG = {
+    registro: 'Tu consentimiento (art. 6.1.a RGPD) y el interés legítimo de la asociación en prevenir fraudes en las votaciones (art. 6.1.f RGPD).',
+    socio: 'La relación asociativa que solicitas (art. 6.1.b RGPD) y el cumplimiento de obligaciones contables y fiscales (art. 6.1.c RGPD).',
+    firma: 'Tu consentimiento (art. 6.1.a RGPD).',
+    sugerencia: 'Tu consentimiento (art. 6.1.a RGPD).',
+    reserva: 'Tu solicitud de uso del local (art. 6.1.b RGPD).',
+    felino: 'El compromiso de donación que solicitas (art. 6.1.b RGPD) y las obligaciones contables (art. 6.1.c RGPD).',
+    colabora: 'Tu consentimiento y las medidas precontractuales que solicitas (art. 6.1.a y 6.1.b RGPD).',
+    donacion: 'La donación que haces (art. 6.1.b RGPD) y las obligaciones contables y fiscales de la asociación (art. 6.1.c RGPD).'
+  };
+  var DEST = {
+    registro: 'No se ceden datos a terceros, salvo obligación legal. Para ubicar la vivienda se consulta solo la dirección o la referencia catastral (sin nombre) al IGN (CartoCiudad) y al Catastro. El proveedor de alojamiento trata los datos por cuenta de la asociación (art. 28 RGPD).',
+    socio: 'La pasarela de pago (que trata los datos de tu tarjeta) y el proveedor de alojamiento, como encargados del tratamiento. No se ceden datos a terceros salvo obligación legal.',
+    firma: 'La administración o entidad a la que se dirige la petición, solo con los datos necesarios. Salvo que lo autorices, tu nombre no se publica.',
+    sugerencia: 'No se ceden datos a terceros, salvo obligación legal.',
+    reserva: 'No se ceden datos a terceros. En el calendario público solo aparece «Local reservado», sin nombres.',
+    felino: 'La pasarela de pago (que trata los datos de tu tarjeta) como encargada del tratamiento. No se ceden datos a terceros.',
+    colabora: 'No se ceden datos a terceros. Solo se publican el logotipo y el enlace del negocio si se acuerda la colaboración.',
+    donacion: 'La pasarela de pago, como encargada del tratamiento. Si pides certificado, la Agencia Tributaria en la declaración anual de donativos (modelo 182).'
+  };
+  var F = locals.firma;
+  if (ctx === 'firma' && F && F.modalidad) {
+    FIN.firma = F.modalidad === 'apoyo'
+      ? 'Recoger tu apoyo a esta petición, que la asociación presentará en su nombre, y acreditar el respaldo vecinal.'
+      : (F.modalidad === 'iniciativa'
+        ? 'Recoger tu adhesión a esta iniciativa ciudadana y presentarla ante el ' + F.destinatario + ', que comprobará las firmas con el padrón municipal.'
+        : 'Recoger tu firma y presentar esta petición colectiva ante ' + F.destinatario + ' (Ley Orgánica 4/2001).');
+    LEG.firma = F.modalidad === 'apoyo' ? 'Tu consentimiento (art. 6.1.a RGPD).'
+      : 'Tu consentimiento (art. 6.1.a RGPD) para ejercer, junto a otras personas, el derecho de petición o de iniciativa ciudadana reconocido por la ley.';
+    DEST.firma = F.modalidad === 'apoyo'
+      ? 'La asociación comunica el número de apoyos. Tu nombre y la inicial de tu apellido aparecen en la lista pública de firmantes; el resto de datos no se publica.'
+      : F.destinatario + ', con los datos que la ley exige (nombre, DNI/NIE, nacionalidad, domicilio' + (F.birth ? ', fecha de nacimiento' : '') + ' y firma). En la web se publica tu nombre y la inicial del apellido en la lista de firmantes; tu DNI y el resto de datos nunca se publican.';
+  }
+  var PLAZO = {
+    registro: 'Mientras mantengas tu cuenta. Si la borras, se eliminan tus datos.',
+    socio: 'Mientras seas socio/a y, después, el tiempo que exigen las obligaciones contables y fiscales (hasta 6 años).',
+    firma: 'Hasta ' + (F && F.retainDays ? Math.round(F.retainDays / 30) + ' meses' : 'un año') + ' después del cierre de la recogida; después se borran y solo queda el número total de firmas.',
+    sugerencia: 'Hasta un año después de responderla.',
+    reserva: 'Hasta un año después de la fecha reservada.',
+    felino: 'Mientras dones y, después, el tiempo que exigen las obligaciones contables (hasta 6 años).',
+    colabora: 'Mientras dure la colaboración; si no se llega a un acuerdo, un año desde la última gestión.',
+    donacion: 'El tiempo que exigen las obligaciones contables y fiscales (hasta 6 años).'
+  };
+  if (lang === 'ca') {
+    FIN.sugerencia = "Atendre el teu suggeriment, proposta o queixa i, si ens deixes un contacte, respondre't.";
+    LEG.sugerencia = 'El teu consentiment (art. 6.1.a RGPD).';
+    DEST.sugerencia = 'No se cedeixen dades a tercers, llevat d\'obligació legal.';
+    PLAZO.sugerencia = "Fins a un any després de respondre'l.";
+    if (ctx === 'firma') {
+      var fm = F && F.modalidad;
+      FIN.firma = fm === 'apoyo' ? "Recollir el teu suport a aquesta petició, que l'associació presentarà en nom seu, i acreditar el suport veïnal."
+        : (fm === 'iniciativa' ? "Recollir la teva adhesió a aquesta iniciativa ciutadana i presentar-la davant l'" + F.destinatario + ", que comprovarà les signatures amb el padró municipal."
+        : 'Recollir la teva signatura i presentar aquesta petició col·lectiva davant ' + ((F && F.destinatario) || "l'administració destinatària") + ' (Llei orgànica 4/2001).');
+      LEG.firma = fm === 'apoyo' || !fm ? 'El teu consentiment (art. 6.1.a RGPD).'
+        : 'El teu consentiment (art. 6.1.a RGPD) per exercir, juntament amb altres persones, el dret de petició o d\'iniciativa ciutadana reconegut per la llei.';
+      DEST.firma = fm === 'apoyo' || !fm
+        ? "L'associació comunica el nombre de suports. El teu nom i la inicial del cognom apareixen a la llista pública de signants; la resta de dades no es publica."
+        : F.destinatario + ", amb les dades que exigeix la llei (nom, DNI/NIE, nacionalitat, domicili" + (F.birth ? ', data de naixement' : '') + " i signatura). Al web es publica el teu nom i la inicial del cognom.";
+      PLAZO.firma = 'Fins a ' + (F && F.retainDays ? Math.round(F.retainDays / 30) + ' mesos' : 'un any') + ' després del tancament de la recollida; després s\'esborren i només queda el nombre total de signatures.';
+    }
+  }
+%>
+<div class="legal-box">
+  <p class="legal-title"><%= t('Información básica sobre protección de datos') %></p>
+  <dl>
+    <dt><%= t('Responsable') %></dt><dd><%= site.legal_name %> · NIF <%= site.legal_nif %> · <%= site.legal_address %></dd>
+    <dt><%= t('Finalidad') %></dt><dd><%= t(FIN[ctx]) %></dd>
+    <dt><%= t('Legitimación') %></dt><dd><%= t(LEG[ctx]) %></dd>
+    <dt><%= t('Destinatarios') %></dt><dd><%= t(DEST[ctx]) %></dd>
+    <dt><%= t('Conservación') %></dt><dd><%= t(PLAZO[ctx]) %></dd>
+    <dt><%= t('Derechos') %></dt><dd><%= t('Acceso, rectificación, supresión, oposición, limitación y portabilidad') %><%= site.contact_email ? ' ' + t('escribiendo a') + ' ' + site.contact_email : ' ' + t('por escrito a la dirección de la asociación') %>, <%= t('y reclamar ante la Agencia Española de Protección de Datos (aepd.es).') %></dd>
+    <dt><%= t('Más información') %></dt><dd><a href="<%= portalUrl('/privacidad') %>" target="_blank" rel="noopener"><%= t('Política de privacidad completa') %></a></dd>
+  </dl>
+</div>

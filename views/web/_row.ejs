@@ -1,0 +1,318 @@
+<%
+  // Sección con columnas (editor visual). b = bloque «row», bi = posición, editing = lienzo del editor.
+  var editing = !!locals.editing;
+  var CBS = locals.CBS || { fontStack: function () { return ''; }, TSHADOWS: {}, EASE_CSS: {}, SHADOWS: {}, divider: function () { return ''; }, cleanHead: function () { return {}; }, headAttrs: function () { return { cls: '', style: '', anim: '', div: '' }; } };
+  var fr = b.layout.split('-').map(function (n) { return 'minmax(0, ' + n + 'fr)'; }).join(' ');
+  var wanim = function (w) {
+    if (!w.effect || w.effect === 'none') return '';
+    return (editing ? ' data-anim-ed="' : ' data-anim="') + w.effect + '"';
+  };
+  var target = function (h) { return isExternal(h || '') ? ' target="_blank" rel="noopener noreferrer"' : ''; };
+  var ed = function (key, plain) { return editing ? ' data-edit="' + key + '"' + (plain ? ' data-plain' : '') : ''; };
+  var rowStyle = [];
+  if (b.bg === 'gradient') rowStyle.push('background:linear-gradient(' + (b.bg_angle != null ? b.bg_angle : 135) + 'deg,' + (b.bg_color || 'var(--w-red-dark)') + ',' + (b.bg_color2 || 'var(--w-red)') + ')');
+  else if (b.bg_color && b.bg !== 'image') rowStyle.push('background:' + b.bg_color);
+  if (b.r_font && CBS.fontStack(b.r_font)) rowStyle.push('font-family:' + CBS.fontStack(b.r_font));
+  if (b.r_hfont && b.r_hfont !== 'titulos' && CBS.fontStack(b.r_hfont)) rowStyle.push('--w-serif:' + CBS.fontStack(b.r_hfont));
+  if (b.r_color) rowStyle.push('color:' + b.r_color + ';--w-ink:' + b.r_color + ';--w-muted:' + b.r_color);
+  if (b.r_mx) rowStyle.push('margin-left:' + b.r_mx + 'px;margin-right:' + b.r_mx + 'px');
+  if (b.r_rad) rowStyle.push('border-radius:' + b.r_rad + 'px;overflow:hidden');
+  if (b.r_shadow) rowStyle.push('box-shadow:' + CBS.SHADOWS[b.r_shadow]);
+  if (b.div_top || b.div_bot) rowStyle.push('--div-h:' + (b.div_h || 70) + 'px');
+  if (b.pt != null) rowStyle.push('padding-top:' + b.pt + 'px');
+  if (b.pb != null) rowStyle.push('padding-bottom:' + b.pb + 'px');
+  if (b.minh) rowStyle.push('min-height:' + b.minh + 'px;display:flex;flex-direction:column;justify-content:center');
+  var tone = b.text_color !== 'auto' ? ' r-tone-' + b.text_color : (b.bg === 'image' || b.bg === 'gradient' ? ' r-tone-light' : '');
+  // Público de la sección (todos, socios, no socios, sin sesión, con sesión). En el editor se ven todas.
+  var aud = b.audience || 'all';
+  var showRow = editing || aud === 'all' || (aud === 'members' && locals.isMember) || (aud === 'nonmembers' && !locals.isMember) || (aud === 'guests' && !locals.user) || (aud === 'users' && !!locals.user);
+  var AUD = { members: 'Solo la ven los socios/as', nonmembers: 'Solo la ven quienes no son socios/as', guests: 'Solo la ven quienes no han entrado', users: 'Solo la ven quienes han entrado' };
+  // Marcas que se sustituyen al mostrar la página: {cuota} → importe de la cuota anual
+  var WD = locals.wd;
+  var fee = null;
+  var tok = function (v) { v = String(v == null ? '' : v); if (v.indexOf('{cuota}') < 0) return v; if (fee === null) fee = WD ? WD.feeText() : ''; return v.split('{cuota}').join(fee); };
+  var SVGI = {
+    star: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+    music: '<path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>',
+    home: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+    shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/>',
+    heart: '<path d="M12 20s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 5c-2.3 4.6-9.3 9-9.3 9z"/>',
+    calendar: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',
+    users: '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    mail: '<path d="M4 5h16v14H4zM4 6l8 7 8-7"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>',
+    leaf: '<path d="M5 21c8 0 14-6 14-16C9 5 4 10 4 16c0 1.8.4 3.4 1 5zM5 21l7-7"/>'
+  };
+  if (CBS.ICONS) Object.keys(CBS.ICONS).forEach(function (k) { SVGI[k] = CBS.ICONS[k][1]; }); // todos los iconos dibujados (estilo-comun.js)
+  var svg = function (k, sz) { return '<svg width="' + (sz || 26) + '" height="' + (sz || 26) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + SVGI[k] + '</svg>'; };
+  var WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg> ';
+  var MES = (locals.lang === 'ca' ? ['GEN','FEB','MAR','ABR','MAI','JUN','JUL','AGO','SET','OCT','NOV','DES'] : ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC']);
+  // Estilo propio del elemento (pestañas Estilo y Avanzado): variables CSS y propiedades en línea
+  var SHADOW = { s: '0 4px 14px rgba(0,0,0,.08)', m: '0 10px 30px rgba(0,0,0,.12)', l: '0 22px 60px rgba(0,0,0,.18)' };
+  var elAttr = function (w) {
+    var st = []; var cls = '';
+    if (w.delay) st.push('--d:' + w.delay + 'ms');
+    if (w.s_color) { st.push('--el-c:' + w.s_color); cls += ' el-has-c'; }
+    if (w.s_fs) { st.push('--el-fs:' + w.s_fs + 'px'); cls += ' el-has-fs'; }
+    if (w.s_weight) { st.push('--el-fw:' + w.s_weight); cls += ' el-has-fw'; }
+    if (w.s_mt) st.push('margin-top:' + w.s_mt + 'px');
+    if (w.s_mb) st.push('margin-bottom:' + w.s_mb + 'px');
+    if (w.s_pad) st.push('padding:' + w.s_pad + 'px');
+    if (w.s_bg) st.push('background:' + w.s_bg);
+    if (w.s_rad) st.push('border-radius:' + w.s_rad + 'px');
+    if (w.s_bw) st.push('border:' + w.s_bw + 'px solid ' + (w.s_bc || 'currentColor'));
+    if (w.s_shadow) st.push('box-shadow:' + SHADOW[w.s_shadow]);
+    if (w.s_maxw) st.push('max-width:' + w.s_maxw + 'px');
+    if (w.s_font && CBS.fontStack(w.s_font)) { st.push('--el-ff:' + CBS.fontStack(w.s_font)); cls += ' el-has-ff'; }
+    if (w.s_lh) { st.push('--el-lh:' + w.s_lh / 100); cls += ' el-has-lh'; }
+    if (w.s_ls) { st.push('--el-ls:' + w.s_ls / 100 + 'em'); cls += ' el-has-ls'; }
+    if (w.s_tt) { st.push('--el-tt:' + ({ upper: 'uppercase', lower: 'lowercase', cap: 'capitalize' })[w.s_tt]); cls += ' el-has-tt'; }
+    if (w.s_it) cls += ' el-has-it';
+    if (w.s_ts) st.push('text-shadow:' + CBS.TSHADOWS[w.s_ts]);
+    if (w.s_bg2) st.push('background:linear-gradient(' + (w.s_ga || 135) + 'deg,' + (w.s_bg || 'transparent') + ',' + w.s_bg2 + ')');
+    if (w.s_bw && w.s_bs) st.push('border-style:' + w.s_bs);
+    if (w.s_op != null) st.push('opacity:' + w.s_op / 100);
+    var flt = [];
+    if (w.s_bri) flt.push('brightness(' + w.s_bri / 100 + ')');
+    if (w.s_sat != null) flt.push('saturate(' + w.s_sat / 100 + ')');
+    if (w.s_gray) flt.push('grayscale(' + w.s_gray / 100 + ')');
+    if (w.s_sepia) flt.push('sepia(' + w.s_sepia / 100 + ')');
+    if (w.s_blur) flt.push('blur(' + w.s_blur + 'px)');
+    if (flt.length) { st.push('--el-flt:' + flt.join(' ')); cls += ' el-has-flt'; }
+    if (w.s_rot) st.push('rotate:' + w.s_rot + 'deg');
+    if (w.s_dur) st.push('--dur:' + w.s_dur + 'ms');
+    if (w.s_ease) st.push('--ease:' + CBS.EASE_CSS[w.s_ease]);
+    if (w.s_hdur) st.push('--hdur:' + w.s_hdur + 'ms');
+    if (w.s_loop) cls += ' el-loop-' + w.s_loop;
+    return { cls: cls, attr: (st.length ? ' style="' + st.join(';').replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' : '') + (w.anchor ? ' id="' + w.anchor + '"' : '') };
+  };
+  var btnStyle = function (w) {
+    var st = [];
+    if (w.btn_bg) st.push('background:' + w.btn_bg + ';border-color:' + w.btn_bg);
+    if (w.btn_fg) st.push('color:' + w.btn_fg);
+    if (w.btn_rad) st.push('border-radius:' + w.btn_rad + 'px');
+    return st.length ? ' style="' + st.join(';') + '"' : '';
+  };
+  // En el editor, {cuota} se ve como el importe (en una etiqueta que al guardar vuelve a ser {cuota})
+  var tokEd = function (html) { var v = String(html || ''); if (v.indexOf('{cuota}') < 0) return v; if (fee === null) fee = WD ? WD.feeText() : ''; return v.split('{cuota}').join('<span class="cb-tok" data-tok="cuota" contenteditable="false" title="Importe de la cuota (se actualiza solo)">' + fee + '</span>'); };
+  var escapeFn = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+  // Cabecera de los elementos automáticos: antetítulo, título, entradilla y botón a la derecha
+  var whead = function (w) {
+    if (!w.title && !w.eyebrow && !(w.button && w.href)) return '';
+    var h = '<div class="w-section-head w-section-head-row"><div>';
+    if (w.eyebrow) h += '<p class="w-eyebrow">' + escapeFn(w.eyebrow) + '</p>';
+    if (w.title) h += '<h2 class="w-h2">' + escapeFn(w.title) + '</h2>';
+    if (w.intro) h += '<p class="w-muted">' + escapeFn(w.intro) + '</p>';
+    h += '</div>';
+    if (w.button && w.href) h += '<a class="w-btn w-btn-outline" href="' + escapeFn(w.href) + '"' + target(w.href) + '>' + escapeFn(w.button) + '</a>';
+    return h + '</div>';
+  };
+%>
+<% if (showRow) { %>
+<section class="b-row b-bg-<%= b.bg || 'none' %> b-sp-<%= b.space || 'normal' %> r-hide-<%= b.hide %><%= tone %><%= b.overlap ? ' r-overlap' : '' %><%= b.div_top ? ' r-div-t' : '' %><%= b.div_bot ? ' r-div-b' : '' %><%= b.div_flip ? ' r-div-flip' : '' %>"<% if (b.anchor) { %> id="<%= b.anchor %>"<% } %><% if (rowStyle.length) { %> style="<%= rowStyle.join(';') %>"<% } %><%- !editing && b.r_anim && b.r_anim !== 'none' ? ' data-anim="' + b.r_anim + '"' : '' %>>
+  <% if (b.bg === 'image' && b.bg_image) { var bpos = ({ top: 'center top', bottom: 'center bottom' })[b.bg_pos] || 'center'; %><% if (b.bg_fixed) { %><span class="b-row-bg b-row-bgfix" style="background-image: url('<%= b.bg_image %>'); background-position: <%= bpos %>"></span><% } else { %><img class="b-row-bg<%= b.bg_zoom ? ' b-row-kb' : '' %>" src="<%= b.bg_image %>" alt="" loading="lazy" style="object-position: <%= bpos %>"><% } %><span class="b-row-ov" style="opacity: <%= (b.overlay || 0) / 100 %><% if (b.ov_color) { %>; background: <%= b.ov_color %><% } %>"></span><% } %>
+  <%- b.div_top ? CBS.divider(b.div_top, 'top', b.div_tc, b.div_h) : '' %><%- b.div_bot ? CBS.divider(b.div_bot, 'bottom', b.div_bc, b.div_h) : '' %>
+  <% if (editing && aud !== 'all') { %><div class="b-auto-tag b-aud-tag">👁 <%= AUD[aud] %></div><% } %>
+  <div class="<%= b.width === 'full' ? 'r-full' : b.width === 'narrow' ? 'w-wrap b-narrow' : 'w-wrap' %>"<% if (b.cw && b.width !== 'full') { %> style="max-width: <%= b.cw %>px"<% } %>>
+    <% if (b.title) { %><h2 class="w-h2 b-title b-al-<%= b.align %>-t"<%- !editing && b.effect !== 'none' ? ' data-anim="' + b.effect + '"' : '' %>><%= b.title %></h2><% } %>
+    <div class="r-grid r-gap-<%= b.gap %> r-va-<%= b.valign %> r-tab-<%= b.tablet %> r-n-<%= b.cols.length %><%= b.reverse ? ' r-rev' : '' %>" style="--r-cols: <%= fr %>">
+      <% b.cols.forEach(function (c, ci) { %>
+      <div class="r-col<%= c.boxed ? ' r-col-boxed' : '' %>"<% if (editing) { %> data-ci="<%= ci %>"<% } %>>
+        <% c.widgets.forEach(function (w, wi) { %>
+        <% if (w.type === 'button' && w.href === 'wa-socios' && !editing && !locals.waSocios) return; %>
+        <% var EA = elAttr(w); %>
+        <div class="el el-<%= w.type %><%= w.inline ? ' el-inline' : '' %> el-al-<%= w.align %> el-hov-<%= w.hover %> r-hide-<%= w.hide %><%= EA.cls %>"<%- wanim(w) %><%- EA.attr %><% if (editing) { %> data-wi="<%= wi %>" data-wtype="<%= w.type %>"<% } %>>
+          <% if (w.type === 'heading') { %>
+            <% if (w.eyebrow) { %><p class="w-eyebrow<%= w.eyebrow_color === 'gold' ? ' w-eyebrow-gold' : w.eyebrow_color === 'light' ? ' w-eyebrow-light' : '' %>"><%= tok(w.eyebrow) %></p><% } %>
+            <<%= w.level %> class="el-h el-h-<%= w.size %>"<% if (w.color) { %> style="color: <%= w.color %>"<% } %><%- ed('text', true) %>><%= tok(w.text) || (editing ? 'Escribe un título' : '') %></<%= w.level %>>
+          <% } else if (w.type === 'text') { %>
+            <% if (w.image) { %><figure class="w-article-figure el-side-<%= w.image_side || 'right' %>"><img src="<%= w.image %>" alt=""></figure><% } %>
+            <div class="w-prose el-text-<%= w.style || 'normal' %>"<%- ed('html') %>><%- editing ? tokEd(w.html || '<p>Escribe aquí tu texto…</p>') : buttonize(tok(w.html)) %></div>
+          <% } else if (w.type === 'image') { var imgTag = w.image ? '<img src="' + w.image.replace(/"/g, '&quot;') + '" alt="' + String(w.alt || '').replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }) + '" loading="lazy">' : ''; %>
+            <figure class="el-img el-shape-<%= w.shape %> el-ratio-<%= w.ratio %><%= w.shadow ? ' el-shadow' : '' %>"<% if (w.maxw) { %> style="max-width: <%= w.maxw %>px"<% } %>>
+              <% if (!w.image) { %><span class="b-ph">Elige una imagen en «Editar»</span><% } else if (w.href && !editing) { %><a href="<%= w.href %>"<%- target(w.href) %>><%- imgTag %></a><% } else { %><%- imgTag %><% } %>
+              <% if (w.caption) { %><figcaption><%= w.caption %></figcaption><% } %>
+              <% if (w.badge) { %><div class="w-badge-card"><strong><%= tok(w.badge) %></strong><% if (w.badge_text) { %><span><%= tok(w.badge_text) %></span><% } %></div><% } %>
+            </figure>
+          <% } else if (w.type === 'button') { %>
+            <% var bh = w.href === 'wa-socios' ? (locals.waSocios || '#') : (w.href || '#'); %>
+            <a class="w-btn w-btn-<%= w.style %> el-btn-<%= w.size %><%= w.size === 'l' ? ' w-btn-lg' : '' %><%= w.full ? ' el-btn-full' : '' %>" href="<%= bh %>"<%- w.href === 'wa-socios' ? ' target="_blank" rel="noopener noreferrer"' : target(bh) %><%- btnStyle(w) %>><% if (w.style === 'wa') { %><%- WA %><% } %><%= tok(w.text) || 'Botón' %></a>
+          <% } else if (w.type === 'iconbox' && w.style === 'feature') { var ftag = w.href && !editing ? 'a' : 'div'; %>
+            <<%= ftag %> class="w-feature el-feature"<% if (ftag === 'a') { %> href="<%= w.href %>"<%- target(w.href) %><% } %>>
+              <span class="w-feature-ico"><%- SVGI[w.icon] ? svg(w.icon) : '<span class="el-emoji">' + escapeFn(w.icon) + '</span>' %></span>
+              <% if (w.title) { %><h3><%= w.title %></h3><% } %>
+              <% if (w.text) { %><p><%= tok(w.text) %></p><% } %>
+              <% if (w.more) { %><span class="w-more"><%= w.more %></span><% } %>
+            </<%= ftag %>>
+          <% } else if (w.type === 'iconbox') { var tag = w.href && !editing ? 'a' : 'div'; %>
+            <<%= tag %> class="el-ib<%= w.boxed ? ' el-ib-boxed' : '' %>"<% if (tag === 'a') { %> href="<%= w.href %>"<%- target(w.href) %><% } %>>
+              <% if (w.icon) { %><span class="el-ib-ico" aria-hidden="true"><%- SVGI[w.icon] ? svg(w.icon, 30) : escapeFn(w.icon) %></span><% } %>
+              <% if (w.title) { %><strong class="el-ib-t"><%= w.title %></strong><% } %>
+              <% if (w.text) { %><span class="el-ib-x"><%= tok(w.text) %></span><% } %>
+              <% if (w.more) { %><span class="w-more"><%= w.more %></span><% } %>
+            </<%= tag %>>
+          <% } else if (w.type === 'number') { %>
+            <div class="el-num"><strong<% if (w.count) { %> data-count="<%= w.number %>"<% } %>><%= w.number %></strong><span><%= w.label %></span></div>
+          <% } else if (w.type === 'list') { %>
+            <% var LS = w.style || 'icons', lst = [], lk = 0;
+               if (w.icon_color) lst.push('--li-c:' + w.icon_color); if (w.icon_bg) lst.push('--li-bg:' + w.icon_bg); if (w.icon_size) lst.push('--li-s:' + w.icon_size + 'px'); %>
+            <ul class="el-list el-list-<%= LS %> el-gap-<%= w.gap || 'm' %><%= w.cols && w.cols !== '1' ? ' el-list-cols' + w.cols : '' %><%= w.sep ? ' el-list-sep' : '' %><%= w.bold ? ' el-list-bold' : '' %>"<% if (lst.length) { %> style="<%= lst.join(';') %>"<% } %>>
+              <% (w.items || []).forEach(function (it, n) { if (!editing && !it.text && !it.title) return; lk++; var ic = LS === 'checks' && !it.icon ? 'check' : (it.icon || w.icon); var lt = it.href && !editing ? 'a' : 'span'; %>
+                <li><span class="el-li-ico" aria-hidden="true"><%- LS === 'numbers' ? lk : SVGI[ic] ? svg(ic, 20) : escapeFn(ic || '') %></span><<%= lt %> class="el-li-body"<% if (lt === 'a') { %> href="<%= it.href %>"<%- target(it.href) %><% } %>><% if (it.title) { %><strong<%- ed('items.' + n + '.title', true) %>><%= tok(it.title) %></strong><% } %><% if (it.text || !it.title) { %><span class="el-li-tx"<%- ed('items.' + n + '.text', true) %>><%= tok(it.text) %></span><% } %></<%= lt %>></li>
+              <% }) %>
+            </ul>
+          <% } else if (w.type === 'quote') { %>
+            <blockquote class="b-quote el-quote"><p><%= w.text || (editing ? 'Escribe la cita en «Editar»' : '') %></p><% if (w.author) { %><cite><%= w.author %></cite><% } %></blockquote>
+          <% } else if (w.type === 'video') { %>
+            <div class="el-video">
+              <% if (w.vid && !editing) { %>
+                <iframe src="<%= w.provider === 'vimeo' ? 'https://player.vimeo.com/video/' + w.vid + '?dnt=1' : 'https://www.youtube-nocookie.com/embed/' + w.vid + '?rel=0' %>" title="Vídeo" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <% } else { %><span class="b-ph">▶ <%= w.vid ? (w.provider === 'vimeo' ? 'Vídeo de Vimeo' : 'Vídeo de YouTube') + ' (se reproduce en la web)' : 'Pega la dirección de YouTube o Vimeo en «Editar»' %></span><% } %>
+            </div>
+          <% } else if (w.type === 'slider') { var sl = w.items || []; var socioHref = locals.sociosUrl || portalUrl('/hazte-socio'); %>
+            <% var SLI = w.interval || 6500, SLS = w.speed != null ? w.speed : 900, FXS = w.fx_speed || 800, FXT = w.fx_step != null ? w.fx_step : 200;
+               var slSt = ['--sl-sp:' + SLS + 'ms', '--sl-kb:' + Math.round((SLI + SLS) * 1.15) + 'ms', '--sl-fxs:' + FXS + 'ms'];
+               if (w.ov_color) slSt.push('--sl-ov:' + w.ov_color); if (w.ov_op != null) slSt.push('--sl-ovo:' + w.ov_op / 100); if (w.fx_ease) slSt.push('--sl-ease:' + CBS.EASE_CSS[w.fx_ease]);
+               var fxd = function (k) { return ' style="--fd:' + (Math.round(SLS * 0.45) + k * FXT) + 'ms"'; };
+               var fxa = function (e) { return e && e !== 'none' ? ' data-sl-fx="' + e + '"' : ''; };
+               var BTN = { primary: 'w-btn-primary', gold: 'w-btn-gold', outline: 'sl-btn-outline', light: 'sl-btn-light', dark: 'sl-btn-dark' };
+               var btnC = function (st, def) { return 'w-btn ' + (BTN[st] || BTN[def]) + ' w-btn-lg'; };
+               var slAt = function (s, i) { var c = ['w-slide'], v = []; if (i === 0) c.push('is-on');
+                 if (s.free) { c.push('sl-free'); v.push('--x:' + s.x + '%', '--y:' + s.y + '%', '--bw:' + s.bw + '%'); }
+                 if (s.ts) { c.push('sl-ts'); v.push('--ts:' + s.ts); } if (s.xs) { c.push('sl-xs'); v.push('--xs:' + s.xs); }
+                 if (s.tc) { c.push('sl-tc'); v.push('--tc:' + s.tc); } if (s.ta) c.push('sl-ta-' + s.ta); if (s.box && s.box !== 'none') c.push('sl-bx-' + s.box); if (s.video && s.vmob && s.image) c.push('sl-vmob');
+                 if (s.bs && s.bs !== 'l') c.push('sl-bs-' + s.bs); if (s.blay && s.blay !== 'row') c.push('sl-bl-' + s.blay); if (s.bswap) c.push('sl-bswap');
+                 if (s.io != null && s.io < 100) v.push('--io:' + (s.io / 100)); if (s.oo != null) v.push('--sl-ovo:' + (s.oo / 100));
+                 return ' class="' + c.join(' ') + '"' + (v.length ? ' style="' + v.join(';') + '"' : ''); }; %>
+            <div class="w-hero el-slider el-slider-<%= w.height %> sl-tr-<%= w.trans || 'fade' %> sl-img-<%= w.img_fx || 'zoomout' %> sl-ov-<%= w.ov || 'grad' %><%= w.ov_color ? ' sl-has-ovc' : '' %> sl-al-<%= w.t_align || 'left' %> sl-va-<%= w.t_valign || 'center' %><%= w.progress ? ' sl-has-prog' : '' %>" style="<%= slSt.join(';') %>"
+              data-w-carousel data-interval="<%= SLI %>" data-speed="<%= SLS %>" data-auto="<%= w.auto === false ? 0 : 1 %>" data-hover="<%= w.hover_pause === false ? 0 : 1 %>" data-swipe="<%= w.swipe === false ? 0 : 1 %>"<%= (w.fx_title && w.fx_title !== 'none') || (w.fx_text && w.fx_text !== 'none') || (w.fx_btn && w.fx_btn !== 'none') ? ' data-fx=1' : '' %> aria-roledescription="carrusel">
+              <% if (!sl.length) { %><div class="w-slide is-on"><div class="w-wrap w-slide-body"><h2><%= editing ? 'Añade diapositivas en «Editar»' : '' %></h2></div></div><% } %>
+              <% sl.forEach(function (s, i) { var hx = bi === 0 && i === 0 ? 'h1' : 'h2'; %>
+                <div<%- slAt(s, i) %> data-w-slide<% if (s.dur) { %> data-dur="<%= s.dur * 1000 %>"<% } %> aria-hidden="<%= i === 0 ? 'false' : 'true' %>">
+                  <% var opos = s.pos && s.pos !== 'center' ? ' style="object-position: ' + ({ top: 'center top', bottom: 'center bottom', left: 'left center', right: 'right center' })[s.pos] + '"' : ''; %>
+                  <% if (s.video) { var vm = s.vmob && s.image; %><video class="w-slide-img w-slide-vid" src="<%= s.video %>"<% if (s.image) { %> poster="<%= s.image %>"<% } %> muted loop playsinline preload="<%= vm ? 'none' : i === 0 ? 'auto' : 'metadata' %>"<%= i === 0 && !vm ? ' autoplay' : '' %><% if (s.vrate && s.vrate !== 1) { %> data-rate="<%= s.vrate %>"<% } %><%- opos %> aria-hidden="true"></video><% if (vm) { %><img class="w-slide-img w-slide-mimg" src="<%= s.image %>" alt="" loading="lazy"<%- opos %>><% } %>
+                  <% } else if (s.image) { %><img class="w-slide-img" src="<%= s.image %>" alt="" <%= i === 0 ? '' : 'loading=lazy' %><%- opos %>><% } %>
+                  <div class="w-slide-body<%= s.free ? '' : ' w-wrap' %>">
+                    <% if (w.eyebrow) { %><p class="w-eyebrow w-eyebrow-light"<%- fxa(w.fx_title) %><%- fxd(0) %>><%= w.eyebrow %></p><% } %>
+                    <% if (s.title) { %><<%= hx %> class="el-slide-h"<%- fxa(w.fx_title) %><%- fxd(w.eyebrow ? 1 : 0) %>><%= s.title %></<%= hx %>><% } %>
+                    <% if (s.text) { %><p class="w-slide-text"<%- fxa(w.fx_text) %><%- fxd(w.eyebrow ? 2 : 1) %>><%= s.text %></p><% } %>
+                    <div class="w-hero-actions"<%- fxa(w.fx_btn) %><%- fxd(w.eyebrow ? 3 : 2) %>>
+                      <% if (s.href) { %><a class="<%= btnC(s.bst, 'primary') %>" href="<%= s.href %>"<%- target(s.href) %>><%= s.button || t('Saber más') %></a><% } %>
+                      <% if (w.socio && !s.hso) { %><% if (locals.isMember) { %><%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa w-btn-lg' }) %><% } else if (!/hazte-socio|\/s\/socios|socios/.test(String(s.href || ''))) { %><a class="<%= btnC(s.sst, 'gold') %>" href="<%= socioHref %>"><%= w.socio_text || t('Hazte socio/a') %></a><% } %><% } %>
+                    </div>
+                  </div>
+                </div>
+              <% }) %>
+              <% if (sl.length > 1 && w.arrows) { %><button type="button" class="sl-arrow sl-prev" data-w-prev aria-label="<%= t('Anterior') %>">‹</button><button type="button" class="sl-arrow sl-next" data-w-next aria-label="<%= t('Siguiente') %>">›</button><% } %>
+              <% if (sl.length > 1 && w.progress) { %><span class="sl-prog" aria-hidden="true"><i></i></span><% } %>
+              <% if (sl.length > 1 && w.dots !== false) { %><div class="w-hero-dots" role="tablist"><% sl.forEach(function (s, i) { %><button type="button" class="<%= i === 0 ? 'is-on' : '' %>" data-w-dot="<%= i %>" aria-label="<%= t('Diapositiva') %> <%= i + 1 %>"></button><% }) %></div><% } %>
+            </div>
+          <% } else if (w.type === 'card') { var ctag = w.href && !editing ? 'a' : 'div'; %>
+            <<%= ctag %> class="w-card el-card"<% if (ctag === 'a') { %> href="<%= w.href %>"<%- target(w.href) %><% } %>>
+              <% if (w.image) { %><span class="w-card-img"><img src="<%= w.image %>" alt="" loading="lazy"></span><% } else if (editing) { %><span class="w-card-img b-ph">Elige una foto</span><% } %>
+              <span class="w-card-body"><strong><%= w.title || (editing ? 'Título de la tarjeta' : '') %></strong><span><%= tok(w.text) %></span></span>
+            </<%= ctag %>>
+          <% } else if (w.type === 'participa' && WD) { var PD = WD.participation(); var PART = [
+              { type: 'votacion', title: t('Votaciones'), text: t('Decide con nosotros en las consultas de la asociación.'), cta: t('Ir a votar') },
+              { type: 'peticion', title: t('Firmas'), text: t('Apoya con tu firma las peticiones del barrio.'), cta: t('Firmar') },
+              { type: 'sugerencias', title: t('Sugerencias'), text: t('Haz llegar tus ideas, quejas y propuestas a la junta.'), cta: t('Enviar una idea') }];
+              var spaceOf = function (ty) { return (locals.navSpaces || []).filter(function (n) { return n.type === ty; })[0]; }; %>
+            <div class="w-part-cards el-part">
+              <% PART.forEach(function (p) { var sp = spaceOf(p.type); if (!sp) return; var open = PD.openByType[p.type] || 0; %>
+                <a class="w-part-card w-part-<%= p.type %>" href="<%= spaceUrl(sp.slug) %>">
+                  <span class="w-part-icon"><%- icon(p.type, 26) %></span>
+                  <span class="w-part-body"><strong><%= p.title %></strong><span><%= p.text %></span><em><%= open ? open + ' ' + (open === 1 ? t('abierta ahora') : t('abiertas ahora')) : p.cta %> →</em></span>
+                </a>
+              <% }) %>
+            </div>
+          <% } else if (w.type === 'events' && WD) { var EV = WD.events(w.count); %>
+            <%- whead(Object.assign({}, w, { title: EV.past && w.title === t('Próximos eventos') ? t('Últimos eventos') : w.title })) %>
+            <% if (EV.list.length) { %><div class="ev-cards">
+              <% EV.list.forEach(function (e) { var d = new Date(e.starts_at); %>
+                <a class="ev-card" href="<%= portalUrl('/agenda/' + e.id) %>">
+                  <span class="ev-card-img <%= e.image ? '' : 'ev-card-noimg' %>"><% if (e.image) { %><img src="<%= e.image %>" alt="" loading="lazy"><% } %></span>
+                  <span class="ev-date"><strong><%= d.toLocaleDateString(dateLocale, { day: 'numeric', timeZone: 'Europe/Madrid' }) %></strong><%= MES[Number(d.toLocaleDateString('en-US', { month: 'numeric', timeZone: 'Europe/Madrid' })) - 1] %><small><%= d.getFullYear() %></small></span>
+                  <span class="ev-card-body"><strong><%= e.title %></strong><span><%= e.location || '' %></span></span>
+                </a>
+              <% }) %>
+            </div><% } else if (editing) { %><div class="b-ph">Aquí salen los eventos de la Agenda (ahora no hay ninguno)</div><% } %>
+          <% } else if (w.type === 'items' && WD) { var PD2 = WD.participation(); %>
+            <%- whead(w) %>
+            <% if (PD2.items.length) { %>
+              <div class="w-items">
+                <% PD2.items.slice(0, w.count).forEach(function (i) { %>
+                  <a class="w-item" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>">
+                    <span class="w-item-type w-type-<%= i.type %>"><%- icon(i.type, 15) %><%= TYPES[i.type].short %></span>
+                    <strong><%= i.title %></strong>
+                    <span class="w-item-meta"><% if (i.type === 'peticion') { %><%= i.n_signatures %> <%= t('firmas') %><% } else if (i.type === 'votacion') { %><%= i.n_ballots %> <%= t('votos') %><% } else { %><%= t('Abierto a propuestas') %><% } %><% if (i.closes_at) { %> · <%= t('cierra el') %> <%= fmtDay(i.closes_at) %><% } %></span>
+                  </a>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <div class="w-empty"><%= t('Ahora mismo no hay consultas abiertas.') %> <a href="<%= locals.vecinosUrl || '/registro' %>"><%= t('Regístrate gratis') %></a> <%= t('y te enterarás de las próximas.') %></div>
+            <% } %>
+            <% if (w.stats && PD2.community.vecinos >= 25) { %>
+            <ul class="w-stats">
+              <li><strong><%= PD2.community.vecinos %></strong><span><%= t('vecinos registrados') %></span></li>
+              <li><strong><%= PD2.community.socios %></strong><span><%= t('socios') %></span></li>
+              <li><strong><%= PD2.community.firmas %></strong><span><%= t('firmas recogidas') %></span></li>
+            </ul>
+            <% } %>
+          <% } else if (w.type === 'pages' && WD) { var PG = w.parent ? WD.pages(w.parent, w.count) : (locals.page && page.id ? WD.children(page.id).slice(0, w.count) : []); %>
+            <%- whead(w) %>
+            <% if (PG.length) { %><div class="w-cards">
+              <% PG.forEach(function (e) { %>
+                <% var eh = e.href || portalUrl('/web/' + e.slug); var ex = isExternal(eh); %>
+                <a class="w-card <%= e.hero_image ? '' : 'w-card-plain' %>" href="<%= eh %>"<%- ex ? ' target="_blank" rel="noopener noreferrer"' : '' %>>
+                  <% if (e.hero_image) { %><span class="w-card-img"><img src="<%= e.hero_image %>" alt="" loading="lazy"></span><% } %>
+                  <span class="w-card-body"><strong><%= e.title %><%= ex ? ' ↗' : '' %></strong><% if (e.summary) { %><span><%= e.summary %></span><% } else if (ex) { %><span><%= t('Se abre en la web del Ayuntamiento de Piera.') %></span><% } %></span>
+                </a>
+              <% }) %>
+            </div><% } else if (editing) { %><div class="b-ph">Aquí salen las subpáginas (ahora no hay ninguna)</div><% } %>
+          <% } else if (w.type === 'aside') { %>
+            <% if (w.part === 'nav') { var NV = WD && locals.page && page.id ? WD.nav(page.id) : null; %>
+              <% if (NV) { %><nav class="w-aside-card w-aside-nav" aria-label="<%= NV.title %>"><h2><%= NV.title %></h2><ul>
+                <% NV.items.forEach(function (s) { %><li><a class="<%= s.id === page.id ? 'on' : '' %>" href="<%= s.href %>"><%= s.title %></a></li><% }) %>
+              </ul></nav><% } else if (editing) { %><div class="b-ph">Menú de la sección: sale en las páginas que están dentro de un apartado</div><% } %>
+            <% } else if (w.part === 'socio') { %>
+              <% if (locals.isMember) { %>
+                <div class="w-aside-card w-aside-socio w-aside-member">
+                  <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+                  <h2>✓ <%= t('Eres socio/a') %></h2>
+                  <p><%= t('Gracias por tu apoyo. Únete al grupo de WhatsApp de socios.') %></p>
+                  <%- include('../partials/wa-socios', { cls: 'w-btn w-btn-wa', label: t('Unirme al WhatsApp') }) %>
+                </div>
+              <% } else { %>
+                <div class="w-aside-card w-aside-socio">
+                  <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="" width="56" height="56">
+                  <h2><%= t('Hazte socio/a') %></h2>
+                  <p><%- t('ASIDE_SOCIO').replace('{fee}', WD ? WD.feeText() : '') %></p>
+                  <a class="w-btn w-btn-primary" href="<%= locals.sociosUrl || portalUrl('/hazte-socio') %>"><%= t('Quiero ser socio/a') %></a>
+                </div>
+              <% } %>
+            <% } else { %>
+              <div class="w-aside-card">
+                <h2><%= t('Contacto') %></h2>
+                <ul class="w-contact">
+                  <li>C/ de l'Associació, 12 · Can Bonastre</li>
+                  <% if (site.contact_phone) { %><li><a href="tel:+34<%= String(site.contact_phone).replace(/[^0-9]/g, '') %>"><%= site.contact_phone %></a></li><% } %>
+                  <% if (site.contact_email) { %><li><a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></li><% } %>
+                </ul>
+              </div>
+            <% } %>
+          <% } else if (w.type === 'divider') { %>
+            <hr class="el-hr el-hr-<%= w.style %>" style="width: <%= w.width %>%<% if (w.color) { %>; border-color: <%= w.color %><% } %>">
+          <% } else if (w.type === 'spacer') { %>
+            <div class="el-space" style="height: <%= w.size %>px"></div>
+          <% } %>
+        </div>
+        <% }) %>
+        <% if (editing && !c.widgets.length) { %><div class="r-col-empty">Arrastra aquí un elemento</div><% } %>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>

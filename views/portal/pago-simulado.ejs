@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<section class="card narrow center sim-checkout">
+  <p class="tag">Pasarela de pruebas · no se cobra dinero real</p>
+  <h1><%= fmtMoney(m.fee_cents) %></h1>
+  <p class="muted">Cuota anual de socio/a · <%= site.legal_name %></p>
+  <div class="notice small" style="text-align:left">
+    En producción, aquí se abrirá la página segura de la pasarela (Stripe, Redsys…), donde el vecino introduce su tarjeta y su banco puede pedirle confirmación.
+    Esta simulación no pide ni guarda datos de tarjeta: al pulsar «Pagar» se registra el pago con una tarjeta ficticia VISA •••• 4242.
+  </div>
+  <form method="post" class="actions" style="justify-content:center">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" type="submit" name="accion" value="pagar">Pagar <%= fmtMoney(m.fee_cents) %></button>
+    <button class="btn btn-ghost" type="submit" name="accion" value="cancelar">Cancelar</button>
+  </form>
+</section>
+<%- include('../partials/footer') %>

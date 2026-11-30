@@ -1,16 +1,21 @@
 <%- include('../partials/admin-top') %>
 <div class="page-head">
   <h1>Escritorio</h1>
-  <a class="btn" href="/admin/espacios/nuevo">+ Nuevo espacio</a>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/votos/nuevo">+ Votación</a>
+    <a class="btn btn-ghost" href="/admin/firmas/nuevo">+ Petición de firmas</a>
+    <a class="btn" href="/admin/espacios/nuevo">+ Nuevo espacio</a>
+  </div>
 </div>
 
 <div class="stats">
   <a class="stat" href="/admin/vecinos?estado=activo"><span class="stat-n"><%= stats.vecinos %></span><span>Vecinos validados</span></a>
   <a class="stat <%= stats.pendientes ? 'stat-alert' : '' %>" href="/admin/vecinos?estado=pendiente"><span class="stat-n"><%= stats.pendientes %></span><span>Pendientes de validar</span></a>
+  <a class="stat" href="/admin/socios?estado=activo"><span class="stat-n"><%= stats.socios %></span><span>Socios al corriente</span></a>
   <a class="stat" href="/admin/espacios"><span class="stat-n"><%= stats.espacios %></span><span>Espacios activos</span></a>
-  <div class="stat"><span class="stat-n"><%= stats.firmas %></span><span>Firmas recogidas</span></div>
-  <div class="stat"><span class="stat-n"><%= stats.votos %></span><span>Votos emitidos</span></div>
-  <div class="stat <%= stats.sugerencias ? 'stat-alert' : '' %>"><span class="stat-n"><%= stats.sugerencias %></span><span>Sugerencias nuevas</span></div>
+  <a class="stat" href="/admin/firmas"><span class="stat-n"><%= stats.firmas %></span><span>Firmas recogidas</span></a>
+  <a class="stat" href="/admin/votos"><span class="stat-n"><%= stats.votos %></span><span>Votos emitidos</span></a>
+  <a class="stat <%= stats.sugerencias ? 'stat-alert' : '' %>" href="/admin/sugerencias?estado=nueva"><span class="stat-n"><%= stats.sugerencias %></span><span>Sugerencias nuevas</span></a>
 </div>
 
 <div class="cols">

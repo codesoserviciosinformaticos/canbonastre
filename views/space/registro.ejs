@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<section class="hero hero-space">
+  <span class="tag"><%= t(typeInfo.label) %></span>
+  <h1><%= space.title %></h1>
+  <% if (space.description) { %><div class="lead"><%- paragraphs(space.description) %></div><% } %>
+  <p class="fee-pill"><%- t('<strong>Registro gratuito</strong> · sin cuota y sin ningún pago') %></p>
+</section>
+
+<div class="cols cols-main">
+  <section class="card">
+    <% if (site.vote_electorate_default === 'socios') { %>
+      <div class="notice vote-notice">🗳 <%- t('VOTE_SOCIOS_ONLY') %> <% if (locals.sociosUrl) { %><a href="<%= sociosUrl %>"><%= t('Hazte socio/a') %> →</a><% } %></div>
+    <% } else { %>
+      <div class="notice notice-ok vote-notice">🗳 <%- t('VOTE_NEIGHBOURS') %></div>
+    <% } %>
+    <% if (user) { %>
+      <h2><%= t('Tus datos de vecino/a') %></h2>
+      <p class="muted"><%= t('Estás registrado/a como') %> <strong><%= user.name %></strong> (<%= user.email %>) ·
+        <span class="badge badge-<%= user.status %>"><%= user.status === 'activo' ? t('Validado/a') : user.status === 'pendiente' ? t('Pendiente de validación') : user.status %></span></p>
+      <p class="small"><%= t('Puedes completar o corregir tus datos de vivienda:') %></p>
+    <% } else { %>
+      <h2><%= t('Regístrate como vecino/a') %></h2>
+      <p class="muted"><%= t('Crea tu cuenta para participar en las iniciativas del barrio.') %><% if (site.auto_approve !== '1') { %> <%= t('La junta comprobará tus datos antes de validarla.') %><% } %></p>
+    <% } %>
+    <form method="post" action="<%= base %>/alta" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <%- include('../partials/neighbor-fields', { withAccount: !user, minAge: 14 }) %>
+      <%- include('../partials/consent', { ctx: 'registro', ageText: user ? null : (lang === 'ca' ? 'tinc com a mínim 14 anys' : 'tengo al menos 14 años') }) %>
+      <button class="btn btn-block" type="submit"><%= user ? t('Guardar mis datos') : t('Registrarme') %></button>
+    </form>
+    <% if (!user) { %><p class="small"><%= t('¿Ya tienes cuenta?') %> <a href="/entrar?next=<%= encodeURIComponent(currentUrl) %>"><%= t('Entra') %></a>.</p><% } %>
+  </section>
+
+  <aside>
+    <% if (locals.sociosUrl) { %>
+    <div class="card socio-pitch">
+      <p class="eyebrow"><%= t('Da un paso más') %></p>
+      <h3><%= t('Ayuda a decidir el futuro de Can Bonastre') %></h3>
+      <p class="socio-pitch-lead"><%- t('Como socio/a <strong>participas en las decisiones de la asociación</strong>: qué pedimos al Ayuntamiento, en qué invertimos los recursos y cómo mejoramos el barrio.') %></p>
+      <ul class="ticks">
+        <li><%- t('<strong>Tu opinión cuenta:</strong> consultas y votaciones sobre los asuntos del barrio.') %></li>
+        <li><%- t('<strong>Más fuerza ante el Ayuntamiento de Piera:</strong> cuantos más socios, más peso tienen nuestras peticiones.') %></li>
+        <li><%= t('Alumbrado, limpieza e instalaciones: seguimos de cerca lo que necesita el barrio.') %></li>
+        <li><%- t('La <strong>Fiesta Mayor</strong>, verbenas y espectáculos para toda la familia.') %></li>
+        <li><%- t('<strong>Actividades gratuitas</strong> para los más pequeños.') %></li>
+        <li><%- t('El <strong>local social</strong>, también para tus celebraciones.') %></li>
+      </ul>
+      <div class="socio-pitch-price"><strong><%= fmtMoney(site.fee_cents) %></strong> <%= t('al año · cubre a toda tu familia') %></div>
+      <a class="btn btn-gold btn-block" href="<%= sociosUrl %>"><%= t('Quiero ser socio/a') %></a>
+      <p class="hint center"><%= t('Registrarte como vecino/a es gratis. Hacerte socio/a es opcional.') %></p>
+    </div>
+    <% } %>
+    <div class="card">
+      <h3><%= t('¿Por qué te pedimos estos datos?') %></h3>
+      <ul class="plain small">
+        <li><strong><%= t('Dirección y personas en la vivienda:') %></strong> <%= t('para saber que vives en Can Bonastre y conocer cuántos vecinos representa la asociación.') %></li>
+        <li><strong><%= t('DNI/NIE:') %></strong> <%= t('para que cada persona tenga una sola cuenta y nadie pueda votar dos veces. Nunca se publica.') %></li>
+        <li><strong><%= t('Referencia catastral (opcional):') %></strong> <%= t('ayuda a validar la vivienda sin pedirte documentos.') %></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

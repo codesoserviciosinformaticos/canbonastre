@@ -1,0 +1,95 @@
+<%- include('../partials/admin-top') %>
+<% var eur = function (c) { return fmtMoney(c || 0); };
+   var SRC = { cuota: 'Cuota', felino: 'Felino', donacion: 'Donación', manual: 'Manual' };
+   var qs = 'anio=' + f.anio + '&desde=' + f.desde + '&hasta=' + f.hasta + '&tipo=' + f.tipo + '&categoria=' + encodeURIComponent(f.categoria) + '&q=' + encodeURIComponent(f.q);
+   var maxM = Math.max.apply(null, months.map(function (m) { return Math.max(m.ingresos, m.gastos); }).concat([1])); %>
+<div class="page-head">
+  <div>
+    <h1><%= f.tipo === 'gasto' ? 'Gastos' : f.tipo === 'ingreso' ? 'Ingresos' : 'Contabilidad' %></h1>
+    <p class="muted"><%= f.tipo === 'gasto' ? 'Todos los gastos de la asociación, con su justificante.' : f.tipo === 'ingreso' ? 'Todos los ingresos: cuotas, donaciones y Can Bonastre Felino se apuntan solos; el resto, a mano.' : 'Libro de ingresos y gastos de la asociación. Las cuotas, las donaciones y Can Bonastre Felino se apuntan solas.' %></p>
+  </div>
+  <div class="actions">
+    <a class="btn<%= f.tipo === 'ingreso' ? ' btn-ghost' : '' %>" href="/admin/contabilidad/nuevo?tipo=gasto">+ Gasto</a>
+    <a class="btn<%= f.tipo === 'ingreso' ? '' : ' btn-ghost' %>" href="/admin/contabilidad/nuevo?tipo=ingreso">+ Ingreso</a>
+  </div>
+</div>
+
+<form method="get" class="filters card acc-years">
+  <% years.forEach(function (y) { %><a class="chip <%= y === f.anio ? 'on' : '' %>" href="?anio=<%= y %><%= f.tipo ? '&tipo=' + f.tipo : '' %>"><%= y %></a><% }) %>
+</form>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= eur(saldoInicial) %></span><span>Saldo a 1 de enero</span></div>
+  <div class="stat stat-ok"><span class="stat-n"><%= eur(year.ingresos) %></span><span>Ingresos <%= f.anio %></span></div>
+  <div class="stat stat-alert"><span class="stat-n"><%= eur(year.gastos) %></span><span>Gastos <%= f.anio %></span></div>
+  <div class="stat <%= year.resultado < 0 ? 'stat-alert' : 'stat-ok' %>"><span class="stat-n"><%= eur(year.resultado) %></span><span>Resultado del año</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(saldoInicial + year.resultado) %></span><span>Saldo actual (caja + banco)</span></div>
+  <div class="stat"><span class="stat-n"><%= gifts.n %></span><span>Donaciones puntuales (<%= eur(gifts.year) %> este año)</span></div>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Mes a mes · <%= f.anio %></h2>
+    <div class="acc-chart" role="img" aria-label="Ingresos y gastos por mes">
+      <% months.forEach(function (m, i) { %>
+        <div class="acc-col" title="<%= m.m %>: ingresos <%= eur(m.ingresos) %>, gastos <%= eur(m.gastos) %>">
+          <div class="acc-bars"><span class="acc-in" style="height: <%= Math.round(m.ingresos * 100 / maxM) %>%"></span><span class="acc-out" style="height: <%= Math.round(m.gastos * 100 / maxM) %>%"></span></div>
+          <small><%= ['E','F','M','A','M','J','J','A','S','O','N','D'][i] %></small>
+        </div>
+      <% }) %>
+    </div>
+    <p class="small muted"><span class="acc-key acc-in"></span> Ingresos <span class="acc-key acc-out"></span> Gastos</p>
+  </section>
+  <section class="card">
+    <h2>Por categoría · <%= f.anio %></h2>
+    <table class="table"><tbody>
+      <% Object.keys(year.porCategoria.ingreso).forEach(function (k) { %><tr><td><span class="badge badge-activo badge-text">Ingreso</span> <%= k %></td><td class="num"><%= eur(year.porCategoria.ingreso[k]) %></td></tr><% }) %>
+      <% Object.keys(year.porCategoria.gasto).forEach(function (k) { %><tr><td><span class="badge badge-bloqueado badge-text">Gasto</span> <%= k %></td><td class="num">−<%= eur(year.porCategoria.gasto[k]) %></td></tr><% }) %>
+      <% if (!year.n) { %><tr><td class="muted">Sin movimientos este año.</td><td></td></tr><% } %>
+    </tbody></table>
+  </section>
+</div>
+
+<form method="get" class="filters card">
+  <input type="hidden" name="anio" value="<%= f.anio %>">
+  <label class="small">Desde <input type="date" name="desde" value="<%= f.desde %>"></label>
+  <label class="small">Hasta <input type="date" name="hasta" value="<%= f.hasta %>"></label>
+  <select name="tipo" aria-label="Tipo"><option value="">Ingresos y gastos</option><option value="ingreso" <%= f.tipo === 'ingreso' ? 'selected' : '' %>>Solo ingresos</option><option value="gasto" <%= f.tipo === 'gasto' ? 'selected' : '' %>>Solo gastos</option></select>
+  <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>
+    <% ['ingreso', 'gasto'].forEach(function (k) { %><optgroup label="<%= k === 'ingreso' ? 'Ingresos' : 'Gastos' %>"><% CATEGORIES[k].forEach(function (c) { %><option <%= f.categoria === c ? 'selected' : '' %>><%= c %></option><% }) %></optgroup><% }) %>
+  </select>
+  <input name="q" value="<%= f.q %>" placeholder="Buscar concepto, tercero, NIF…" aria-label="Buscar">
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+  <a class="btn btn-sm btn-ghost" href="/admin/contabilidad/movimientos.csv?<%= qs %>">Exportar libro (CSV)</a>
+</form>
+
+<section class="card">
+  <h2>Movimientos <span class="muted small">(<%= rows.length %> · ingresos <%= eur(sum.ingresos) %> · gastos <%= eur(sum.gastos) %> · resultado <%= eur(sum.resultado) %>)</span></h2>
+  <div class="table-wrap"><table class="table acc-table">
+    <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Tercero</th><th class="num">Importe</th><th></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="6" class="muted">No hay movimientos con estos filtros.</td></tr><% } %>
+      <% rows.forEach(function (r) { %>
+        <tr>
+          <td class="nowrap small"><%= r.date.split('-').reverse().join('/') %></td>
+          <td><%= r.concept %><% if (r.ref) { %><br><span class="small muted"><%= r.ref %></span><% } %></td>
+          <td class="small"><%= r.category %> <span class="badge badge-archivado badge-text"><%= SRC[r.source] %></span></td>
+          <td class="small"><%= r.counterparty || '' %><%= r.nif ? ' · ' + r.nif : '' %></td>
+          <td class="num nowrap <%= r.kind === 'gasto' ? 'acc-neg' : 'acc-pos' %>"><%= r.kind === 'gasto' ? '−' : '' %><%= eur(r.amount_cents) %></td>
+          <td class="nowrap small">
+            <% if (r.receipt) { %><a href="/admin/contabilidad/justificante/<%= r.receipt %>" target="_blank" rel="noopener" title="Ver justificante">📎</a><% } %>
+            <% if (r.source === 'manual') { %><a href="/admin/contabilidad/apunte/<%= r.ledgerId %>">Editar</a><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+
+<% if (closures.length) { %>
+<section class="card">
+  <h2>Últimos cierres</h2>
+  <ul class="plain small"><% closures.forEach(function (c) { var ct = JSON.parse(c.totals); %><li><a href="/admin/contabilidad/cierres/<%= c.id %>"><strong><%= c.label %></strong></a> · resultado <%= eur(ct.resultado) %> · cerrado el <%= fmtDay(c.closed_at) %></li><% }) %></ul>
+</section>
+<% } %>
+<%- include('../partials/admin-bottom') %>

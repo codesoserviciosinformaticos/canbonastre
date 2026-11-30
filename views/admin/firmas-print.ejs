@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= kind === 'pliegos' ? 'Pliego de firmas' : 'Certificado de la recogida' %> · <%= item.title %></title>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+<style>
+  @page { size: A4 <%= kind === 'pliegos' ? 'landscape' : 'portrait' %>; margin: 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #111; margin: 0; font-size: 10.5pt; line-height: 1.4; background: #eceae6; }
+  .sheet { background: #fff; max-width: <%= kind === 'pliegos' ? '297mm' : '210mm' %>; margin: 16px auto; padding: 14mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .bar { position: sticky; top: 0; background: #1d2426; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px; z-index: 2; }
+  .bar button, .bar a { background: #d4a84f; color: #2b1d05; border: 0; padding: 8px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 14px; }
+  .bar form { display: inline-flex; gap: 6px; align-items: center; }
+  .bar input { width: 60px; padding: 6px; border-radius: 6px; border: 0; }
+  header.doc { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #a3141b; padding-bottom: 8px; margin-bottom: 10px; }
+  header.doc img { width: 46px; height: 46px; }
+  header.doc .org { font-size: 9pt; color: #444; }
+  header.doc .org strong { display: block; font-size: 11pt; color: #a3141b; }
+  h1 { font-size: 14pt; margin: 6px 0 2px; }
+  .meta { font-size: 9.5pt; color: #333; margin: 0 0 8px; }
+  .text { font-size: 9.5pt; border: 1px solid #ccc; border-radius: 4px; padding: 6px 8px; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th, td { border: 1px solid #555; padding: 4px 5px; vertical-align: top; text-align: left; }
+  th { background: #f1ece4; font-size: 8.5pt; }
+  td.n { width: 26px; text-align: center; }
+  td.sig { width: 42mm; padding: 1px 3px; }
+  .sig-img { display: block; max-width: 40mm; max-height: 9mm; margin: 0 auto; }
+  .sig-note { display: block; font-size: 6pt; color: #555; text-align: center; }
+  tbody tr { height: 9.5mm; page-break-inside: avoid; }
+  .legal { font-size: 7.5pt; color: #333; margin-top: 8px; border-top: 1px solid #ccc; padding-top: 6px; }
+  .cert dl { display: grid; grid-template-columns: 52mm 1fr; gap: 3px 10px; margin: 8px 0 12px; }
+  .cert dt { font-weight: 700; }
+  .cert dd { margin: 0; }
+  .hash { font-family: Consolas, monospace; font-size: 8pt; word-break: break-all; }
+  .small { font-size: 8.5pt; color: #555; }
+  .cert-h2 { font-size: 11.5pt; margin: 14px 0 6px; color: #a3141b; }
+  .cert-intro { font-size: 9pt; color: #555; margin: 0 0 4px; }
+  .cert-text { border: 1px solid #ccc; border-left: 3px solid #a3141b; background: #faf8f4; padding: 6px 12px; font-size: 9.5pt; }
+  .cert-text p { margin: 5px 0; }
+  .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 18mm; }
+  .signs div { border-top: 1px solid #333; padding-top: 4px; font-size: 9pt; text-align: center; }
+  .ok { color: #1e7a45; font-weight: 700; }
+  @media print { body { background: #fff; } .bar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<%
+  var M = MODALIDADES[reqs.modalidad];
+  var signed = rows.filter(function (r) { return r.paper_signed_at; }).length;
+  var cols = [['Nombre y apellidos', ''], ['DNI / NIE', '']];
+  if (reqs.nationality) cols.push(['Nacionalidad', '']);
+  if (reqs.birth) cols.push(['Fecha de nacimiento', '']);
+  cols.push([reqs.modalidad === 'iniciativa' ? 'Domicilio de empadronamiento (Piera)' : 'Domicilio', '']);
+  var dmy = function (iso) { return iso ? iso.slice(0, 10).split('-').reverse().join('/') : ''; };
+  var perPage = 12;
+  var all = rows.map(function (r) { return r; });
+  for (var b = 0; b < blank; b++) all.push(null);
+  var pages = [];
+  for (var i = 0; i < Math.max(1, all.length); i += perPage) pages.push(all.slice(i, i + perPage));
+%>
+<div class="bar">
+  <span><strong><%= kind === 'pliegos' ? 'Pliegos de firma' : 'Certificado de la recogida' %></strong> · <%= item.title %></span>
+  <span>
+    <% if (kind === 'pliegos') { %>
+      <form method="get"><label for="vacias">Filas en blanco</label><input id="vacias" name="vacias" type="number" min="0" max="500" value="<%= blank %>"><button type="submit">Actualizar</button></form>
+    <% } %>
+    <button type="button" data-print>Imprimir o guardar en PDF</button>
+  </span>
+</div>
+
+<% if (kind === 'pliegos') { %>
+  <% pages.forEach(function (page, pi) { %>
+  <section class="sheet" style="<%= pi < pages.length - 1 ? 'page-break-after: always' : '' %>">
+    <header class="doc">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="">
+      <div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %></div>
+    </header>
+    <h1><%= item.title %></h1>
+    <p class="meta"><%= M.short %> · Destinatario: <strong><%= reqs.destinatario %></strong> · Pliego <%= pi + 1 %> de <%= pages.length %></p>
+    <% if (pi === 0) { %>
+      <div class="text"><strong>Objeto:</strong> <%= item.summary || String(item.body || '').slice(0, 600) %><%= !item.summary && String(item.body || '').length > 600 ? '…' : '' %></div>
+    <% } %>
+    <% if (reqs.declaration) { %><p class="meta">Las personas firmantes declaran bajo su responsabilidad que están empadronadas en Piera, que tienen <%= reqs.minAge %> años o más y derecho a participar, y que los datos son ciertos.</p><% } %>
+    <table>
+      <thead><tr><th>Nº</th><% cols.forEach(function (c) { %><th><%= c[0] %></th><% }) %><th>Firma</th></tr></thead>
+      <tbody>
+        <% page.forEach(function (r, ri) { var n = pi * perPage + ri + 1; %>
+          <tr>
+            <td class="n"><%= n %></td>
+            <td><%= r ? r.name : '' %></td>
+            <td><%= r ? (r.dni || '') : '' %></td>
+            <% if (reqs.nationality) { %><td><%= r ? (r.nationality || '') : '' %></td><% } %>
+            <% if (reqs.birth) { %><td><%= r ? dmy(r.birth_date) : '' %></td><% } %>
+            <td><%= r ? (r.address || '') : '' %></td>
+            <td class="sig"><% if (r && r.signature_png) { %><img src="<%= r.signature_png %>" alt="" class="sig-img"><span class="sig-note">Firmado en el portal <%= dmy(r.created_at) %></span><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="legal"><strong>Protección de datos.</strong> Responsable: <%= site.legal_name %> (NIF <%= site.legal_nif %>). Finalidad: presentar esta <%= reqs.modalidad === 'iniciativa' ? 'iniciativa' : 'petición' %> ante <%= reqs.destinatario %>, que podrá comprobar las firmas<%= reqs.modalidad === 'iniciativa' ? ' con el padrón municipal' : '' %>. Legitimación: consentimiento de cada firmante. Destinatarios: <%= reqs.destinatario %>. Conservación: hasta <%= Math.round(reqs.retainDays / 30) %> meses después del cierre de la recogida. Derechos de acceso, rectificación, supresión y otros<%= site.contact_email ? ' en ' + site.contact_email : '' %>; reclamaciones ante la AEPD (aepd.es). Más información en la política de privacidad del portal.</p>
+  </section>
+  <% }) %>
+<% } else { %>
+  <section class="sheet cert">
+    <header class="doc">
+      <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="">
+      <div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %></div>
+    </header>
+    <h1>Certificado de la recogida de firmas</h1>
+    <dl>
+      <dt>Petición</dt><dd><%= item.title %></dd>
+      <dt>Modalidad</dt><dd><%= M.short %></dd>
+      <dt>Destinatario</dt><dd><%= reqs.destinatario %></dd>
+      <dt>Periodo de recogida</dt><dd><%= item.opens_at ? fmtDate(item.opens_at) : fmtDate(item.created_at) %> — <%= item.closes_at ? fmtDate(item.closes_at) : 'sin fecha de cierre' %></dd>
+      <dt>Firmas en el portal</dt><dd><%= rows.length %> (cada una con fecha y hora, una por email<%= reqs.dni ? ' y con DNI/NIE validado en su formato' : '' %>)</dd>
+      <% if (reqs.paper) { %><dt>Firmadas a mano en pliego</dt><dd class="<%= signed ? 'ok' : '' %>"><%= signed %></dd><% } %>
+      <dt>Emitido</dt><dd><%= fmtDate(generated) %></dd>
+      <dt>Huella de integridad (SHA-256)</dt><dd class="hash"><%= hash %></dd>
+    </dl>
+    <h2 class="cert-h2">1. Exposición y petición</h2>
+    <p class="cert-intro">Texto íntegro que se mostró a cada firmante en el portal, junto al formulario, antes de firmar:</p>
+    <div class="cert-text">
+      <% if (item.summary) { %><p><strong><%= item.summary %></strong></p><% } %>
+      <%- paragraphs(item.body) %>
+    </div>
+    <h2 class="cert-h2">2. Certificación</h2>
+    <p>D./D.ª ______________________________________, Secretario/a de la <%= site.legal_name %>, con el visto bueno de su Presidente/a, <strong>CERTIFICA</strong> que la presente relación recoge <strong><%= rows.length %> firma<%= rows.length === 1 ? '' : 's' %></strong> de apoyo a la petición expuesta en el apartado anterior, dirigida a <%= reqs.destinatario %>, obtenidas a través del portal vecinal de la asociación entre las fechas indicadas; que cada firmante leyó el texto de la petición, aceptó expresamente el tratamiento de sus datos para esta finalidad y declaró que los datos aportados son ciertos; <% if (rows.some(function (r) { return r.confirm_ip_hash || (r.confirmed_at && r.confirmed_at !== r.created_at); })) { %>que cada firma fue confirmada por su firmante pulsando un enlace personal e intransferible enviado a su dirección de correo electrónico (se indica la fecha y hora de cada confirmación), sin la cual la firma no se computa;<% } %> y que la lista no ha sido alterada desde su emisión, como acredita la huella de integridad.</p>
+    <p class="small">La huella permite comprobar que la lista de firmas no se ha modificado desde la emisión de este certificado: si se recalcula con los mismos datos, debe coincidir.</p>
+    <h2 class="cert-h2">3. Relación de firmantes</h2>
+    <table>
+      <thead><tr><th>Nº</th><th>Fecha y hora</th><th>Confirmada por correo</th><th>Nombre y apellidos</th><th>DNI / NIE</th><% if (reqs.birth) { %><th>Nacimiento</th><% } %><th>Domicilio</th><% if (reqs.drawn) { %><th>Firma</th><% } %><% if (reqs.paper) { %><th>Pliego</th><% } %></tr></thead>
+      <tbody>
+        <% if (!rows.length) { %><tr><td colspan="7">No hay firmas.</td></tr><% } %>
+        <% rows.forEach(function (r, i) { %>
+          <tr>
+            <td class="n"><%= i + 1 %></td><td><%= fmtDate(r.created_at) %></td><td><%= r.confirmed_at && r.confirmed_at !== r.created_at ? fmtDate(r.confirmed_at) : '—' %></td><td><%= r.name %></td><td><%= r.dni || '' %></td>
+            <% if (reqs.birth) { %><td><%= dmy(r.birth_date) %></td><% } %>
+            <td><%= r.address || '' %></td>
+            <% if (reqs.drawn) { %><td class="sig"><% if (r.signature_png) { %><img src="<%= r.signature_png %>" alt="" class="sig-img"><% } %></td><% } %>
+            <% if (reqs.paper) { %><td><%= r.paper_signed_at ? 'Firmado ' + dmy(r.paper_signed_at) : '—' %></td><% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <div class="signs">
+      <div>El/La Secretario/a<br><span class="small">Nombre y DNI:</span></div>
+      <div>Vº Bº El/La Presidente/a<br><span class="small">Nombre y DNI:</span></div>
+    </div>
+    <p class="legal">En <%= (site.legal_address && /Piera/i.test(site.legal_address)) ? 'Piera' : '__________' %>, a la fecha de la firma. Puede firmarse a mano tras imprimirlo o electrónicamente sobre el PDF (certificado digital de cada firmante).</p>
+    <p class="legal">Documento con datos personales: entrégalo solo a <%= reqs.destinatario %> y destrúyelo cuando ya no sea necesario.</p>
+  </section>
+<% } %>
+</body>
+</html>

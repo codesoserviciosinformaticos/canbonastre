@@ -1,0 +1,103 @@
+<%- include('../partials/admin-top') %>
+<% var isNew = !ev.id; var d10 = function (iso) { return iso ? toLocalInput(iso).slice(0, 10) : ''; }; %>
+<p class="small"><a href="/admin/agenda">← Agenda</a></p>
+<h1><%= isNew ? 'Nuevo evento' : ev.title %></h1>
+<form method="post" action="/admin/agenda<%= isNew ? '' : '/' + ev.id %>" class="form web-form-grid" data-event-form>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div>
+  <section class="card">
+    <div class="field"><label for="title">Título</label><input id="title" name="title" required maxlength="200" value="<%= ev.title || '' %>"></div>
+    <label class="check"><input type="checkbox" name="all_day" value="1" <%= ev.all_day ? 'checked' : '' %> data-allday> <span>Todo el día (sin hora)</span></label>
+    <div class="grid2" data-times <%= ev.all_day ? 'hidden' : '' %>>
+      <div class="field"><label for="starts_at">Empieza</label><input id="starts_at" name="starts_at" type="datetime-local" value="<%= toLocalInput(ev.starts_at) %>"></div>
+      <div class="field"><label for="ends_at">Termina <span class="opt">(opcional)</span></label><input id="ends_at" name="ends_at" type="datetime-local" value="<%= toLocalInput(ev.ends_at) %>"></div>
+    </div>
+    <div class="grid2" data-dates <%= ev.all_day ? '' : 'hidden' %>>
+      <div class="field"><label for="start_date">Día</label><input id="start_date" name="start_date" type="date" value="<%= d10(ev.starts_at) %>"></div>
+      <div class="field"><label for="end_date">Hasta <span class="opt">(si dura varios días)</span></label><input id="end_date" name="end_date" type="date" value="<%= d10(ev.ends_at) %>"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="location">Lugar</label><input id="location" name="location" maxlength="200" placeholder="Local social de la AAVV Can Bonastre" value="<%= ev.location || '' %>"></div>
+      <div class="field"><label for="map_url">Ubicación en Google Maps <span class="opt">(enlace)</span></label>
+        <div class="inline-form"><input id="map_url" name="map_url" type="url" maxlength="600" placeholder="https://maps.app.goo.gl/…" value="<%= ev.map_url || '' %>">
+          <a class="btn btn-sm btn-ghost" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" data-map-search title="Busca el lugar en Google Maps, pulsa «Compartir» y copia el enlace">Buscar ↗</a></div>
+        <span class="hint">En Google Maps: busca el sitio → «Compartir» → «Copiar enlace» y pégalo aquí. En la web saldrá el botón «Cómo llegar».</span></div>
+    </div>
+    <div class="field">
+      <label>Descripción</label>
+      <div class="rich-lg" data-rich-target="description" data-csrf="<%= csrf %>" data-rich-full></div>
+      <span class="hint">Puedes pegar texto desde Word o una web, y arrastrar o pegar imágenes. «⛶» abre el editor a pantalla completa (Esc para salir).</span>
+      <textarea name="description" hidden data-rich-source="description"><%= ev.description || '' %></textarea>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Precio</h2>
+    <div class="grid2">
+      <div class="field"><label for="price_member">Socios y socias (€)</label><input id="price_member" name="price_member" inputmode="decimal" placeholder="0 = gratis" value="<%= ev.price_member_cents != null ? (ev.price_member_cents / 100).toFixed(2).replace('.', ',').replace(',00', '') : '' %>"></div>
+      <div class="field"><label for="price_neighbor">Vecinos y vecinas (€)</label><input id="price_neighbor" name="price_neighbor" inputmode="decimal" placeholder="0 = gratis" value="<%= ev.price_neighbor_cents != null ? (ev.price_neighbor_cents / 100).toFixed(2).replace('.', ',').replace(',00', '') : '' %>"></div>
+    </div>
+    <span class="hint">Pon 0 si es gratis. Déjalo vacío si no quieres mostrar el precio.</span>
+  </section>
+  <section class="card" data-event-mail>
+    <h2>Avisar por correo</h2>
+    <% if (!site.smtp_host) { %><p class="notice small">Para enviar avisos, configura primero el correo en <a href="/admin/ajustes/correo">Ajustes → Correo</a>.</p><% } %>
+    <div class="provider-list">
+      <label class="type-opt"><input type="radio" name="mail_audience" value="" checked data-mail-aud><span><strong>No enviar</strong><small>Solo se publica en la agenda.</small></span></label>
+      <label class="type-opt"><input type="radio" name="mail_audience" value="socios" data-mail-aud <%= site.smtp_host ? '' : 'disabled' %>><span><strong>A los socios</strong><small>Socios y socias al corriente.</small></span></label>
+      <label class="type-opt"><input type="radio" name="mail_audience" value="vecinos" data-mail-aud <%= site.smtp_host ? '' : 'disabled' %>><span><strong>A todos los vecinos</strong><small>Todas las cuentas registradas.</small></span></label>
+    </div>
+    <div data-mail-box hidden>
+      <div class="field"><label for="mail_subject">Asunto</label><input id="mail_subject" name="mail_subject" maxlength="200" data-mail-subject></div>
+      <div class="field"><label>Texto del correo <span class="opt">({nombre} se cambia por el nombre de cada persona)</span></label>
+        <div class="rich-lg" data-rich-target="mail_body" data-csrf="<%= csrf %>"></div>
+        <textarea name="mail_body" hidden data-rich-source="mail_body" data-mail-body></textarea>
+        <button type="button" class="btn btn-sm btn-ghost" data-mail-fill style="margin-top:6px">Rellenar con los datos del evento</button>
+      </div>
+      <p class="hint">Se envía al guardar, de uno en uno. Cada correo lleva un enlace para darse de baja de los avisos.</p>
+    </div>
+    <% if (locals.mails && mails.length) { %>
+      <h3 style="margin-top:14px">Avisos enviados</h3>
+      <ul class="plain small"><% mails.forEach(function (m) { %><li><strong><%= m.subject %></strong> · <%= m.audience %> · <%= m.sent %>/<%= m.total %> enviados<%= m.failed ? ' · ' + m.failed + ' con error' : '' %> · <%= fmtDate(m.created_at) %> (<%= m.status.replace('_', ' ') %>)</li><% }) %></ul>
+    <% } %>
+  </section>
+  <section class="card ca-card">
+    <h2>Versión en catalán <span class="opt">(opcional)</span></h2>
+    <div class="grid2">
+      <div class="field"><label for="title_ca">Títol</label><input id="title_ca" name="title_ca" maxlength="200" value="<%= ev.title_ca || '' %>" placeholder="<%= ev.title || '' %>"></div>
+      <div class="field"><label for="location_ca">Lloc</label><input id="location_ca" name="location_ca" maxlength="200" value="<%= ev.location_ca || '' %>" placeholder="<%= ev.location || '' %>"></div>
+    </div>
+    <div class="field"><label>Descripció</label>
+      <div class="rich-lg" data-rich-target="description_ca" data-csrf="<%= csrf %>" data-rich-full></div>
+      <textarea name="description_ca" hidden data-rich-source="description_ca"><%= ev.description_ca || '' %></textarea>
+    </div>
+  </section>
+  </div>
+  <aside>
+    <section class="card">
+      <h2>Publicación</h2>
+      <label class="check"><input type="checkbox" name="published" value="1" <%= ev.published ? 'checked' : '' %>> <span>Visible en la web</span></label>
+      <button class="btn btn-block" type="submit"><%= isNew ? 'Crear evento' : 'Guardar cambios' %></button>
+      <% if (!isNew) { %><p class="small" style="margin-top:10px"><a href="<%= portalUrl('/agenda/' + ev.id) %>" target="_blank" rel="noopener">Ver en la web ↗</a></p><% } %>
+    </section>
+    <section class="card">
+      <h2>Imagen o cartel</h2>
+      <div class="img-pick img-pick-col">
+        <% if (ev.image) { %><img src="<%= ev.image %>" alt="" data-img-preview><% } else { %><img alt="" data-img-preview hidden><% } %>
+        <input name="image" value="<%= ev.image || '' %>" placeholder="/media/…">
+        <div class="actions"><button type="button" class="btn btn-sm btn-ghost" data-upload data-csrf="<%= csrf %>">Subir imagen</button><button type="button" class="btn btn-sm btn-ghost" data-pick-media>Biblioteca</button></div>
+      </div>
+    </section>
+  </aside>
+</form>
+<% if (!isNew) { %>
+<details class="card danger-zone">
+  <summary>Eliminar este evento</summary>
+  <form method="post" action="/admin/agenda/<%= ev.id %>/eliminar" data-confirm="¿Eliminar «<%= ev.title %>»?">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger" type="submit">Eliminar evento</button>
+  </form>
+</details>
+<% } %>
+<script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+<script src="/static/js/formularios.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

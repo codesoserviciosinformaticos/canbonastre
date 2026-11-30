@@ -1,0 +1,86 @@
+<%- include('../partials/admin-top') %>
+<% var fd = function (d) { return d ? d.split('-').reverse().join('/') : ''; }; var cards = locals.vista === 'fichas'; %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Gatos</h1>
+    <p class="muted">La ficha de cada gato: foto, colonia, fechas y sus gastos veterinarios. Se crea sola al registrar su esterilización; también puedes dar de alta un gato a mano.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-new" href="/admin/felino/gatos/nuevo"><span aria-hidden="true">＋</span> Nuevo gato</a>
+    <a class="btn btn-ghost" href="/admin/felino/esterilizaciones/nueva">✂️ Registrar esterilización</a>
+    <a class="btn btn-ghost" href="/admin/felino/gastos/nuevo">💶 Añadir gasto</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= stats.n %></span><span>Gatos con ficha</span></div>
+  <div class="stat stat-ok"><span class="stat-n"><%= stats.neutered %></span><span>Esterilizados</span></div>
+  <% if (stats.pending) { %><div class="stat stat-alert"><span class="stat-n"><%= stats.pending %></span><span>Vivos sin esterilizar</span></div><% } %>
+  <div class="stat"><span class="stat-n"><%= stats.alive %></span><span>Vivos</span></div>
+  <% if (stats.dead) { %><div class="stat"><span class="stat-n"><%= stats.dead %></span><span>✝ Fallecidos</span></div><% } %>
+</div>
+<form method="get" class="filters card">
+  <input name="q" value="<%= f.q %>" placeholder="Buscar por nombre, color o notas" aria-label="Buscar">
+  <select name="colonia" aria-label="Colonia"><option value="">Todas las colonias</option><% colonies.forEach(function (c) { %><option value="<%= c.id %>" <%= f.colonia === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
+  <select name="estado" aria-label="Estado">
+    <option value="">Todos</option>
+    <option value="vivos" <%= f.estado === 'vivos' ? 'selected' : '' %>>Vivos</option>
+    <option value="esterilizados" <%= f.estado === 'esterilizados' ? 'selected' : '' %>>Esterilizados</option>
+    <option value="sin" <%= f.estado === 'sin' ? 'selected' : '' %>>Sin esterilizar</option>
+    <option value="fallecidos" <%= f.estado === 'fallecidos' ? 'selected' : '' %>>Fallecidos</option>
+  </select>
+  <select name="sexo" aria-label="Sexo"><option value="">Machos y hembras</option><option value="m" <%= f.sexo === 'm' ? 'selected' : '' %>>Machos</option><option value="f" <%= f.sexo === 'f' ? 'selected' : '' %>>Hembras</option></select>
+  <% if (cards) { %><input type="hidden" name="vista" value="fichas"><% } %>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+<% var qs = function (v) { var p = []; if (f.q) p.push('q=' + encodeURIComponent(f.q)); if (f.colonia) p.push('colonia=' + f.colonia); if (f.estado) p.push('estado=' + encodeURIComponent(f.estado)); if (f.sexo) p.push('sexo=' + f.sexo); if (v) p.push('vista=' + v); return '/admin/felino/gatos' + (p.length ? '?' + p.join('&') : ''); }; %>
+<div class="dt-views" role="group" aria-label="Vista">
+  <a class="btn btn-sm <%= cards ? 'btn-ghost' : '' %>" href="<%= qs('') %>" <%= cards ? '' : 'aria-current=page' %>>☰ Tabla</a>
+  <a class="btn btn-sm <%= cards ? '' : 'btn-ghost' %>" href="<%= qs('fichas') %>" <%= cards ? 'aria-current=page' : '' %>>▦ Fichas</a>
+</div>
+<% if (!cards) { %>
+<section class="card">
+  <div class="table-wrap"><table class="table cat-table" data-dt data-dt-key="gatos" data-dt-sort="1" data-dt-dir="asc">
+    <thead><tr><th data-dt-nosort><span class="sr-only">Foto</span></th><th data-dt-type="text">Gato</th><th data-dt-type="text">Sexo</th><th data-dt-type="text">Colonia</th><th data-dt-type="text">Color</th><th data-dt-type="date">Esterilización</th><th data-dt-type="date">Nacimiento</th><th data-dt-type="text">Estado</th><th class="num" data-dt-type="num">Gastos</th><th data-dt-nosort></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr data-dt-empty><td colspan="10" class="muted">No hay gatos con esos filtros. <a href="/admin/felino/gatos/nuevo">Añade uno</a>.</td></tr><% } %>
+      <% rows.forEach(function (c) { var sw = swatchOf(c.color); var spent = Math.round((c.ster_cost || 0) + (c.other_cost || 0)); %>
+        <tr id="gato-<%= c.id %>"<%= c.deceased ? ' class=is-dead' : '' %>>
+          <td><span class="cat-pic cat-pic-xs"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span></td>
+          <td data-sort="<%= c.name %>"><a href="/admin/felino/gatos/<%= c.id %>"><strong><%= c.name %></strong></a></td>
+          <td data-sort="<%= c.sex === 'm' ? 'macho' : c.sex === 'f' ? 'hembra' : 'zz' %>"><% if (c.sex) { %><span class="ster-sex ster-sex-<%= c.sex %>"><%= c.sex === 'm' ? '♂' : '♀' %></span> <%= c.sex === 'm' ? 'Macho' : 'Hembra' %><% } else { %><span class="muted">—</span><% } %></td>
+          <td class="small" data-sort="<%= c.colony_name || 'zz' %>"><%= c.colony_name || 'Sin colonia' %></td>
+          <td class="small" data-sort="<%= c.color || 'zz' %>"><% if (c.color) { %><span class="ster-color"><% if (sw) { %><i style="background: <%= sw %>"></i><% } %><%= c.color %></span><% } else { %><span class="muted">—</span><% } %></td>
+          <td class="small nowrap" data-sort="<%= c.neutered ? (c.neutered_date || '0001-01-01') : '' %>"><% if (c.neutered) { %><span class="cat-tag cat-ok">✂️ <%= fd(c.neutered_date) || 'Sí' %></span><% } else if (!c.deceased) { %><span class="cat-tag cat-warn">Sin esterilizar</span><% } else { %><span class="muted">—</span><% } %></td>
+          <td class="small nowrap" data-sort="<%= c.birth_date || '' %>"><%= fd(c.birth_date) || '—' %></td>
+          <td class="small nowrap" data-sort="<%= c.deceased ? 'fallecido ' + (c.deceased_date || '') : 'vivo' %>"><% if (c.deceased) { %><span class="ster-dead-badge">✝ <%= fd(c.deceased_date) || 'Fallecido' %></span><% } else { %>Vivo<% } %></td>
+          <td class="num nowrap" data-sort="<%= spent %>"><%= spent ? eur(spent) + ' €' : '—' %></td>
+          <td class="right"><a class="btn btn-sm btn-ghost" href="/admin/felino/gatos/<%= c.id %>">Ver</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<% } else { %>
+<section class="card">
+  <div class="cat-grid">
+    <% if (!rows.length) { %><p class="muted">No hay gatos con esos filtros. <a href="/admin/felino/gatos/nuevo">Añade uno</a>.</p><% } %>
+    <% rows.forEach(function (c) { var sw = swatchOf(c.color); var spent = Math.round((c.ster_cost || 0) + (c.other_cost || 0)); %>
+      <a class="cat-card<%= c.deceased ? ' is-dead' : '' %>" href="/admin/felino/gatos/<%= c.id %>" id="gato-<%= c.id %>">
+        <span class="cat-pic"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span>
+        <span class="cat-body">
+          <strong><%= c.name %> <% if (c.sex) { %><span class="ster-sex ster-sex-<%= c.sex %>"><%= c.sex === 'm' ? '♂' : '♀' %></span><% } %><% if (c.deceased) { %> <span class="ster-dead-badge">✝</span><% } %></strong>
+          <small><%= c.colony_name || 'Sin colonia' %><% if (c.color) { %> · <% if (sw) { %><i class="cat-sw" style="background: <%= sw %>"></i><% } %><%= c.color %><% } %></small>
+          <span class="cat-tags">
+            <% if (c.neutered) { %><span class="cat-tag cat-ok">✂️ <%= fd(c.neutered_date) || 'Esterilizado' %></span><% } else if (!c.deceased) { %><span class="cat-tag cat-warn">Sin esterilizar</span><% } %>
+            <% if (c.birth_date) { %><span class="cat-tag">🎂 <%= fd(c.birth_date) %></span><% } %>
+            <% if (c.deceased && c.deceased_date) { %><span class="cat-tag">✝ <%= fd(c.deceased_date) %></span><% } %>
+            <% if (spent) { %><span class="cat-tag">💶 <%= eur(spent) %> €</span><% } %>
+          </span>
+        </span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= t('Colonias felinas de Can Bonastre') %> · <%= site.site_name %></title>
+<meta name="description" content="<%= t('Mapa de las colonias de gatos que cuida Can Bonastre Felino.') %>">
+<link rel="icon" type="image/png" href="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/colonias-pop.css?v=<%= typeof assetV !== "undefined" ? assetV : 1 %>">
+<style>
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  #mapa-colonias { position: fixed; inset: 0; }
+  .mp { position: fixed; z-index: 1000; left: 12px; top: 12px; width: min(330px, calc(100vw - 24px)); background: rgba(255,255,255,.97); border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.22); overflow: hidden; backdrop-filter: blur(4px); }
+  .mp-head { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; }
+  .mp-head img { width: 28px; height: 28px; flex: none; }
+  .mp-title { flex: 1; font-weight: 700; color: #a3141b; font-size: .98rem; line-height: 1.2; }
+  .mp-title small { display: none; font-weight: 500; color: #555; font-size: .78rem; margin-top: 2px; }
+  .mp-chev { color: #888; transition: transform .2s; }
+  .mp.is-closed .mp-body { display: none; } .mp.is-closed .mp-title small { display: block; } .mp.is-closed .mp-chev { transform: rotate(-90deg); }
+  .mp-body { padding: 0 14px 12px; display: grid; gap: 10px; }
+  .mp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mp-kpis div { background: #f7f5f1; border-radius: 10px; padding: 7px 4px; text-align: center; display: grid; justify-items: center; }
+  .mp-ico { font-size: 14px; line-height: 1; } .mp-kpis b { font-size: 1.25rem; line-height: 1.1; color: #1f2328; } .mp-kpis small { font-size: .7rem; color: #6b7280; }
+  .mp-stack { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: #eef0f2; }
+  .mp-stack span { height: 100%; } .s-m { background: #3b74c4; } .s-f { background: #d0508a; } .s-k { background: #f5a524; }
+  .mp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: #4b5563; }
+  .mp-legend span, .mp-row-h span { display: inline-flex; align-items: center; gap: 5px; } .mp-legend b, .mp-row-h b { color: #1f2328; }
+  .mp i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-style: normal; font-size: 10px; font-weight: 700; }
+  .d-m { background: #3b74c4; } .d-f { background: #d0508a; } .d-k { background: #f5a524; font-size: 9px !important; }
+  .mp-ster { display: flex; align-items: center; gap: 12px; }
+  .mp-ring { --c: #1e7a45; width: 70px; height: 70px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--c) calc(var(--p) * 1%), #eef0f2 0); }
+  .mp-mid { --c: #d18b00; } .mp-bad { --c: #c0262d; }
+  .mp-ring span { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: grid; align-content: center; text-align: center; }
+  .mp-ring b { font-size: 1rem; line-height: 1; } .mp-ring small { font-size: .55rem; color: #6b7280; }
+  .mp-rows { flex: 1; display: grid; gap: 8px; }
+  .mp-row-h { display: flex; justify-content: space-between; font-size: .78rem; color: #4b5563; margin-bottom: 3px; }
+  .mp-row-h em { font-style: normal; font-weight: 700; } .t-ok { color: #1e7a45; } .t-mid { color: #b07500; } .t-bad { color: #c0262d; }
+  .mp-bar { height: 6px; border-radius: 999px; background: #f1d6d6; overflow: hidden; } .mp-bar span { display: block; height: 100%; border-radius: 999px; }
+  .b-ok { background: #1e9e55; } .b-mid { background: #e0a100; } .b-bad { background: #d33a40; }
+  .mp-pend { font-size: .8rem; background: #fff7ed; color: #9a3412; border-radius: 8px; padding: 6px 9px; } .mp-pend span { color: #6b7280; }
+  .mp-note { margin: 0; font-size: .72rem; color: #1e429f; background: #eef4ff; border-radius: 8px; padding: 6px 9px; line-height: 1.35; }
+  .col-pin span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .lock { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(160deg, #fbeaea, #f4f1ec); }
+  .lock-card { max-width: 460px; width: 100%; background: #fff; border-radius: 18px; box-shadow: 0 10px 34px rgba(0,0,0,.12); padding: 30px 26px; text-align: center; box-sizing: border-box; }
+  .lock-card > img { width: 54px; height: 54px; }
+  .lock-icon { font-size: 30px; margin: 6px 0 2px; }
+  .lock-card h1 { font-size: 1.3rem; color: #a3141b; margin: 4px 0 12px; }
+  .lock-card p { color: #333; line-height: 1.5; margin: 8px 0; }
+  .lock-card .muted { color: #666; font-size: .92rem; }
+  .lock-card .small { font-size: .85rem; margin-top: 16px; }
+  .lock-card .small a { color: #a3141b; }
+  .lock-btn { display: block; margin: 12px 0 0; padding: 12px 16px; border-radius: 10px; background: #a3141b; color: #fff; font-weight: 700; text-decoration: none; }
+  .lock-ghost { background: #fff; color: #a3141b; border: 2px solid #a3141b; }
+  .empty { position: fixed; inset: auto 12px 24px 12px; z-index: 1000; text-align: center; background: #fff; padding: 10px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<% if (locked) { %>
+<div class="lock">
+  <div class="lock-card">
+    <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="">
+    <div class="lock-icon">🔒</div>
+    <h1><%= t('Colonias felinas de Can Bonastre') %></h1>
+    <p><strong><%= t('Este mapa solo está disponible para los socios de Can Bonastre Felino.') %></strong></p>
+    <p class="muted"><%= t('Para proteger a los gatos, la ubicación de las colonias solo la ven quienes colaboran cada mes con Can Bonastre Felino.') %></p>
+    <a class="lock-btn" href="<%= portalUrl('/felino/donar') %>"><%= t('Hazte socio/a de Can Bonastre Felino') %></a>
+    <% if (!loggedIn) { %><a class="lock-btn lock-ghost" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>"><%= t('Ya soy socio/a: entrar') %></a><% } %>
+    <p class="small"><a href="<%= portalUrl('/web/can-bonastre-felino') %>">← <%= t('Más sobre Can Bonastre Felino') %></a></p>
+  </div>
+</div>
+<% } else { %>
+<div id="mapa-colonias" data-center="41.5047,1.7743" data-public></div>
+<%
+  var share = function (n) { return tot.total ? (n * 100 / tot.total).toFixed(1) : 0; };
+  var tone = function (p) { return p >= 80 ? 'ok' : p >= 40 ? 'mid' : 'bad'; };
+%>
+<aside class="mp" data-mp>
+  <button type="button" class="mp-head" data-mp-toggle aria-expanded="true">
+    <img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt="">
+    <span class="mp-title"><%= t('Colonias felinas de Can Bonastre') %><small><%= tot.colonias %> <%= t('colonias') %> · <%= tot.total %> <%= t('gatos') %> · <%= tot.pct %>% <%= t('esterilizados') %></small></span>
+    <span class="mp-chev" aria-hidden="true">▾</span>
+  </button>
+  <div class="mp-body">
+    <div class="mp-kpis">
+      <div><span class="mp-ico">📍</span><b><%= tot.colonias %></b><small><%= t('colonias') %></small></div>
+      <div><span class="mp-ico">🐈</span><b><%= tot.total %></b><small><%= t('gatos') %></small></div>
+      <div><span class="mp-ico">🍼</span><b><%= tot.crias %></b><small><%= t('crías') %></small></div>
+    </div>
+    <div class="mp-stack" role="img" aria-label="<%= tot.machos %> ♂ · <%= tot.hembras %> ♀ · <%= tot.crias %>">
+      <span class="s-m" style="width:<%= share(tot.machos) %>%"></span><span class="s-f" style="width:<%= share(tot.hembras) %>%"></span><span class="s-k" style="width:<%= share(tot.crias) %>%"></span>
+    </div>
+    <div class="mp-legend">
+      <span><i class="d-m">♂</i><b><%= tot.machos %></b> <%= t('machos') %></span>
+      <span><i class="d-f">♀</i><b><%= tot.hembras %></b> <%= t('hembras') %></span>
+      <span><i class="d-k">🍼</i><b><%= tot.crias %></b> <%= t('crías') %></span>
+    </div>
+    <div class="mp-ster">
+      <div class="mp-ring mp-<%= tone(tot.pct) %>" style="--p:<%= tot.pct %>"><span><b><%= tot.pct %>%</b><small><%= t('esterilizados') %></small></span></div>
+      <div class="mp-rows">
+        <% [['m', '♂', tot.estMachos, tot.machos, tot.pctMachos], ['f', '♀', tot.estHembras, tot.hembras, tot.pctHembras]].forEach(function (r) { %>
+          <div class="mp-row"><div class="mp-row-h"><span><i class="d-<%= r[0] %>"><%= r[1] %></i><b><%= r[2] %></b>/<%= r[3] %></span><em class="t-<%= tone(r[4]) %>"><%= r[4] %>%</em></div>
+            <div class="mp-bar"><span class="b-<%= tone(r[4]) %>" style="width:<%= r[4] %>%"></span></div></div>
+        <% }) %>
+      </div>
+    </div>
+    <% if (tot.pendientes) { %><div class="mp-pend">✂ <%= t('Por esterilizar') %>: <b><%= tot.pendientes %></b> <%= t('adultos') %> <span>(♂ <%= tot.pendMachos %> · ♀ <%= tot.pendHembras %>)</span></div><% } %>
+    <p class="mp-note">📍 <%= t('Ubicación aproximada. El círculo rojo marca la zona.') %></p>
+  </div>
+</aside>
+<% if (!colonies.length) { %><div class="empty"><%= t('Todavía no hay colonias en el mapa.') %></div><% } %>
+<script type="application/json" id="colonias-data"><%- JSON.stringify({ approx: true, colonies: colonies, lang: lang }).replace(/</g, '\\u003c') %></script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/colonias.js?v=<%= assetV %>"></script>
+<% } %>
+</body>
+</html>

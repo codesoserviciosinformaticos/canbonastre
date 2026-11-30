@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificado de donación nº <%= String(g.id).padStart(5, '0') %> · <%= site.legal_name %></title>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+<link rel="stylesheet" href="/static/print-doc.css?v=<%= assetV %>">
+</head>
+<body>
+<div class="bar"><span><strong>Certificado de donación</strong> · nº <%= String(g.id).padStart(5, '0') %></span><span><a href="/admin/contabilidad/donaciones">← Volver</a> <button type="button" data-print>Imprimir o guardar en PDF</button></span></div>
+<section class="sheet cert">
+  <header class="doc"><img src="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>" alt=""><div class="org"><strong><%= site.legal_name %></strong>NIF <%= site.legal_nif %> · <%= site.legal_address %></div></header>
+  <h1>Certificado de donación</h1>
+  <p>D./D.ª ______________________________________, Secretario/a de la <strong><%= site.legal_name %></strong>, con NIF <%= site.legal_nif %> y domicilio en <%= site.legal_address %>,</p>
+  <p><strong>CERTIFICA:</strong></p>
+  <p>Que <strong><%= g.name %></strong><% if (g.nif) { %>, con NIF <strong><%= g.nif %></strong><% } %><% if (g.address) { %> y domicilio en <%= g.address %>, <%= g.postcode %> <%= g.town || '' %><% } %>,
+    ha efectuado a esta asociación, el día <strong><%= fmtDay(g.paid_at) %></strong>, una donación dineraria de <strong><%= fmtMoney(g.amount_cents) %></strong>
+    con carácter irrevocable y sin contraprestación alguna, destinada a «<%= PURPOSES[g.purpose] || PURPOSES.general %>», en cumplimiento de los fines de la asociación.</p>
+  <% if (ley49) { %>
+    <p>Que la asociación está acogida al régimen fiscal especial de la Ley 49/2002, de 23 de diciembre, de régimen fiscal de las entidades sin fines lucrativos y de los incentivos fiscales al mecenazgo, por lo que esta donación da derecho a las deducciones previstas en dicha ley. La donación se incluirá en la declaración informativa anual de donativos (modelo 182).</p>
+  <% } else { %>
+    <p class="small">Nota: la asociación no está acogida al régimen de la Ley 49/2002, por lo que esta donación no da derecho a deducción en el IRPF ni en el Impuesto sobre Sociedades.</p>
+  <% } %>
+  <p>Y para que conste a los efectos oportunos, firmo el presente certificado en Piera, a <%= new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) %>.</p>
+  <div class="signs"><div>El/La Secretario/a</div><div>Vº Bº El/La Presidente/a</div></div>
+</section>
+</body>
+</html>

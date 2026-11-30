@@ -1,0 +1,64 @@
+<%- include('../partials/admin-top') %>
+<nav class="crumbs"><a href="/admin/socios">Socios</a> › Nuevo socio/a</nav>
+<h1>Dar de alta a un socio/a</h1>
+<p class="muted">Todo socio/a es también vecino/a: elige a alguien ya registrado o da de alta a una persona nueva (se le crea su cuenta de vecino/a).</p>
+<form method="post" action="/admin/socios/nuevo" class="form card narrow-wide" data-member-new>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <fieldset class="field">
+    <legend>¿Quién se hace socio/a?</legend>
+    <div class="provider-list">
+      <label class="type-opt"><input type="radio" name="mode" value="existente" <%= v.mode !== 'nuevo' ? 'checked' : '' %> data-mn-mode><span><strong>Un vecino/a ya registrado</strong><small>Búscalo por nombre, email o DNI.</small></span></label>
+      <label class="type-opt"><input type="radio" name="mode" value="nuevo" <%= v.mode === 'nuevo' ? 'checked' : '' %> data-mn-mode><span><strong>Una persona nueva</strong><small>Se crea su cuenta de vecino/a y se hace socio/a.</small></span></label>
+    </div>
+  </fieldset>
+
+  <div data-mn="existente" <%= v.mode === 'nuevo' ? 'hidden' : '' %>>
+    <div class="field">
+      <label for="mn-search">Vecino/a <span class="opt">(<%= candidates.length %> que aún no son socios)</span></label>
+      <div class="mn-search"><span aria-hidden="true">🔍</span><input id="mn-search" type="search" placeholder="Buscar por nombre, email o DNI…" autocomplete="off" data-mn-search><span class="mn-count" data-mn-count></span></div>
+      <div class="mn-list" role="radiogroup" aria-label="Vecino/a" data-mn-select>
+        <% candidates.forEach(function (c, i) { var ini = String(c.name || '?').trim().split(/\s+/).filter(function (w) { return /^[a-zà-ÿ]/i.test(w); }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); %>
+          <label class="mn-item" data-text="<%= (c.name + ' ' + c.email + ' ' + (c.dni || '')).toLowerCase() %>">
+            <input type="radio" name="user_id" value="<%= c.id %>" <%= String(preselect) === String(c.id) ? 'checked' : '' %> <%= i === 0 ? 'required' : '' %>>
+            <span class="mn-av" style="--h:<%= (c.id * 47) % 360 %>"><%= ini %></span>
+            <span class="mn-txt"><strong><%= c.name %></strong><small><%= c.email %><%= c.dni ? ' · ' + c.dni : '' %></small></span>
+            <% if (c.m_status === 'baja') { %><span class="mn-tag mn-tag-old">Antiguo socio/a</span><% } else if (c.m_status) { %><span class="mn-tag mn-tag-pend">Solicitud pendiente</span><% } %>
+            <span class="mn-check" aria-hidden="true">✓</span>
+          </label>
+        <% }) %>
+        <p class="mn-empty" data-mn-empty hidden>Nadie coincide con la búsqueda.</p>
+      </div>
+      <span class="hint">Solo salen vecinos/as que aún no son socios. Si alguien no aparece, puede que ya sea socio/a (o tenga la solicitud en curso: búscalo en Socios) o que esté bloqueado/a.</span>
+    </div>
+  </div>
+
+  <div data-mn="nuevo" <%= v.mode === 'nuevo' ? '' : 'hidden' %>>
+    <div class="grid2">
+      <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" maxlength="120" value="<%= v.name || '' %>"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="<%= v.email || '' %>"></div>
+      <div class="field"><label for="address">Dirección en Can Bonastre</label><input id="address" name="address" maxlength="200" value="<%= v.address || '' %>"></div>
+      <div class="field"><label for="phone">Teléfono <span class="opt">(opcional)</span></label><input id="phone" name="phone" type="tel" maxlength="30" value="<%= v.phone || '' %>"></div>
+      <div class="field"><label for="dni">DNI / NIE</label><input id="dni" name="dni" maxlength="12" value="<%= v.dni || '' %>"></div>
+      <div class="field"><label for="nationality">Nacionalidad</label>
+        <select id="nationality" name="nationality"><option value="">—</option><% ['Española', 'De otro país de la Unión Europea', 'De otro país'].forEach(function (n) { %><option <%= v.nationality === n ? 'selected' : '' %>><%= n %></option><% }) %></select></div>
+      <div class="field"><label for="household_size">Personas en la vivienda</label><input id="household_size" name="household_size" type="number" min="1" max="30" value="<%= v.household_size || '' %>"></div>
+    </div>
+    <p class="hint">Se le creará una contraseña provisional que verás al terminar, para entregársela.</p>
+  </div>
+
+  <fieldset class="fieldset">
+    <legend>Cuota y número</legend>
+    <label class="check"><input type="checkbox" name="pay" value="1" <%= v.pay ? 'checked' : '' %> data-mn-pay> <span>Ya ha pagado la cuota (en mano, transferencia o Bizum)</span></label>
+    <div class="grid3" data-mn-paybox <%= v.pay ? '' : 'hidden' %>>
+      <div class="field"><label for="amount">Importe (€)</label><input id="amount" name="amount" inputmode="decimal" value="<%= v.amount || (fee / 100).toFixed(2).replace('.', ',') %>"></div>
+      <div class="field"><label for="method">Forma de pago</label><select id="method" name="method"><% ['Transferencia', 'Efectivo', 'Bizum', 'Domiciliación'].forEach(function (x) { %><option <%= v.method === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
+    </div>
+    <div class="field" style="max-width:320px">
+      <label for="member_number">Número de socio/a <span class="opt">(opcional)</span></label>
+      <input id="member_number" name="member_number" type="number" min="1" max="999999" placeholder="Siguiente libre: <%= next %>" value="<%= v.member_number || '' %>">
+      <span class="hint">Si lo dejas vacío se asigna el número libre más bajo (nº <%= next %>) al pagar. Si eliges uno que ya tiene otro socio/a, a ese otro se le da el número libre más bajo.</span>
+    </div>
+  </fieldset>
+  <button class="btn" type="submit">Dar de alta como socio/a</button>
+</form>
+<%- include('../partials/admin-bottom') %>

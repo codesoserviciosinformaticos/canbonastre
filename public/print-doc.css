@@ -1,0 +1,32 @@
+/* Documentos imprimibles del panel (cierres, cuentas anuales, certificados) */
+@page { size: A4 portrait; margin: 14mm 12mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #111; margin: 0; font-size: 10.5pt; line-height: 1.45; background: #eceae6; }
+.sheet { background: #fff; max-width: 210mm; margin: 16px auto; padding: 14mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+.bar { position: sticky; top: 0; z-index: 10; background: #1d2426; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 12px; }
+.bar a { color: #fff; margin-right: 12px; }
+.bar button { background: #d4a84f; color: #2b1d05; border: 0; padding: 8px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+header.doc { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #a3141b; padding-bottom: 8px; margin-bottom: 12px; }
+header.doc img { width: 46px; height: 46px; }
+header.doc .org { font-size: 9pt; color: #444; }
+header.doc .org strong { display: block; font-size: 11pt; color: #a3141b; }
+h1 { font-size: 15pt; margin: 6px 0 4px; }
+h2 { font-size: 12pt; margin: 18px 0 6px; color: #a3141b; }
+.meta { color: #444; font-size: 9.5pt; margin: 0 0 10px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.kpi { border: 1px solid #ddd; border-radius: 6px; padding: 8px; text-align: center; }
+.kpi strong { display: block; font-size: 14pt; color: #a3141b; }
+.kpi span { font-size: 8.5pt; color: #555; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 8px; }
+table.small-t { font-size: 8.5pt; }
+th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #f1ece4; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tfoot td { font-weight: 700; background: #faf7f2; }
+.warn { background: #fff4e0; border: 1px solid #e5b54c; padding: 8px 10px; border-radius: 6px; font-size: 9.5pt; }
+.small { font-size: 8.5pt; color: #444; }
+code { font-size: 8pt; word-break: break-all; }
+.signs { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 16mm; }
+.signs div { border-top: 1px solid #333; padding-top: 4px; font-size: 9pt; text-align: center; }
+.cert p { font-size: 11pt; line-height: 1.6; }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; } }

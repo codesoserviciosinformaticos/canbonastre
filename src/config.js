@@ -6,17 +6,19 @@ const env = process.env;
 const baseDomain = (env.BASE_DOMAIN || 'localhost').toLowerCase().replace(/^\.+|\.+$/g, '');
 const port = parseInt(env.PORT || '3000', 10);
 const isLocal = baseDomain === 'localhost';
-const scheme = env.PUBLIC_SCHEME || (isLocal ? 'http' : 'https');
+// Acceso provisional por IP (sin dominio): sin subdominios, enlaces relativos y cookies del propio host
+const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(baseDomain);
+const scheme = env.PUBLIC_SCHEME || (isLocal || isIp ? 'http' : 'https');
 const publicPort = env.PUBLIC_PORT !== undefined && env.PUBLIC_PORT !== ''
   ? env.PUBLIC_PORT
-  : (isLocal ? String(port) : '');
+  : (isLocal || isIp ? String(port) : '');
 const portSuffix = publicPort && !['80', '443'].includes(publicPort) ? ':' + publicPort : '';
-const portalSub = env.PORTAL_SUBDOMAIN !== undefined ? env.PORTAL_SUBDOMAIN.trim().toLowerCase() : 'portal';
+const portalSub = isIp ? '' : (env.PORTAL_SUBDOMAIN !== undefined ? env.PORTAL_SUBDOMAIN.trim().toLowerCase() : 'portal');
 const portalHost = portalSub ? `${portalSub}.${baseDomain}` : baseDomain;
-const useSubdomains = env.USE_SUBDOMAINS !== '0';
-const cookieDomain = env.COOKIE_DOMAIN !== undefined
+const useSubdomains = !isIp && env.USE_SUBDOMAINS !== '0';
+const cookieDomain = isIp ? undefined : (env.COOKIE_DOMAIN !== undefined
   ? (env.COOKIE_DOMAIN || undefined)
-  : (baseDomain.includes('.') ? '.' + baseDomain : undefined);
+  : (baseDomain.includes('.') ? '.' + baseDomain : undefined));
 
 // Subdominios que nunca pueden usarse para un espacio
 const RESERVED = new Set([
@@ -28,6 +30,8 @@ const RESERVED = new Set([
 if (portalSub) RESERVED.add(portalSub);
 
 function portalUrl(p = '/') {
+  // Por IP todo vive en un único host: enlaces relativos (funcionan igual desde la red local y desde internet)
+  if (isIp) return p;
   return `${scheme}://${portalHost}${portSuffix}${p}`;
 }
 
@@ -48,6 +52,7 @@ module.exports = {
   baseDomain,
   port,
   isLocal,
+  isIp,
   scheme,
   secureCookies: scheme === 'https',
   portSuffix,
@@ -58,6 +63,8 @@ module.exports = {
   reserved: RESERVED,
   trustProxy: trustProxy(),
   dataDir: path.resolve(env.DATA_DIR || path.join(__dirname, '..', 'data')),
+  // La pasarela simulada solo se permite en local o si se activa explícitamente (nunca por defecto en producción)
+  allowTestPayments: isLocal || env.PAYMENTS_ALLOW_TEST === '1',
   adminEmail: env.ADMIN_EMAIL,
   adminPassword: env.ADMIN_PASSWORD,
   portalUrl,

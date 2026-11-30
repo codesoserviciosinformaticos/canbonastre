@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= site.site_name %></title>
+  <link rel="icon" type="image/png" href="<%= locals.brand ? brand.logo : '/static/img/logo-escudo.png' %>">
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetV %>">
+  <link rel="stylesheet" href="/static/web.css?v=<%= assetV %>">
+  <script src="/static/js/estilo-comun.js?v=<%= assetV %>" defer></script>
+  <script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script>
+  <script src="/static/js/visual.js?v=<%= assetV %>" defer></script>
+  <style><%- locals.brandCss || "" %></style>
+</head>
+<body class="ve-body">
+<% var isHome = !!data.page.home; %>
+
+<div class="vx" data-vx data-csrf="<%= csrf %>">
+  <header class="vx-top">
+    <a class="vx-back" href="<%= data.page.url %>" data-back title="Volver a la página (si hay cambios sin guardar, te avisa)">← Volver a la página</a>
+    <a class="vx-back vx-back-sm" href="<%= isHome ? '/admin/web/portada' : '/admin/web' %>" title="<%= isHome ? 'Portada y opciones' : 'Menú y páginas' %>">Panel</a>
+    <div class="vx-title"><strong><%= page.title %></strong><span data-vx-status><%= data.page.fresh ? (isHome && editLang === 'es' ? 'Todo guardado' : 'Copia del castellano: tradúcela y guarda') : 'Todo guardado' %></span></div>
+    <div class="vx-lang" role="group" aria-label="Idioma que editas">
+      <a href="/admin/web/<%= page.id %>/visual" class="<%= editLang === 'es' ? 'on' : '' %>" title="Editar en castellano">ES</a>
+      <a href="/admin/web/<%= page.id %>/visual?lang=ca" class="<%= editLang === 'ca' ? 'on' : '' %>" title="Editar en catalán">CA</a>
+    </div>
+    <div class="vx-devices" role="group" aria-label="Ver como">
+      <button type="button" class="on" data-device="desktop" title="Ordenador">🖥</button>
+      <button type="button" data-device="tablet" title="Tableta">▯</button>
+      <button type="button" data-device="mobile" title="Móvil">📱</button>
+    </div>
+    <div class="vx-actions">
+      <button type="button" class="vx-icon" data-undo title="Deshacer (Ctrl+Z)" disabled>↶</button>
+      <button type="button" class="vx-icon" data-redo title="Rehacer (Ctrl+Y)" disabled>↷</button>
+      <a class="vx-btn vx-btn-ghost" href="<%= data.page.url %>" target="_blank" rel="noopener" title="Abrir la página pública">Ver ↗</a>
+      <label class="vx-pub" <%= isHome ? 'hidden' : '' %>><input type="checkbox" data-published <%= page.published ? 'checked' : '' %>> Publicada</label>
+      <button type="button" class="vx-btn" data-save>Guardar</button>
+    </div>
+  </header>
+  <aside class="vx-side">
+    <nav class="vx-tabs" role="tablist">
+      <button type="button" class="on" data-tab="add">＋ Elementos</button>
+      <button type="button" data-tab="edit">✎ Editar</button>
+      <button type="button" data-tab="tree">☰ Estructura</button>
+    </nav>
+    <section class="vx-panel" data-panel="add">
+      <p class="vx-help">Arrastra un elemento a la página, o haz clic para añadirlo debajo del bloque seleccionado.</p>
+      <div class="vx-widgets" data-widgets></div>
+    </section>
+    <section class="vx-panel" data-panel="edit" hidden>
+      <button type="button" class="vx-page-btn" data-page-head <%= isHome ? 'hidden' : '' %>>▤ <strong>Página</strong> · título, subtítulo, foto de cabecera y partes automáticas</button>
+      <div data-edit-empty class="vx-help">Haz clic en un bloque de la página para editarlo. <br><br>Consejo: con <strong>doble clic</strong> sobre un texto lo escribes directamente en la página.</div>
+      <div data-edit-head class="vx-edit-head" hidden></div>
+      <div data-edit-body class="vx-edit-body"></div>
+    </section>
+    <section class="vx-panel" data-panel="tree" hidden>
+      <button type="button" class="vx-page-btn" data-page-head <%= isHome ? 'hidden' : '' %>>▤ <strong>Página</strong> · cabecera, foto y partes automáticas</button>
+      <p class="vx-help">Orden de los bloques. Haz clic para seleccionarlo o usa las flechas.</p>
+      <ol class="vx-tree" data-tree></ol>
+      <a class="vx-page-btn vx-foot-btn" href="/admin/web/pie<%= editLang === 'ca' ? '?lang=ca' : '' %>">▁ <strong>Pie de página</strong> · textos, columnas, enlaces y colores (es el mismo en todas las páginas)</a>
+    </section>
+  </aside>
+  <main class="vx-stage" data-stage>
+    <div class="vx-frame-wrap" data-frame-wrap>
+      <iframe class="vx-frame" data-frame src="/admin/web/<%= page.id %>/lienzo?lang=<%= editLang %>" title="Vista de la página que estás editando"></iframe>
+    </div>
+  </main>
+</div>
+<script type="application/json" id="vx-data"><%- JSON.stringify(data).replace(/</g, '\\u003c') %></script>
+</body>
+</html>

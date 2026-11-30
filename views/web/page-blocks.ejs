@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<%
+  // Sección de la web hecha con el editor por bloques. Cada bloque es una franja a todo el ancho.
+  var firstIsHero = blocks[0] && blocks[0].type === 'hero';
+  var CBS = locals.CBS || { fontStack: function () { return ''; }, TSHADOWS: {}, EASE_CSS: {}, SHADOWS: {}, divider: function () { return ''; }, cleanHead: function () { return {}; }, headAttrs: function () { return { cls: '', style: '', anim: '', div: '' }; } };
+  var HS = {}; try { HS = CBS.cleanHead(JSON.parse(page.head_style || '{}')); } catch (e) { HS = {}; }
+  var HA = CBS.headAttrs(HS);
+%>
+<% if (draft && !locals.editing) { %><div class="banner banner-info"><div class="w-wrap"><%= t('Borrador: esta sección no está publicada y solo la ve la junta.') %></div></div><% } %>
+
+<% if (!firstIsHero || locals.editing) { %>
+<section class="w-page-hero <%= page.hero_image ? 'has-img' : '' %> <%= HA.cls %>"<% if (HA.style) { %> style="<%= HA.style %>"<% } %> data-vx-head <%= firstIsHero && locals.editing ? 'data-vx-off' : '' %>>
+  <% if (locals.editing) { %><div class="b-auto-tag b-head-tag">✎ Cabecera de la página · haz clic para cambiar el título, el subtítulo o la foto</div><% } %>
+  <img class="w-page-hero-bg" src="<%= page.hero_image || '' %>" alt="" <%= page.hero_image ? '' : 'hidden' %>>
+  <div class="w-wrap w-page-hero-in"<%- HA.anim && !locals.editing ? ' data-anim="' + HA.anim + '"' : '' %>>
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>">
+      <a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a>
+      <% if (parent) { %><span>/</span><a href="<%= parent.kind === 'page' ? portalUrl('/web/' + parent.slug) : '#' %>"><%= parent.title %></a><% } %>
+      <span>/</span><span aria-current="page"><%= page.title %></span>
+    </nav>
+    <h1><%= page.title %></h1>
+    <p class="w-page-lead" <%= page.lead ? '' : 'hidden' %>><%= page.lead || '' %></p>
+  </div>
+  <span class="ph-div" data-ph-div><%- HA.div %></span>
+</section>
+<% } %>
+
+<div class="b-page" data-canvas>
+<%- include('_blocks', { blocks: blocks, editing: locals.editing, parent: parent, page: page }) %>
+<% if (locals.felino && !locals.editing) { %><div class="w-wrap" style="padding: 40px 20px"><%- include('_felino', { felino: felino }) %></div><% } %>
+<% if (locals.donar && !locals.editing) { %><div class="w-wrap" style="padding: 40px 20px"><%- include('_donar', { donar: donar }) %></div><% } %>
+<% if (locals.colabora && !locals.editing) { %><div class="w-wrap" style="padding: 40px 20px"><%- include('_colabora', { colabora: colabora }) %></div><% } %>
+<% if (locals.reserva && !locals.editing) { %><div class="w-wrap" style="padding: 40px 20px"><%- include('_reserva', { reserva: reserva }) %></div><% } %>
+<% if (locals.agenda && !locals.editing) { %><div class="w-wrap" style="padding: 40px 20px"><%- include('_events', { agenda: agenda }) %></div><% } %>
+</div>
+<% if (locals.editing && locals.autoForm) { %><div class="w-wrap"><div class="b-auto-ph">⚙ Aquí aparece automáticamente <strong><%= autoForm %></strong>. No se edita aquí: se gestiona desde su apartado del panel.</div></div><% } %>
+<%- include('_page-extras') %>
+<div class="b-page-end">
+<% if (can('web') && !locals.editing) { %><div class="w-wrap b-edit"><a class="w-btn w-btn-outline" href="<%= portalUrl('/admin/web/' + page.id) %>"><%= t('Editar esta sección') %></a></div><% } %>
+</div>
+<% if (locals.editing) { %><script src="/static/js/estilo-comun.js?v=<%= assetV %>" defer></script><script src="/static/js/bloques-lib.js?v=<%= assetV %>" defer></script><script src="/static/js/lienzo.js?v=<%= assetV %>" defer></script><% } %>
+<%- include('../partials/footer') %>

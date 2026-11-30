@@ -1,0 +1,37 @@
+<%- include('../partials/admin-top') %>
+<%
+  var when = function (e) {
+    var d = function (iso) { return new Date(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+    var h = function (iso) { return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
+    var same = e.ends_at && e.ends_at.slice(0, 10) === e.starts_at.slice(0, 10);
+    if (e.all_day) return d(e.starts_at) + (e.ends_at && !same ? ' – ' + d(e.ends_at) : '');
+    return d(e.starts_at) + ' · ' + h(e.starts_at) + (e.ends_at ? (same ? '–' + h(e.ends_at) : ' – ' + d(e.ends_at)) : '');
+  };
+  var row = function (e) { return e; };
+%>
+<div class="page-head">
+  <div>
+    <h1>Agenda</h1>
+    <p class="muted">Eventos y actividades. Aparecen en la sección «Agenda» de la web y en la portada.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= portalUrl('/agenda') %>" target="_blank" rel="noopener">Ver la agenda ↗</a>
+    <a class="btn" href="/admin/agenda/nuevo">+ Nuevo evento</a>
+  </div>
+</div>
+<% [['Próximos', upcoming], ['Pasados', past]].forEach(function (grp) { %>
+  <section class="card">
+    <h2><%= grp[0] %> <span class="muted small">(<%= grp[1].length %>)</span></h2>
+    <% if (!grp[1].length) { %><p class="muted small"><%= grp[0] === 'Próximos' ? 'No hay eventos próximos. Crea uno con «+ Nuevo evento».' : 'Todavía no hay eventos pasados.' %></p><% } %>
+    <div class="ev-list">
+      <% grp[1].forEach(function (e) { %>
+        <a class="ev-row <%= e.published ? '' : 'is-draft' %>" href="/admin/agenda/<%= e.id %>">
+          <% if (e.image) { %><img src="<%= e.image %>" alt="" loading="lazy"><% } else { %><span class="ev-noimg">📅</span><% } %>
+          <span class="ev-main"><strong><%= e.title %></strong><span class="small muted"><%= when(e) %><%= e.location ? ' · ' + e.location : '' %></span></span>
+          <% if (!e.published) { %><span class="badge badge-borrador badge-text">Oculto</span><% } %>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+<% }) %>
+<%- include('../partials/admin-bottom') %>

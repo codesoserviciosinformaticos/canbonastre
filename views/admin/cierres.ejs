@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<% var eur = function (c) { return fmtMoney(c || 0); }; %>
+<p class="small"><a href="/admin/contabilidad">← Contabilidad</a></p>
+<div class="page-head"><div>
+  <h1>Cierres contables</h1>
+  <p class="muted">Cerrar un periodo congela sus cuentas: se guarda el resumen con una huella de integridad y ya no se pueden añadir, cambiar ni borrar apuntes con fecha en ese periodo.</p>
+</div></div>
+<form method="post" action="/admin/contabilidad/cierres" class="form card" data-confirm="¿Cerrar este periodo? Después no se podrán cambiar sus apuntes.">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2>Cerrar un periodo</h2>
+  <div class="grid2">
+    <div class="field"><label for="periodo">Periodo</label>
+      <select id="periodo" name="periodo" required><% options.forEach(function (o) { %><option value="<%= o.key %>"><%= o.label %></option><% }) %></select>
+      <span class="hint">Lo habitual: cerrar cada trimestre y, tras la asamblea, el año completo.</span></div>
+    <div class="field"><label for="notes">Notas <span class="opt">(p. ej. «Aprobado en la asamblea del 15/03»)</span></label><input id="notes" name="notes" maxlength="1000"></div>
+  </div>
+  <button class="btn" type="submit">Cerrar periodo</button>
+</form>
+<section class="card">
+  <h2>Periodos cerrados</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Periodo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Resultado</th><th class="num">Saldo final</th><th>Integridad</th><th>Cerrado</th><th></th></tr></thead>
+    <tbody>
+      <% if (!list.length) { %><tr><td colspan="8" class="muted">Todavía no hay cierres.</td></tr><% } %>
+      <% list.forEach(function (c, i) { %>
+        <tr>
+          <td><a href="/admin/contabilidad/cierres/<%= c.id %>"><strong><%= c.label %></strong></a><br><span class="small muted"><%= c.date_from.split('-').reverse().join('/') %> – <%= c.date_to.split('-').reverse().join('/') %></span></td>
+          <td class="num"><%= eur(c.t.ingresos) %></td><td class="num"><%= eur(c.t.gastos) %></td><td class="num"><%= eur(c.t.resultado) %></td><td class="num"><%= eur(c.t.saldoFinal) %></td>
+          <td><% if (c.ok) { %><span class="badge badge-activo badge-text">Sin cambios</span><% } else { %><span class="badge badge-bloqueado badge-text" title="Han entrado cobros automáticos con fecha de este periodo después del cierre">Revisar</span><% } %></td>
+          <td class="small nowrap"><%= fmtDay(c.closed_at) %><br><span class="muted"><%= c.by_name || '' %></span></td>
+          <td>
+            <% if (i === 0 && user.role === 'admin') { %>
+              <form method="post" action="/admin/contabilidad/cierres/<%= c.id %>/reabrir" data-confirm="¿Reabrir «<%= c.label %>»? Se podrán volver a cambiar sus apuntes.">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="reason" value="Corrección">
+                <button class="btn btn-sm btn-ghost" type="submit">Reabrir</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/admin-bottom') %>

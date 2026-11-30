@@ -8,13 +8,16 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
-    "dev": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --watch src/server.js",
-    "create-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/create-admin.js",
-    "seed-demo": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/seed-demo.js"
+    "start": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning --watch src/server.js",
+    "create-admin": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/create-admin.js",
+    "seed-demo": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/seed-demo.js",
+    "start:publico": "node --use-system-ca --env-file=.env.publico --disable-warning=ExperimentalWarning src/server.js",
+    "import-web": "node --use-system-ca scripts/import-web.js"
   },
   "dependencies": {
     "ejs": "^3.1.10",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "leaflet": "^1.9.4"
   }
 }

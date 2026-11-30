@@ -1,0 +1,62 @@
+<%- include('../partials/admin-top') %>
+<div class="page-head">
+  <div>
+    <h1>Firmas</h1>
+    <p class="muted">Todas las recogidas de firmas<% if (spaces.length) { %> (<%= spaces.map(function (s) { return s.slug + '.' + cfg.baseDomain; }).join(', ') %>)<% } %>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/firmas/csv">Exportar todas las firmas (CSV)</a>
+    <a class="btn" href="/admin/firmas/nuevo">+ Nueva petición</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= items.length %></span><span>Peticiones<%= estado ? ' (' + STATE[estado].toLowerCase() + ')' : '' %></span></div>
+  <div class="stat"><span class="stat-n"><%= items.filter(function (i) { return i.state === 'abierto'; }).length %></span><span>Recogiendo firmas</span></div>
+  <div class="stat"><span class="stat-n"><%= signaturesTotal %></span><span>Firmas recogidas</span></div>
+  <div class="stat"><span class="stat-n"><%= items.filter(function (i) { return i.cfg.goal && i.n_signatures >= i.cfg.goal; }).length %></span><span>Objetivos alcanzados</span></div>
+</div>
+
+<%- include('_state-tabs') %>
+
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Petición</th><th>Espacio</th><th>Estado</th><th>Cierre</th><th class="num">Firmas</th><th class="bar-col">Objetivo</th><th></th></tr></thead>
+  <tbody>
+  <% if (!items.length) { %><tr><td colspan="7" class="muted">No hay peticiones<%= estado ? ' en este estado' : '' %>. <a href="/admin/firmas/nuevo">Crea una</a>.</td></tr><% } %>
+  <% items.forEach(function (i) { var goal = i.cfg.goal || 0; var p = goal ? Math.min(100, Math.round(i.n_signatures * 100 / goal)) : 0; %>
+    <tr>
+      <td><a href="/admin/items/<%= i.id %>/datos"><strong><%= i.title %></strong></a><br><a class="pub-url" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva"><%= spaceUrl(i.slug, '/i/' + i.id).replace(/^https?:\/\//, '') %> ↗</a></td>
+      <td class="small"><span class="swatch" style="background: <%= i.color %>"></span><%= i.space_title %></td>
+      <td><span class="state state-<%= i.state %>"><%= STATE[i.state] %></span></td>
+      <td class="small nowrap"><%= i.closes_at ? fmtDate(i.closes_at) : '—' %></td>
+      <td class="num"><strong><%= i.n_signatures %></strong><%= goal ? ' / ' + goal : '' %></td>
+      <td class="bar-col"><% if (goal) { %><div class="progress"><span style="width: <%= p %>%"></span></div><span class="small muted"><%= p %>%</span><% } else { %><span class="small muted">Sin objetivo</span><% } %></td>
+      <td class="right nowrap">
+        <a class="btn btn-sm" href="/admin/items/<%= i.id %>/datos">Firmantes</a>
+        <a class="btn btn-sm btn-ghost" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva">Ver ↗</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>">Editar</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>/csv">CSV</a>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+
+<section class="card">
+  <h2>Últimas firmas</h2>
+  <% if (!latest.length) { %><p class="muted">Aún no hay firmas.</p><% } else { %>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Petición</th></tr></thead>
+    <tbody>
+    <% latest.forEach(function (r) { %>
+      <tr><td class="small nowrap"><%= fmtDate(r.created_at) %></td><td><%= r.name %></td><td class="small"><%= r.email %></td><td class="small"><a href="/admin/items/<%= r.item_id %>/datos"><%= r.item_title %></a></td></tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

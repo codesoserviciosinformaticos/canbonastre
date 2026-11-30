@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<% var url = portalUrl('/felino/donante/' + d.cancel_token); %>
+<section class="w-page-hero has-img">
+  <img class="w-page-hero-bg" src="/media/felino-gatitos-negro-naranja.jpg" alt="">
+  <div class="w-wrap w-page-hero-in">
+    <nav class="w-crumbs" aria-label="<%= t('Estás en') %>"><a href="<%= portalUrl('/') %>"><%= t('Inicio') %></a><span>/</span><a href="<%= portalUrl('/felino') %>">Can Bonastre Felino</a></nav>
+    <h1><%= d.status === 'baja' ? t('Te has dado de baja') : (d.status === 'activo' ? t('¡Gracias por ayudar a los gatos!') : t('Tu donación')) %></h1>
+  </div>
+</section>
+<div class="w-wrap w-page-grid">
+  <article class="w-article w-prose">
+    <% if (d.status === 'activo') { %>
+      <p><%= t('Tu donación mensual de') %> <strong><%= fmtMoney(d.amount_cents) %></strong> <%= t('está activa') %><% if (d.current_period_end) { %> (<%= t('el próximo cobro será el') %> <strong><%= fmtDay(d.current_period_end) %></strong>)<% } %>. <%= t('Concepto') %>: «<%= concept %>».</p>
+      <p><%= t('¡Gracias en nombre de los gatos de Can Bonastre!') %><% if (site.whatsapp_felino_url) { %> <a href="<%= site.whatsapp_felino_url %>" target="_blank" rel="noopener noreferrer"><%= t('Únete al grupo de WhatsApp de los vecinos que localizan y llevan a esterilizar a los gatos de la zona.') %></a><% } %></p>
+    <% } else if (d.status === 'pendiente_pago') { %>
+      <p><%= t('Tu alta como donante está registrada') %><% if (instructions) { %>. <%= instructions %><% } else { %> <%= t('y pendiente de que se confirme el primer pago.') %><% } %></p>
+    <% } else if (d.status === 'baja') { %>
+      <p><%= t('Tu donación mensual está cancelada') %><% if (d.cancelled_at) { %> <%= t('desde el') %> <%= fmtDay(d.cancelled_at) %><% } %>. <%= t('No se te cobrará nada más. ¡Gracias por lo que has aportado!') %></p>
+      <p><a class="w-btn w-btn-primary" href="<%= portalUrl('/felino') %>#donar"><%= t('Volver a colaborar') %></a></p>
+    <% } else { %>
+      <p><%= t('El último cobro de tu donación no se ha podido hacer. Puedes darte de baja o volver a darte de alta con otra tarjeta.') %></p>
+    <% } %>
+    <% if (d.status !== 'baja') { %>
+      <div class="notice">
+        <%- t('FEL_KEEP') %><br>
+        <code class="copy-line"><%= url %></code> <button type="button" class="btn btn-sm btn-ghost" data-copy="<%= url %>"><%= t('Copiar enlace') %></button>
+      </div>
+      <h2><%= t('Darme de baja') %></h2>
+      <form method="post" action="/felino/donante/<%= d.cancel_token %>/baja" class="form" data-confirm="<%= t('¿Seguro que quieres dejar de donar? No se te cobrará nada más.') %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="reason"><%= t('¿Nos dices por qué?') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="reason" name="reason" maxlength="200"></div>
+        <button class="w-btn w-btn-outline" type="submit"><%= t('Cancelar mi donación mensual') %></button>
+      </form>
+    <% } %>
+  </article>
+  <aside class="w-aside"><div class="w-aside-card"><img src="/media/felino-gatito-mirada.jpg" alt="<%= t('Gatito') %>" style="width:100%;border-radius:12px"></div></aside>
+</div>
+<%- include('../partials/footer') %>

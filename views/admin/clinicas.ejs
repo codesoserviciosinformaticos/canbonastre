@@ -1,0 +1,63 @@
+<%- include('../partials/admin-top') %>
+<% var isEdit = !!c.id; %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Clínicas veterinarias</h1>
+    <p class="muted">Clínicas asociadas a Can Bonastre Felino. De aquí se elige la clínica de cada esterilización, con su precio acordado.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/felino/esterilizaciones">Esterilizaciones →</a></div>
+</div>
+<div class="col-grid clin-grid">
+  <section class="card">
+    <h2>Clínicas</h2>
+    <% if (!list.length) { %><p class="muted">Todavía no hay clínicas. Añade la primera con el formulario.</p><% } %>
+    <div class="clin-list">
+      <% list.forEach(function (k) { %>
+        <a class="clin-card<%= k.active ? '' : ' is-off' %><%= String(c.id) === String(k.id) ? ' is-sel' : '' %>" href="/admin/felino/clinicas/<%= k.id %>">
+          <span class="clin-ico" aria-hidden="true">🏥</span>
+          <span class="clin-body">
+            <strong><%= k.name %><% if (!k.active) { %> <span class="badge badge-archivado badge-text">desactivada</span><% } %></strong>
+            <small><%= [k.address, k.phone, k.email].filter(Boolean).join(' · ') || 'Sin datos de contacto' %></small>
+            <span class="clin-meta">
+              <% if (k.price_m_cents || k.price_f_cents) { %><span>♂ <%= k.price_m_cents ? eur(k.price_m_cents) + ' €' : '—' %></span><span>♀ <%= k.price_f_cents ? eur(k.price_f_cents) + ' €' : '—' %></span><% } %>
+              <span><%= k.uses %> esterilizaci<%= k.uses === 1 ? 'ón' : 'ones' %><%= k.spent ? ' · ' + eur(k.spent) + ' €' : '' %></span>
+            </span>
+          </span>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="col-form-head"><h2><%= isEdit ? 'Editar clínica' : 'Nueva clínica' %></h2>
+      <% if (isEdit) { %><a class="btn btn-sm btn-new" href="/admin/felino/clinicas"><span aria-hidden="true">＋</span> Nueva clínica</a><% } %></div>
+    <form method="post" action="/admin/felino/clinicas<%= isEdit ? '/' + c.id : '' %>" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="k-name">Nombre de la clínica</label><input id="k-name" name="name" required maxlength="120" value="<%= c.name || '' %>"></div>
+      <div class="grid2">
+        <div class="field"><label for="k-nif">NIF / CIF <span class="opt">(para la contabilidad)</span></label><input id="k-nif" name="nif" maxlength="12" value="<%= c.nif || '' %>"></div>
+        <div class="field"><label for="k-contact">Persona de contacto</label><input id="k-contact" name="contact" maxlength="120" value="<%= c.contact || '' %>"></div>
+      </div>
+      <div class="field"><label for="k-addr">Dirección</label><input id="k-addr" name="address" maxlength="200" value="<%= c.address || '' %>"></div>
+      <div class="grid2">
+        <div class="field"><label for="k-phone">Teléfono</label><input id="k-phone" name="phone" maxlength="30" value="<%= c.phone || '' %>"></div>
+        <div class="field"><label for="k-email">Email</label><input id="k-email" name="email" type="email" maxlength="160" value="<%= c.email || '' %>"></div>
+      </div>
+      <fieldset class="col-kits"><legend>💶 Precio acordado por esterilización</legend>
+        <div class="grid2">
+          <div class="field"><label for="k-pm">♂ Macho (€)</label><input id="k-pm" name="price_m" inputmode="decimal" placeholder="0,00" value="<%= c.price_m || '' %>"></div>
+          <div class="field"><label for="k-pf">♀ Hembra (€)</label><input id="k-pf" name="price_f" inputmode="decimal" placeholder="0,00" value="<%= c.price_f || '' %>"></div>
+        </div>
+        <p class="hint">Al registrar una esterilización en esta clínica se propone este precio (se puede cambiar).</p>
+      </fieldset>
+      <div class="field"><label for="k-notes">Notas <span class="opt">(horarios, condiciones del convenio…)</span></label><textarea id="k-notes" name="notes" rows="2" maxlength="1000"><%= c.notes || '' %></textarea></div>
+      <% if (isEdit) { %><label class="check"><input type="checkbox" name="active" value="1" <%= c.active ? 'checked' : '' %>> <span>Activa (sale para elegir en las esterilizaciones)</span></label><% } %>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn" type="submit"><%= isEdit ? '✔ Guardar cambios' : '＋ Añadir clínica' %></button>
+        <% if (isEdit) { %><a class="btn btn-ghost" href="/admin/felino/clinicas">Cancelar</a><button class="btn btn-danger-text" type="submit" form="clin-del">🗑 Eliminar</button><% } %>
+      </div>
+    </form>
+    <% if (isEdit) { %><form method="post" action="/admin/felino/clinicas/<%= c.id %>/eliminar" id="clin-del" data-confirm="¿Eliminar «<%= c.name %>»? Si tiene esterilizaciones registradas, se desactiva en vez de borrarse." hidden><input type="hidden" name="_csrf" value="<%= csrf %>"></form><% } %>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

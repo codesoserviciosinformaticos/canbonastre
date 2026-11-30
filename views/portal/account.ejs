@@ -1,21 +1,54 @@
 <%- include('../partials/header') %>
 <h1>Mi cuenta</h1>
 <p class="muted">
-  Estado: <span class="badge badge-<%= user.status %>"><%= user.status === 'activo' ? 'Vecino/a validado/a' : user.status === 'pendiente' ? 'Pendiente de validación' : user.status %></span>
+  Estado: <span class="badge badge-<%= user.status %> badge-text"><%= user.status === 'activo' ? 'Vecino/a validado/a' : user.status === 'pendiente' ? 'Pendiente de validación' : user.status %></span>
   <% if (user.role !== 'vecino') { %> · <span class="badge"><%= user.role === 'admin' ? 'Administrador/a' : 'Gestor/a de la junta' %></span><% } %>
 </p>
 
-<div class="cols">
+<section class="card">
+  <h2>Socio/a</h2>
+  <% if (member && memberCurrent) { %>
+    <p><span class="badge badge-activo badge-text">Al corriente</span> Socio/a nº <strong><%= member.member_number %></strong> hasta el <%= fmtDay(member.current_period_end) %> ·
+      renovación automática <%= member.auto_renew ? 'activada' : 'cancelada' %><% if (member.card_last4) { %> · tarjeta <%= (member.card_brand || '').toUpperCase() %> •••• <%= member.card_last4 %><% } %>.</p>
+    <% if (site.whatsapp_socios_url) { %><p><a class="btn btn-wa btn-sm" href="<%= site.whatsapp_socios_url %>" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg> Grupo de WhatsApp de socios</a> <span class="small muted">Tu plus de socio/a · no compartas el enlace.</span></p><% } %>
+  <% } else if (member) { %>
+    <p><span class="badge badge-<%= member.status %>"><%= MEMBER_STATUS[member.status] %></span> Tu cuota no está al día.</p>
+  <% } else { %>
+    <p class="muted">No eres socio/a. Los socios y socias al corriente de la cuota pueden votar.</p>
+  <% } %>
+  <% if (sociosUrl) { %><a class="btn btn-ghost btn-sm" href="<%= sociosUrl %>"><%= member ? 'Gestionar mi cuota' : 'Hazte socio/a' %></a><% } %>
+</section>
+
+<div class="account-grid">
   <section class="card">
     <h2>Mis datos</h2>
+    <%- include('../partials/photo-form', { who: user, action: '/cuenta/foto', removeAction: '/cuenta/foto/borrar', note: t('Opcional. Si eres socio/a, es también tu foto de socio/a. Solo la ve la junta.') }) %>
     <form method="post" action="/cuenta" class="form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <div class="field"><label>Email</label><input value="<%= user.email %>" disabled><span class="hint">Para cambiarlo, pídeselo a la junta.</span></div>
-      <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required value="<%= user.name %>"></div>
-      <div class="field"><label for="address">Dirección</label><input id="address" name="address" value="<%= user.address || '' %>"></div>
-      <div class="grid2">
-        <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" value="<%= user.phone || '' %>"></div>
-        <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" value="<%= user.dni || '' %>"></div>
+      <div class="form-grid">
+        <div class="field"><label for="name">Nombre y apellidos</label><input id="name" name="name" required value="<%= user.name %>"></div>
+        <div class="field"><label>Email</label><input value="<%= user.email %>" disabled><span class="hint">Para cambiarlo, pídeselo a la junta.</span></div>
+        <%
+          var am = String(user.address || '').match(/^(.+?),\s*(\d+\s?[A-Za-z]?|s\/n)\s*(?:,\s*(.*))?$/i);
+          var aStreet = am ? am[1] : (user.address || ''), aNum = am ? am[2] : '', aDoor = am ? (am[3] || '') : '';
+        %>
+        <div class="field span-all"><label for="address"><%= t('Dirección de la vivienda en Can Bonastre') %></label>
+          <div class="addr-row">
+            <input id="address" name="address_street" required maxlength="160" placeholder="<%= t('Calle') %>" aria-label="<%= t('Calle') %>" value="<%= aStreet %>">
+            <input id="address-number" name="address_number" required maxlength="10" placeholder="<%= t('Nº') %>" aria-label="<%= t('Número') %>" value="<%= aNum %>">
+            <input id="address-door" name="address_door" maxlength="30" placeholder="<%= t('Piso/puerta') %>" aria-label="<%= t('Piso y puerta (opcional)') %>" value="<%= aDoor %>">
+          </div></div>
+        <div class="field"><label for="town"><%= t('Población') %></label><select id="town" name="town" required><option selected><%= site.local_town || 'Piera' %></option></select></div>
+        <div class="field"><label for="postcode"><%= t('Código postal') %></label><input id="postcode" name="postcode" required maxlength="5" inputmode="numeric" value="<%= site.local_postcode || '08784' %>"></div>
+        <div class="field"><label for="dni">DNI/NIE</label><input id="dni" name="dni" required value="<%= user.dni || '' %>"></div>
+        <div class="field"><label for="household_size">Personas en la vivienda</label><input id="household_size" name="household_size" type="number" min="1" max="30" required value="<%= user.household_size || '' %>"></div>
+        <div class="field"><label for="phone"><%= t('Teléfono móvil') %></label><input id="phone" name="phone" type="tel" inputmode="tel" required maxlength="20" placeholder="6XX XXX XXX" value="<%= user.phone || '' %>"></div>
+        <div class="field"><label for="nationality"><%= t('Nacionalidad') %></label>
+          <select id="nationality" name="nationality" required><option value=""><%= t('Elige…') %></option>
+            <% ['Española', 'De otro país de la Unión Europea', 'De otro país'].forEach(function (n) { %><option value="<%= n %>" <%= user.nationality === n ? 'selected' : '' %>><%= t(n) %></option><% }) %>
+          </select></div>
+        <div class="field span-all"><label for="cadastral_ref">Referencia catastral <span class="opt">(opcional)</span></label>
+          <%- include('../partials/catastro-button') %><input id="cadastral_ref" name="cadastral_ref" value="<%= user.cadastral_ref || '' %>"></div>
       </div>
       <button class="btn" type="submit">Guardar</button>
     </form>
@@ -35,7 +68,7 @@
 
 <section class="card">
   <h2>Mi participación</h2>
-  <div class="cols3">
+  <div class="cols3 participation">
     <div>
       <h3>Firmas</h3>
       <% if (!signatures.length) { %><p class="muted small">Ninguna todavía.</p><% } %>
@@ -66,7 +99,7 @@
 
 <details class="card danger-zone">
   <summary>Eliminar mi cuenta</summary>
-  <p class="small">Se borrarán tus datos de cuenta. Las firmas y sugerencias que hayas enviado se conservan sin vínculo a tu cuenta; si quieres que se borren también, pídeselo a la junta.</p>
+  <p class="small">Se borrarán tus datos de cuenta y, si eres socio/a, se cancelará el cobro automático de la cuota. Las firmas y sugerencias que hayas enviado se conservan sin vínculo a tu cuenta; si quieres que se borren también, pídeselo a la junta.</p>
   <form method="post" action="/cuenta/eliminar" class="form inline-form" data-confirm="¿Seguro que quieres eliminar tu cuenta? No se puede deshacer.">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input name="password" type="password" placeholder="Tu contraseña" required autocomplete="current-password">

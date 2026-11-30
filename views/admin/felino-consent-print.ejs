@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetV %>">
+  <script src="/static/js/felino-alta.js?v=<%= assetV %>" defer></script>
+</head>
+<body class="cs-print-body">
+  <div class="cs-print-bar">
+    <a href="<%= back %>">← Volver</a>
+    <button type="button" class="btn btn-sm" data-print-now>🖨 Imprimir</button>
+  </div>
+  <% if (locals.record) { %>
+    <div class="cs-record">
+      <strong>Registro del consentimiento</strong>
+      <span>Forma: <%= record.methodLabel %></span>
+      <span>Fecha: <%= fmtDate(record.created_at) %></span>
+      <span>Registrado por: <%= record.recorded_by_name || '—' %></span>
+      <span>Comunicaciones: <%= record.comms ? 'sí' : 'no' %></span>
+      <span>Huella del documento (SHA-256): <code><%= record.doc_hash %></code></span>
+      <% if (record.revoked_at) { %><span class="cs-revoked">Consentimiento retirado el <%= fmtDate(record.revoked_at) %></span><% } %>
+    </div>
+    <%- record.doc_html %>
+  <% } else { %>
+    <%- include('_felino-consent-doc', { p: p, site: site, version: version }) %>
+  <% } %>
+</body>
+</html>

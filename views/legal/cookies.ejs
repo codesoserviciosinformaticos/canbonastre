@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<article class="card prose legal-page">
+  <h1>Política de cookies</h1>
+  <p class="muted">Última actualización: <%= updated %></p>
+  <p>Una cookie es un pequeño archivo que la web guarda en tu navegador. Esta política explica qué cookies usa la web de la <%= site.legal_name %>, para qué y cómo puedes cambiar tu elección, de acuerdo con el art. 22.2 de la Ley 34/2002 (LSSI-CE) y la Guía sobre el uso de las cookies de la Agencia Española de Protección de Datos.</p>
+
+  <h2>Tu elección actual</h2>
+  <p><% if (!cookieConsent) { %>Todavía no has elegido.<% } else if (cookieConsent.pref) { %>Has <strong>aceptado</strong> las cookies de preferencias.<% } else { %>Has <strong>rechazado</strong> las cookies de preferencias: solo usamos las técnicas.<% } %></p>
+  <p><button type="button" class="btn btn-sm" data-cookie-open>Cambiar mi elección</button></p>
+
+  <h2>Cookies que usamos</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Cookie</th><th>Tipo</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
+    <tbody>
+      <tr><td><code>cb_sid</code></td><td>Técnica</td><td>Mantener tu sesión iniciada.</td><td>30 días o hasta que cierres sesión</td></tr>
+      <tr><td><code>cb_csrf</code></td><td>Técnica</td><td>Proteger los formularios frente a envíos fraudulentos (CSRF).</td><td>7 días</td></tr>
+      <tr><td><code>cb_flash</code></td><td>Técnica</td><td>Mostrar un aviso tras enviar un formulario («Cambios guardados»…).</td><td>1 minuto</td></tr>
+      <tr><td><code>cb_cookies</code></td><td>Técnica</td><td>Recordar tu elección sobre las cookies.</td><td>1 año</td></tr>
+      <tr><td><code>idioma</code></td><td>Preferencias</td><td>Recordar el idioma que eliges (castellano o catalán).</td><td>1 año si aceptas; si no, hasta cerrar el navegador</td></tr>
+    </tbody>
+  </table></div>
+  <p>Todas son <strong>propias</strong> (las instala esta web). <strong>No usamos cookies de analítica, publicidad ni redes sociales.</strong></p>
+
+  <h2>Contenidos de terceros</h2>
+  <p>Los mapas de la web cargan imágenes de OpenStreetMap y del Instituto Geográfico Nacional, que no instalan cookies. Los botones de WhatsApp, Facebook y Google Maps son simples enlaces: solo si los pulsas sales a esos servicios, que aplican sus propias políticas. Al pagar una cuota o donación, la pasarela de pago puede usar sus propias cookies técnicas.</p>
+
+  <h2>Cómo cambiar o borrar las cookies</h2>
+  <p>Puedes cambiar tu elección cuando quieras con el botón de arriba o el enlace «Configurar cookies» del pie de página. También puedes borrar las cookies o bloquearlas desde la configuración de tu navegador; si bloqueas las técnicas, no podrás iniciar sesión ni enviar formularios.</p>
+
+  <h2>Más información</h2>
+  <p>Consulta nuestra <a href="<%= portalUrl('/privacidad') %>">política de privacidad</a> y el <a href="<%= portalUrl('/aviso-legal') %>">aviso legal</a>, o escríbenos a <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a>.</p>
+</article>
+<%- include('../partials/footer') %>

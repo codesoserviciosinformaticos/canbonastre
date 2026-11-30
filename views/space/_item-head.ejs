@@ -1,11 +1,20 @@
 <nav class="crumbs"><a href="<%= base || '/' %>"><%= space.title %></a> › <span><%= item.title %></span></nav>
-<header class="item-head">
-  <span class="state state-<%= item.state %>"><%= STATE[item.state] %></span>
+<header class="item-head <%= locals.counter ? 'item-head-row' : '' %>">
+  <div class="item-head-main">
+  <span class="state state-<%= item.state %>"><%= t(STATE[item.state]) %></span>
   <h1><%= item.title %></h1>
   <% if (item.summary) { %><p class="lead"><%= item.summary %></p><% } %>
   <p class="small muted">
-    <% if (item.opens_at) { %>Abre: <%= fmtDate(item.opens_at) %> · <% } %>
-    <% if (item.closes_at) { %>Cierra: <%= fmtDate(item.closes_at) %><% } else if (item.state === 'abierto') { %>Sin fecha de cierre<% } %>
-    <% if (isStaff) { %> · <a href="<%= portalUrl('/admin/items/' + item.id) %>">Editar</a> · <a href="<%= portalUrl('/admin/items/' + item.id + '/datos') %>">Ver datos</a><% } %>
+    <% if (item.opens_at) { %><%= t('Abre') %>: <%= fmtDate(item.opens_at) %> · <% } %>
+    <% if (item.closes_at) { %><%= t('Cierra') %>: <%= fmtDate(item.closes_at) %><% } else if (item.state === 'abierto') { %><%= t('Sin fecha de cierre') %><% } %>
+    <% if (isStaff) { %> · <a href="<%= portalUrl('/admin/items/' + item.id) %>"><%= t('Editar') %></a> · <a href="<%= portalUrl('/admin/items/' + item.id + '/datos') %>"><%= t('Ver datos') %></a><% } %>
   </p>
+  </div>
+  <% if (locals.counter) { var C = counter; %>
+    <div class="card counter head-counter">
+      <div class="big"><%= C.count %></div>
+      <div class="muted"><%= C.count === 1 ? t('firma') : t('firmas') %><% if (C.goal) { %> <%= t('de') %> <%= C.goal %> <%= t('necesarias') %><% } %></div>
+      <div class="progress"><span style="width: <%= C.pct %>%"></span></div>
+    </div>
+  <% } %>
 </header>

@@ -1,53 +1,53 @@
 <%- include('../partials/header') %>
 <%- include('_item-head') %>
-<div class="cols cols-main">
-  <section class="card">
+<section class="card sign-card">
     <% if (item.body) { %><div class="prose"><%- paragraphs(item.body) %></div><hr><% } %>
     <% if (item.state !== 'abierto') { %>
-      <h2>Buzón cerrado</h2>
-      <p class="muted">Ahora mismo este buzón no admite sugerencias.</p>
+      <h2><%= t('Buzón cerrado') %></h2>
+      <p class="muted"><%= t('Ahora mismo este buzón no admite sugerencias.') %></p>
     <% } else if (!item.cfg.allow_anonymous && !user) { %>
-      <h2>Envía tu sugerencia</h2>
-      <p class="muted">Para enviar sugerencias en este buzón necesitas tu cuenta de vecino/a.</p>
-      <a class="btn" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">Entrar</a>
-      <a class="btn btn-ghost" href="/registro?next=<%= encodeURIComponent(currentUrl) %>">Crear cuenta</a>
+      <h2><%= t('Envía tu sugerencia') %></h2>
+      <p class="muted"><%= t('Para enviar sugerencias en este buzón necesitas tu cuenta de vecino/a.') %></p>
+      <a class="btn" href="/entrar?next=<%= encodeURIComponent(currentUrl) %>"><%= t('Entrar') %></a>
+      <a class="btn btn-ghost" href="/registro?next=<%= encodeURIComponent(currentUrl) %>"><%= t('Crear cuenta') %></a>
     <% } else { %>
-      <h2>Envía tu sugerencia</h2>
+      <div class="sign-head">
+        <h2><%= t('Envía tu sugerencia') %></h2>
+        <% if (user) { %><p class="muted"><%= t('Se enviará como') %> <strong><%= user.name %></strong>.</p><% } %>
+      </div>
       <form method="post" action="<%= base %>/i/<%= item.id %>/enviar" class="form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <div class="field"><label for="subject">Asunto <span class="opt">(opcional)</span></label><input id="subject" name="subject" maxlength="150" value="<%= v.subject || '' %>"></div>
-        <div class="field"><label for="message">Tu sugerencia, propuesta o queja</label><textarea id="message" name="message" rows="7" required minlength="10" maxlength="5000"><%= v.message || '' %></textarea></div>
-        <% if (user) { %>
-          <p class="small muted">Se enviará como <strong><%= user.name %></strong>. Verás aquí la respuesta de la junta.</p>
-        <% } else { %>
-          <p class="small muted">Puedes enviarla de forma anónima. Si quieres respuesta, deja tu email<% if (true) { %> o <a href="/entrar?next=<%= encodeURIComponent(currentUrl) %>">entra con tu cuenta</a><% } %>.</p>
+        <div class="field"><label for="subject"><%= t('Asunto') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="subject" name="subject" maxlength="150" value="<%= v.subject || '' %>"></div>
+        <div class="field"><label for="message"><%= t('Tu sugerencia, propuesta o queja') %></label><textarea id="message" name="message" rows="7" required minlength="10" maxlength="5000"><%= v.message || '' %></textarea></div>
+        <% if (!user) { %>
+          <p class="small muted"><%= t('Puedes enviarla de forma anónima. Si quieres respuesta, deja tu email o') %> <a href="/entrar?next=<%= encodeURIComponent(currentUrl) %>"><%= t('entra con tu cuenta') %></a>.</p>
           <div class="grid2">
-            <div class="field"><label for="name">Nombre <span class="opt">(opcional)</span></label><input id="name" name="name" maxlength="120" value="<%= v.name || '' %>"></div>
-            <div class="field"><label for="email">Email <span class="opt">(opcional)</span></label><input id="email" name="email" type="email" value="<%= v.email || '' %>"></div>
+            <div class="field"><label for="name"><%= t('Nombre') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="name" name="name" maxlength="120" value="<%= v.name || '' %>"></div>
+            <div class="field"><label for="email"><%= t('Email') %> <span class="opt"><%= t('(opcional)') %></span></label><input id="email" name="email" type="email" value="<%= v.email || '' %>"></div>
           </div>
         <% } %>
-        <%- include('../partials/consent') %>
-        <button class="btn" type="submit">Enviar sugerencia</button>
+        <%- include('../partials/consent', { ctx: 'sugerencia' }) %>
+        <%- include('../partials/captcha') %>
+        <button class="btn sign-btn" type="submit"><%= t('Enviar sugerencia') %></button>
       </form>
     <% } %>
-  </section>
+</section>
 
-  <aside>
-    <div class="card">
-      <h3>Mis sugerencias</h3>
+<section class="card">
+      <h2><%= t('Mis sugerencias') %></h2>
       <% if (!user) { %>
-        <p class="muted small">Entra con tu cuenta para seguir el estado de tus sugerencias y leer las respuestas.</p>
+        <p class="muted small"><%= t('Entra con tu cuenta para seguir el estado de tus sugerencias y leer las respuestas.') %></p>
       <% } else if (!mine.length) { %>
-        <p class="muted small">Aún no has enviado ninguna.</p>
+        <p class="muted small"><%= t('Aún no has enviado ninguna.') %></p>
       <% } %>
+      <div class="sugg-grid">
       <% mine.forEach(function (s) { %>
         <div class="sugg">
-          <div class="sugg-head"><strong><%= s.subject || 'Sin asunto' %></strong> <span class="badge badge-<%= s.status %>"><%= SUGGESTION_STATUS[s.status] %></span></div>
+          <div class="sugg-head"><strong><%= s.subject || t('Sin asunto') %></strong> <span class="badge badge-<%= s.status %>"><%= t(SUGGESTION_STATUS[s.status]) %></span></div>
           <p class="small"><%= s.message.length > 200 ? s.message.slice(0, 200) + '…' : s.message %></p>
-          <% if (s.reply) { %><div class="reply"><span class="small muted">Respuesta de la junta · <%= fmtDay(s.replied_at) %></span><%- paragraphs(s.reply) %></div><% } %>
+          <% if (s.reply) { %><div class="reply"><span class="small muted"><%= t('Respuesta de la junta') %> · <%= fmtDay(s.replied_at) %></span><%- paragraphs(s.reply) %></div><% } %>
         </div>
       <% }) %>
-    </div>
-  </aside>
-</div>
+      </div>
+</section>
 <%- include('../partials/footer') %>

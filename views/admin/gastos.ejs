@@ -1,0 +1,51 @@
+<%- include('../partials/admin-top') %>
+<p class="small"><a href="/admin/felino">← Can Bonastre Felino</a></p>
+<div class="page-head">
+  <div>
+    <h1>Gastos veterinarios</h1>
+    <p class="muted">Vacunas, tratamientos, análisis, curas… (las esterilizaciones van en su propio apartado). Cada gasto se asigna a uno o varios gatos y sale en su ficha.</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn btn-new" data-upload-invoice data-target="/admin/felino/gastos/nuevo" data-csrf="<%= csrf %>"><span aria-hidden="true">📄</span> Subir factura</button>
+    <a class="btn btn-ghost" href="/admin/felino/gastos/nuevo"><span aria-hidden="true">＋</span> Añadir a mano</a>
+    <a class="btn btn-ghost" href="/admin/felino/gastos.csv">CSV</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= all.n %></span><span>Gastos</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(all.cost) %> €</span><span>Total pagado por la asociación</span></div>
+  <div class="stat"><span class="stat-n"><%= eur(all.year) %> €</span><span>Este año</span></div>
+  <% if (all.other) { %><div class="stat stat-ok"><span class="stat-n"><%= all.other %></span><span>Pagados por otros (<%= eur(all.otherCost) %> €)</span></div><% } %>
+  <% if (all.unpaid) { %><div class="stat stat-alert"><span class="stat-n"><%= all.unpaid %></span><span>Pendientes de pago (<%= eur(all.unpaidCost) %> €)</span></div><% } %>
+  <% if (all.noInvoice) { %><div class="stat stat-alert"><span class="stat-n"><%= all.noInvoice %></span><span>Sin factura</span></div><% } %>
+</div>
+<form method="get" class="filters card">
+  <input name="q" value="<%= f.q %>" placeholder="Buscar por concepto, clínica o notas" aria-label="Buscar">
+  <select name="gato" aria-label="Gato"><option value="">Todos los gatos</option><% cats.forEach(function (c) { %><option value="<%= c.id %>" <%= f.gato === c.id ? 'selected' : '' %>><%= c.name %><%= c.colony_name ? ' · ' + c.colony_name : '' %></option><% }) %></select>
+  <select name="anio" aria-label="Año"><option value="">Todos los años</option><% years.forEach(function (y) { %><option value="<%= y %>" <%= String(f.anio) === y ? 'selected' : '' %>><%= y %></option><% }) %></select>
+  <button class="btn btn-sm" type="submit">Filtrar</button>
+</form>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Fecha</th><th>Conceptos</th><th>Gatos</th><th>Clínica</th><th class="num">Importe</th><th>Factura</th><th></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="7" class="muted">Todavía no hay gastos. <a href="/admin/felino/gastos/nuevo">Añade el primero</a> o sube una factura.</td></tr><% } %>
+      <% rows.forEach(function (e) { var IT = []; try { IT = JSON.parse(e.items || '[]'); } catch (x) {} %>
+        <tr id="gasto-<%= e.id %>">
+          <td class="nowrap small"><%= e.date.split('-').reverse().join('/') %></td>
+          <td><a href="/admin/felino/gastos/<%= e.id %>"><strong><%= IT.map(function (i) { return i.c; }).join(' · ') || 'Gasto' %></strong></a></td>
+          <td class="small"><% if (!e.cats.length) { %><span class="muted">General</span><% } %><% e.cats.forEach(function (c, k) { %><%= k ? ', ' : '' %><a href="/admin/felino/gatos/<%= c.id %>"><%= c.name %></a><% }) %></td>
+          <td class="small"><%= e.clinic || '—' %></td>
+          <td class="num nowrap"><% if (e.payer !== 'asociacion') { %>0,00 €<br><span class="ster-ayto"><%= PAYERS[e.payer] %> · <%= eur(e.cost_cents) %> €</span><% } else { %><%= eur(e.cost_cents) %> €<% if (e.cats.length > 1) { %><br><span class="ster-items-mini"><%= eur(Math.round(e.cost_cents / e.cats.length)) %> € por gato</span><% } %><% } %></td>
+          <td class="small nowrap"><% if (e.invoice) { %><a href="/admin/felino/esterilizaciones/factura/<%= e.invoice %>" target="_blank" rel="noopener" data-inv-view data-inv-name="factura-<%= (e.invoice_ref || 'gasto-' + e.id).split(',')[0].trim() %>" data-inv-title="Factura<%= e.invoice_ref ? ' · ' + e.invoice_ref : '' %>">📎 Ver</a><% } else if (e.payer === 'asociacion') { %><span class="muted">—</span><% } else { %>—<% } %>
+            <% if (e.ledger_id) { %><span class="ster-acc" title="Anotado en Contabilidad">📒</span><% } %>
+            <% if (!e.paid && e.payer === 'asociacion') { %><br><span class="ster-unpaid">⏳ Pendiente de pago</span><% } %></td>
+          <td class="right nowrap"><% if (!e.paid && e.payer === 'asociacion') { %><form method="post" action="/admin/felino/gastos/<%= e.id %>/pagado" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-pay" type="submit">✔ Marcar pagado</button></form> <% } %><a class="btn btn-sm btn-ghost" href="/admin/felino/gastos/<%= e.id %>">Editar</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<div class="ster-dropzone" data-invoice-drop hidden><div><strong>Suelta aquí la factura</strong><span>PDF o foto · se lee y se rellena el gasto</span></div></div>
+<script src="/static/js/esterilizaciones.js?v=<%= assetV %>" defer></script>
+<%- include('../partials/admin-bottom') %>

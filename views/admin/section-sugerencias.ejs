@@ -1,0 +1,76 @@
+<%- include('../partials/admin-top') %>
+<% var q = function (e, b) { var p = []; if (e) p.push('estado=' + e); if (b) p.push('buzon=' + b); return p.length ? '?' + p.join('&') : '?'; }; %>
+<div class="page-head">
+  <div>
+    <h1>Sugerencias</h1>
+    <p class="muted">Todo lo que llega a los buzones<% if (spaces.length) { %> (<%= spaces.map(function (s) { return s.slug + '.' + cfg.baseDomain; }).join(', ') %>)<% } %>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/sugerencias/csv<%= estado ? '?estado=' + estado : '' %>">Exportar (CSV)</a>
+    <a class="btn" href="/admin/sugerencias/nuevo">+ Nuevo buzón</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat <%= counts.nueva ? 'stat-alert' : '' %>" href="<%= q('nueva', buzon) %>"><span class="stat-n"><%= counts.nueva || 0 %></span><span>Nuevas sin atender</span></a>
+  <a class="stat" href="<%= q('en_revision', buzon) %>"><span class="stat-n"><%= counts.en_revision || 0 %></span><span>En revisión</span></a>
+  <a class="stat" href="<%= q('respondida', buzon) %>"><span class="stat-n"><%= counts.respondida || 0 %></span><span>Respondidas</span></a>
+  <a class="stat" href="<%= q('archivada', buzon) %>"><span class="stat-n"><%= counts.archivada || 0 %></span><span>Archivadas</span></a>
+</div>
+
+<section class="card">
+  <h2>Buzones</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Buzón</th><th>Espacio</th><th>Estado</th><th>Anónimas</th><th class="num">Recibidas</th><th class="num">Nuevas</th><th></th></tr></thead>
+    <tbody>
+    <% if (!items.length) { %><tr><td colspan="7" class="muted">No hay buzones. <a href="/admin/sugerencias/nuevo">Crea uno</a>.</td></tr><% } %>
+    <% items.forEach(function (i) { %>
+      <tr>
+        <td><a href="<%= q(estado, i.id) %>"><strong><%= i.title %></strong></a><br><a class="pub-url" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva"><%= spaceUrl(i.slug, '/i/' + i.id).replace(/^https?:\/\//, '') %> ↗</a></td>
+        <td class="small"><span class="swatch" style="background: <%= i.color %>"></span><%= i.space_title %></td>
+        <td><span class="state state-<%= i.state %>"><%= STATE[i.state] %></span></td>
+        <td class="small"><%= i.cfg.allow_anonymous ? 'Sí' : 'No' %></td>
+        <td class="num"><%= i.n_suggestions %></td>
+        <td class="num"><% if (i.n_new) { %><span class="badge badge-nueva"><%= i.n_new %></span><% } else { %>0<% } %></td>
+        <td class="right nowrap">
+          <a class="btn btn-sm btn-ghost" href="<%= spaceUrl(i.slug, '/i/' + i.id) %>" target="_blank" rel="noopener" title="Abrir la página pública en una pestaña nueva">Ver ↗</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>">Editar</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/items/<%= i.id %>/csv">CSV</a>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="page-head">
+  <h2 class="section-title">Bandeja</h2>
+  <nav class="tabs" aria-label="Filtrar por estado">
+    <a class="<%= !estado ? 'on' : '' %>" href="<%= q('', buzon) %>">Todas</a>
+    <% Object.keys(SUGGESTION_STATUS).forEach(function (k) { %>
+      <a class="<%= estado === k ? 'on' : '' %>" href="<%= q(k, buzon) %>"><%= SUGGESTION_STATUS[k] %></a>
+    <% }) %>
+    <% if (buzon) { %><a href="<%= q(estado, 0) %>">× Todos los buzones</a><% } %>
+  </nav>
+</div>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Fecha</th><th>Asunto y mensaje</th><th>Remitente</th><th>Buzón</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="muted">No hay sugerencias con este filtro.</td></tr><% } %>
+  <% rows.forEach(function (r) { %>
+    <tr>
+      <td class="small nowrap"><%= fmtDate(r.created_at) %></td>
+      <td><strong><%= r.subject || 'Sin asunto' %></strong><br><span class="small muted"><%= r.message.length > 140 ? r.message.slice(0, 140) + '…' : r.message %></span></td>
+      <td class="small"><% if (r.user_id) { %><a href="/admin/vecinos/<%= r.user_id %>"><%= r.name %></a><% } else { %><%= r.name || 'Anónimo' %><% } %><% if (r.email) { %><br><span class="muted"><%= r.email %></span><% } %></td>
+      <td class="small"><%= r.item_title %></td>
+      <td><span class="badge badge-<%= r.status %>"><%= SUGGESTION_STATUS[r.status] %></span></td>
+      <td class="right"><a class="btn btn-sm" href="/admin/items/<%= r.item_id %>/datos#s<%= r.id %>"><%= r.reply ? 'Ver' : 'Responder' %></a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/admin-bottom') %>

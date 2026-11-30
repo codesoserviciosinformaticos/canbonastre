@@ -1,0 +1,61 @@
+<%- include('../partials/admin-top') %>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<div class="page-head">
+  <div>
+    <h1>Mapa de la urbanización</h1>
+    <p class="muted">Viviendas de Can Bonastre registradas en el portal. Solo lo ve la junta.</p>
+  </div>
+  <% if (canVecinos) { %>
+  <form method="post" action="/admin/mapa/geolocalizar">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-ghost" type="submit">Ubicar viviendas pendientes</button>
+  </form>
+  <% } %>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= counts.socio || 0 %></span><span>Socios al corriente en el mapa</span></div>
+  <div class="stat"><span class="stat-n"><%= people %></span><span>Personas en sus viviendas</span></div>
+  <div class="stat"><span class="stat-n"><%= counts.pendiente || 0 %></span><span>Socios con cuota pendiente</span></div>
+  <div class="stat"><span class="stat-n"><%= counts.vecino || 0 %></span><span>Vecinos no socios</span></div>
+  <div class="stat <%= unlocated.length ? 'stat-alert' : '' %>"><span class="stat-n"><%= unlocated.length %></span><span>Sin ubicar</span></div>
+</div>
+
+<section class="card map-card">
+  <div class="map-toolbar" id="map-filters">
+    <label class="map-chip"><input type="checkbox" value="socio" checked><span class="dot dot-socio"></span>Socios al corriente</label>
+    <label class="map-chip"><input type="checkbox" value="pendiente"><span class="dot dot-pendiente"></span>Cuota pendiente o vencida</label>
+    <label class="map-chip"><input type="checkbox" value="baja"><span class="dot dot-baja"></span>Bajas</label>
+    <label class="map-chip"><input type="checkbox" value="vecino" checked><span class="dot dot-vecino"></span>Vecinos no socios</label>
+  </div>
+  <div id="mapa-urbanizacion" class="map map-big" data-center="41.5047,1.7743" data-can-vecinos="<%= canVecinos ? 1 : 0 %>" data-can-socios="<%= canSocios ? 1 : 0 %>"></div>
+  <p class="hint">Contorno de Can Bonastre y direcciones: © IGN CartoCiudad · Catastro. Mapa: © colaboradores de OpenStreetMap · Ortofoto PNOA © IGN.</p>
+</section>
+
+<% if (unlocated.length) { %>
+<section class="card">
+  <h2>Viviendas sin ubicar</h2>
+  <p class="small muted">No se ha podido situar su dirección automáticamente. Entra en la ficha y arrastra el punto a su casa.</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Vecino/a</th><th>Dirección</th><th>Situación</th><th>Motivo</th><th></th></tr></thead>
+    <tbody>
+    <% unlocated.forEach(function (r) { %>
+      <tr>
+        <td><strong><%= r.name %></strong><%= r.member_number ? ' · socio/a nº ' + r.member_number : '' %></td>
+        <td class="small"><%= r.address %></td>
+        <td><span class="badge badge-<%= r.cat === 'socio' ? 'activo' : r.cat === 'vecino' ? 'archivado' : 'pendiente' %>"><%= { socio: 'Socio/a', pendiente: 'Cuota pendiente', baja: 'Baja', vecino: 'Vecino/a' }[r.cat] %></span></td>
+        <td class="small muted"><%= !r.geo_status ? 'Pendiente de buscar' : r.geo_status === 'fuera' ? 'Fuera de Can Bonastre' : 'Dirección no encontrada' %></td>
+        <td class="right"><% if (canVecinos) { %><a class="btn btn-sm btn-ghost" href="/admin/vecinos/<%= r.id %>#mapa">Ubicar</a><% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</section>
+<% } %>
+
+<script type="application/json" id="map-data"><%- pointsJson %></script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/mapa.js?v=<%= assetV %>"></script>
+<%- include('../partials/admin-bottom') %>

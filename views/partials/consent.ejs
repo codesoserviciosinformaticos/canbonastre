@@ -1,6 +1,39 @@
-<div class="field">
+<%
+  // Casillas de aceptación, juntas al final del formulario y una por línea.
+  //  - ageText: confirmación de edad (se une a la aceptación: es requisito para poder aceptar).
+  //  - terms:   condiciones de la cuota de socio/a (aviso legal y estatutos).
+  //  - recurringText: autorización del cobro anual automático. Va SIEMPRE en una casilla aparte:
+  //    el cargo recurrente en tarjeta necesita un consentimiento expreso y específico.
+  //  - extra: casillas opcionales del propio formulario (p. ej. publicar el nombre al firmar), que tampoco se pueden juntar.
+  var parts = [];
+  if (locals.ageText) parts.push((lang === 'ca' ? 'Confirmo que ' : 'Confirmo que ') + ageText);
+  var termsHtml = locals.terms
+    ? 'acepto las condiciones de la cuota de socio/a (<a href="' + portalUrl('/aviso-legal') + '" target="_blank" rel="noopener">aviso legal</a>' +
+      (site.statutes_url ? ' y <a href="' + site.statutes_url + '" target="_blank" rel="noopener">estatutos</a>' : '') + ')'
+    : null;
+  var privacyHtml = 'he leído la información sobre protección de datos y acepto la <a href="' + portalUrl('/privacidad') + '" target="_blank" rel="noopener">política de privacidad</a>';  if (lang === 'ca') {
+    // Mateixes caselles en català
+    termsHtml = locals.terms
+      ? 'accepto les condicions de la quota de soci/sòcia (<a href="' + portalUrl('/aviso-legal') + '" target="_blank" rel="noopener">avís legal</a>' +
+        (site.statutes_url ? ' i <a href="' + site.statutes_url + '" target="_blank" rel="noopener">estatuts</a>' : '') + ')'
+      : null;
+    privacyHtml = 'he llegit la informació sobre protecció de dades i accepto la <a href="' + portalUrl('/privacidad') + '" target="_blank" rel="noopener">política de privacitat</a>';
+  }
+  var AND = lang === 'ca' ? ' i ' : ' y ';
+%>
+<%- include('legal-info', { ctx: locals.ctx || 'registro', firma: locals.firma || null }) %>
+<div class="checks">
+  <% if (locals.extra) { %><%- extra %><% } %>
+  <% if (locals.declText) { %>
+    <label class="check check-key"><input type="checkbox" name="declaration" value="1" required> <span><%= declText %>.</span></label>
+  <% } %>
+  <% if (locals.recurringText) { %>
+    <label class="check check-key"><input type="checkbox" name="recurring" value="1" required> <span><%= recurringText %></span></label>
+  <% } %>
   <label class="check">
-    <input type="checkbox" name="consent" value="1" required>
-    <span>He leído y acepto la <details class="privacy"><summary>política de privacidad</summary><span class="privacy-text"><%= site.privacy_text %></span></details>.</span>
+    <input type="checkbox" name="accept" value="1" required>
+    <span><%- (parts.length ? parts[0] + (termsHtml ? ', ' + termsHtml : '') + AND + privacyHtml
+      : (termsHtml ? termsHtml.charAt(0).toUpperCase() + termsHtml.slice(1) + AND + privacyHtml
+      : privacyHtml.charAt(0).toUpperCase() + privacyHtml.slice(1))) %>.</span>
   </label>
 </div>
