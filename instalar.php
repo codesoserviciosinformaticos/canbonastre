@@ -370,7 +370,15 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
   <?php else: ?>
     <p class="muted">Los administradores entran con su correo y contraseña de siempre.</p>
   <?php endif; ?>
-  <p class="muted">Recomendado: en el panel del hosting, una tarea programada cada 5 minutos con<br><code><?= $h((PHP_BINARY ?: 'php') . ' ' . __FILE__ . ' vigilar') ?></code><br>Así el portal se vuelve a poner en marcha solo si el hosting lo para.</p>
+  <?php
+    // PHP de consola: en Plesk está en /opt/plesk/php/X.Y/bin/php; si no, el «php» del sistema
+    $phpCli = '/opt/plesk/php/' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '/bin/php';
+    if (!@is_file($phpCli)) $phpCli = (PHP_SAPI === 'cli' && PHP_BINARY) ? PHP_BINARY : 'php';
+    $cron = '*/5 * * * * ' . $phpCli . ' ' . __FILE__ . ' vigilar >/dev/null 2>&1';
+  ?>
+  <p class="muted">Recomendado: una tarea programada (cron) que cada 5 minutos vuelva a poner el portal en marcha si el hosting lo ha parado:</p>
+  <pre style="background:#f4f4f5;color:#111;user-select:all"><?= $h($cron) ?></pre>
+  <p class="muted">En Plesk: <em>Tareas programadas → Añadir tarea → Ejecutar un script PHP</em>, ruta <code><?= $h(__FILE__) ?></code>, argumentos <code>vigilar</code>, frecuencia <em>Cron</em> <code>*/5 * * * *</code>.</p>
   <p class="muted">Este asistente ya queda bloqueado.</p>
   <?php $S = []; session_destroy(); ?>
 <?php endif; ?>
