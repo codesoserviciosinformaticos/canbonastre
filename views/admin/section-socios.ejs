@@ -44,7 +44,14 @@
       <td class="small"><%= m.auto_renew ? 'Automática' : 'Cancelada' %></td>
       <td class="small"><%= m.card_last4 ? (m.card_brand || '').toUpperCase() + ' •••• ' + m.card_last4 : '—' %></td>
       <td class="num"><%= fmtMoney(m.paid_total) %></td>
-      <td class="right"><a class="btn btn-sm" href="/admin/socios/<%= m.id %>">Ver</a></td>
+      <td class="right nowrap"><a class="btn btn-sm" href="/admin/socios/<%= m.id %>">Ver</a>
+        <% if (locals.isAdmin) { %>
+          <form method="post" action="/admin/socios/<%= m.id %>/eliminar" class="inline" data-confirm="¿Eliminar la ficha de socio/a de <%= m.name %>? Se borra su número y su historial de pagos (la contabilidad no se toca). Su cuenta de vecino/a se conserva. No se puede deshacer.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= '/admin/socios' + (estado || q ? '?' + new URLSearchParams(Object.entries({ estado: estado, q: q }).filter(function (e) { return e[1]; })).toString() : '') %>">
+            <button class="btn btn-sm btn-del" type="submit" title="Eliminar ficha de socio/a" aria-label="Eliminar la ficha de socio/a de <%= m.name %>">🗑</button>
+          </form>
+        <% } %>
+      </td>
     </tr>
   <% }) %>
   </tbody>

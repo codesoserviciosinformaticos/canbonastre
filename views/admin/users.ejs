@@ -65,6 +65,12 @@
             <button class="btn btn-sm" type="submit">Validar</button>
           </form>
         <% } %>
+        <% if (locals.isAdmin && u.id !== user.id) { %>
+          <form method="post" action="/admin/vecinos/<%= u.id %>/eliminar" class="inline" data-confirm="¿Eliminar la cuenta de <%= u.name %><%= u.role === 'admin' ? ' (administrador/a)' : '' %>? Sus firmas y sugerencias se conservan sin su nombre. Si es socio/a, se borra también su ficha de socio/a y sus pagos. No se puede deshacer.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= '/admin/vecinos' + (q.q || q.estado || q.rol || q.felino ? '?' + new URLSearchParams(Object.entries(q).filter(function (e) { return e[1]; })).toString() : '') %>">
+            <button class="btn btn-sm btn-del" type="submit" title="Eliminar cuenta" aria-label="Eliminar la cuenta de <%= u.name %>">🗑</button>
+          </form>
+        <% } %>
       </td>
     </tr>
   <% }) %>

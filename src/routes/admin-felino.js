@@ -266,7 +266,7 @@ router.get('/esterilizaciones', (req, res) => {
   const years = all("SELECT DISTINCT substr(date, 1, 4) AS y FROM sterilizations ORDER BY y DESC").map((r) => r.y);
   const byColony = all(`SELECT COALESCE(c.name, s.colony_name, 'Sin colonia') AS name, COUNT(*) AS n, SUM(s.cost_cents) AS cost, SUM(s.sex = 'm') AS m, SUM(s.sex = 'f') AS f
     FROM sterilizations s LEFT JOIN colonies c ON c.id = s.colony_id GROUP BY COALESCE(c.id, -1), COALESCE(c.name, s.colony_name) ORDER BY n DESC`);
-  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
+  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', backUrl: req.originalUrl, rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
 });
 router.get('/esterilizaciones.csv', (req, res) => {
   const rows = S.list({});
@@ -509,6 +509,15 @@ router.post('/gastos/:id/pagado', (req, res) => {
   res.flash('ok', 'Gasto marcado como pagado.' + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
   res.redirect('/admin/felino/gastos#gasto-' + e.id);
 });
+router.post('/gastos/:id/contabilizar', (req, res) => {
+  const e = G.expenseById(int(req.params.id));
+  if (!e) return res.redirect('/admin/felino/gastos');
+  const on = req.body.on === '1';
+  const r = G.setExpenseLedger(e, on, req.user);
+  audit(req.user, 'felino_gasto_contabilizar', `#${e.id} ${on ? 'sí' : 'no'}`);
+  res.flash('ok', (on ? 'Gasto contabilizado: sale en Contabilidad.' : 'Gasto sin contabilizar: ya no sale en Contabilidad.') + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
+  res.redirect('/admin/felino/gastos#gasto-' + e.id);
+});
 router.post('/gastos/:id/eliminar', (req, res) => {
   const e = G.expenseById(int(req.params.id));
   if (!e) return res.redirect('/admin/felino/gastos');
@@ -554,6 +563,16 @@ router.post('/esterilizaciones/:id/pagada', (req, res) => {
   audit(req.user, 'felino_esterilizacion_pagada', `#${s.id} ${s.cat_name} ${eur(s.cost_cents)} €`);
   res.flash('ok', `Factura de «${s.cat_name}» marcada como pagada${r.ledgerId && !s.ledger_id ? ' y anotada en Contabilidad' : ''}.` + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
   res.redirect(str(req.body.back, 200).startsWith('/admin/felino/esterilizaciones') ? str(req.body.back, 200) : '/admin/felino/esterilizaciones');
+});
+router.post('/esterilizaciones/:id/contabilizar', (req, res) => {
+  const s = S.byId(int(req.params.id));
+  if (!s) return res.redirect('/admin/felino/esterilizaciones');
+  const on = req.body.on === '1';
+  const r = S.setLedger(s, on, req.user);
+  audit(req.user, 'felino_esterilizacion_contabilizar', `#${s.id} ${s.cat_name} ${on ? 'sí' : 'no'}`);
+  res.flash('ok', (on ? `«${s.cat_name}» contabilizada: sale en Contabilidad.` : `«${s.cat_name}» sin contabilizar: ya no sale en Contabilidad.`) + (r.notes.length ? ' ' + r.notes.join(' ') : ''));
+  const back = str(req.body.back, 300);
+  res.redirect((back.startsWith('/admin/felino/esterilizaciones') ? back.split('#')[0] : '/admin/felino/esterilizaciones') + '#fila-' + s.id);
 });
 router.post('/esterilizaciones/:id/eliminar', (req, res) => {
   const s = S.byId(int(req.params.id));

@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<h1>Actualizaciones de la base de datos</h1>
+<p class="muted">Cambios en los datos que llegan con una versión nueva del portal. Cada uno se aplica una sola vez y solo cuando lo apruebas. Antes de aplicarlo se guarda una copia de seguridad de toda la base de datos en <code>data/copias/</code>.</p>
+
+<% if (!pending.length) { %>
+  <section class="card"><p>✔ La base de datos está al día: no hay ninguna actualización pendiente.</p></section>
+<% } %>
+
+<% pending.forEach(function (u) { %>
+<section class="card upd-card">
+  <span class="badge badge-pendiente">Pendiente</span>
+  <h2><%= u.title %></h2>
+  <p><%= u.description %></p>
+  <div class="upd-preview">
+    <strong>Qué va a cambiar ahora:</strong>
+    <ul><% u.preview.lines.forEach(function (l) { %><li><%= l %></li><% }) %></ul>
+  </div>
+  <form method="post" action="/admin/actualizaciones/aplicar" data-confirm="¿Aplicar «<%= u.title %>»? Se guarda antes una copia de seguridad.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= u.id %>">
+    <button class="btn" type="submit">Aplicar actualización</button>
+  </form>
+  <p class="small muted">Referencia: <code><%= u.id %></code></p>
+</section>
+<% }) %>
+
+<% if (history.length) { %>
+<section class="card">
+  <h2>Ya aplicadas</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fecha</th><th>Actualización</th><th>Resultado</th><th>Copia previa</th></tr></thead>
+    <tbody>
+    <% history.forEach(function (h) { %>
+      <tr>
+        <td class="small nowrap"><%= fmtDate(h.applied_at) %><br><span class="muted"><%= h.applied_by || '' %></span></td>
+        <td><strong><%= h.title %></strong><br><span class="small muted"><%= h.id %></span></td>
+        <td class="small"><%= h.result %></td>
+        <td class="small"><code><%= h.backup || '—' %></code></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<% } %>
+<%- include('../partials/admin-bottom') %>

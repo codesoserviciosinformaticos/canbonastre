@@ -481,4 +481,12 @@ function stats(rows) {
 
 const ESTADOS = { 'sin-factura': 'Con coste y sin factura', pendientes: 'Pendientes de pago', ayuntamiento: 'Pagadas por el Ayuntamiento', 'piera-felina': 'Pagadas por Piera Felina', fallecidos: 'Fallecidos', 'este-anio': 'Este año' };
 
-module.exports = { ESTADOS, syncCat, vFromRow, recalcNeutered, rememberConcepts, PHOTO_RE, today, catsByColony, PAYERS, pay, itemsOf, itemsText, conceptMemory, clinics, clinicById, readClinic, saveClinic, removeClinic, COLORS, swatchOf, SEX, CATEGORY, INVOICE_RE, byId, read, create, update, remove, list, stats };
+/** Contabilizar o no (sale o no en Contabilidad → Resumen y Movimientos), sin tocar nada más */
+function setLedger(s, on, user) {
+  const v = vFromRow(s);
+  v.to_ledger = !!on;
+  v.count = !!s.counted; // el censo de la colonia no se toca
+  return updateCore(s, v, user);
+}
+
+module.exports = { setLedger, ESTADOS, syncCat, vFromRow, recalcNeutered, rememberConcepts, PHOTO_RE, today, catsByColony, PAYERS, pay, itemsOf, itemsText, conceptMemory, clinics, clinicById, readClinic, saveClinic, removeClinic, COLORS, swatchOf, SEX, CATEGORY, INVOICE_RE, byId, read, create, update, remove, list, stats };

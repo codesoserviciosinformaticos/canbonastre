@@ -410,14 +410,21 @@ function get(sql, ...params) { return db.prepare(sql).get(...clean(params)); }
 function all(sql, ...params) { return db.prepare(sql).all(...clean(params)); }
 function run(sql, ...params) { return db.prepare(sql).run(...clean(params)); }
 
+// Transacción; dentro de otra se usa un punto de guardado (así se pueden anidar)
+let txDepth = 0;
 function tx(fn) {
-  db.exec('BEGIN IMMEDIATE');
+  const inner = txDepth > 0;
+  const sp = 'sp' + txDepth;
+  db.exec(inner ? `SAVEPOINT ${sp}` : 'BEGIN IMMEDIATE');
+  txDepth++;
   try {
     const r = fn();
-    db.exec('COMMIT');
+    txDepth--;
+    db.exec(inner ? `RELEASE ${sp}` : 'COMMIT');
     return r;
   } catch (e) {
-    db.exec('ROLLBACK');
+    txDepth--;
+    db.exec(inner ? `ROLLBACK TO ${sp}; RELEASE ${sp}` : 'ROLLBACK');
     throw e;
   }
 }

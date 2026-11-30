@@ -75,7 +75,7 @@
       <label class="ster-paid-toggle"><input type="checkbox" name="paid" value="1" <%= chk(e.paid) %> data-paid> <span class="ster-paid-on">✔ Pagado</span><span class="ster-paid-off">⏳ Pendiente de pago · pulsa para marcarlo como pagado</span></label>
       <label class="ster-paid-date" data-paid-date-wrap>el <input type="date" name="paid_date" value="<%= e.paid_date || e.date || '' %>" data-paid-date></label>
     </div>
-    <label class="check" data-own-only><input type="checkbox" name="to_ledger" value="1" <%= chk(e.to_ledger) %>> <span>Anotar el gasto en <strong>Contabilidad</strong> (categoría «Can Bonastre Felino: veterinario y comida», con la factura como justificante), con la fecha de pago.</span></label>
+    <label class="check" data-own-only><input type="checkbox" name="to_ledger" value="1" <%= chk(e.to_ledger) %>> <span><strong>Contabilizar</strong>: anotar el gasto en Contabilidad (sale en Resumen y Movimientos) (categoría «Can Bonastre Felino: veterinario y comida», con la factura como justificante), con la fecha de pago.</span></label>
     <% if (e.ledger_id) { %><p class="hint">📒 Este gasto ya está en Contabilidad: <a href="/admin/contabilidad/apunte/<%= e.ledger_id %>">ver el apunte</a>.</p><% } %>
     <div class="field"><label for="s-notes">Notas <span class="opt">(opcional)</span></label><textarea id="s-notes" name="notes" rows="2" maxlength="1000"><%= e.notes || '' %></textarea></div>
   </section>

@@ -78,7 +78,23 @@ router.use((req, res, next) => {
     colabNuevas: (() => { try { return require('../colaboradores').newCount(); } catch { return 0; } })(),
     felinoImpagados: (() => { try { return get("SELECT COUNT(*) AS n FROM donors WHERE status = 'impagado'").n; } catch { return 0; } })(),
   };
+  // Actualizaciones de datos pendientes tras subir una versión nueva (solo las ve un administrador)
+  res.locals.dbPending = req.user.role === 'admin' ? require('../actualizaciones').pendingCount() : 0;
   next();
+});
+
+// ---------- Actualizaciones de la base de datos ----------
+router.get('/actualizaciones', requireAdmin, (req, res) => {
+  const U = require('../actualizaciones');
+  res.render('admin/actualizaciones', { title: 'Actualizaciones de la base de datos', pending: U.pending(), history: U.history() });
+});
+router.post('/actualizaciones/aplicar', requireAdmin, (req, res) => {
+  const U = require('../actualizaciones');
+  try {
+    const r = U.apply(str(req.body.id, 120), req.user);
+    res.flash('ok', `Actualización aplicada. ${r.result} Copia previa: data/copias/${r.backup}`);
+  } catch (e) { res.flash('error', e.message); }
+  res.redirect('/admin/actualizaciones');
 });
 
 // Web de la asociación: secciones del menú, portada e imágenes
@@ -700,7 +716,7 @@ router.get('/vecinos', (req, res) => {
     const g = hh.byUser.get(u.id);
     return g && g.shared ? { size: g.size, discrepancy: g.discrepancy, others: g.members.filter((m) => m.id !== u.id) } : null;
   };
-  res.render('admin/users', { title: 'Vecinos', users: users.map((u) => ({ ...u, home: sameHome(u) })), q, counts, hhTotals: hh.totals });
+  res.render('admin/users', { title: 'Vecinos', users: users.map((u) => ({ ...u, home: sameHome(u) })), q, counts, hhTotals: hh.totals, isAdmin: req.user.role === 'admin' });
 });
 
 router.get('/vecinos/csv', (req, res) => {
@@ -859,14 +875,15 @@ router.post('/vecinos/:id/password', (req, res) => {
 router.post('/vecinos/:id/eliminar', requireAdmin, (req, res) => {
   const u = get('SELECT * FROM users WHERE id = ?', int(req.params.id));
   if (!u) return notFound(res);
-  if (u.id === req.user.id) { res.flash('error', 'No puedes borrar tu propia cuenta desde aquí.'); return res.redirect(`/admin/vecinos/${u.id}`); }
-  if (u.role === 'admin' && adminCount() <= 1) { res.flash('error', 'Debe quedar al menos un administrador.'); return res.redirect(`/admin/vecinos/${u.id}`); }
+  const back = /^\/admin\/vecinos(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/vecinos';
+  if (u.id === req.user.id) { res.flash('error', 'No puedes borrar tu propia cuenta desde aquí.'); return res.redirect(back); }
+  if (u.role === 'admin' && adminCount() <= 1) { res.flash('error', 'Debe quedar al menos un administrador.'); return res.redirect(back); }
   const m = get('SELECT * FROM members WHERE user_id = ?', u.id);
   if (m && m.auto_renew) { try { payments.get(m.provider).cancel(m); } catch (e) { console.error(e); } }
   run('DELETE FROM users WHERE id = ?', u.id);
   audit(req.user, 'borrar_vecino', u.email);
   res.flash('ok', `Cuenta de ${u.name} eliminada.`);
-  res.redirect('/admin/vecinos');
+  res.redirect(back);
 });
 
 // ---------- Ubicación de la vivienda ----------
@@ -1001,7 +1018,7 @@ router.get('/socios', (req, res) => {
   const renewSoon = get("SELECT COUNT(*) AS n FROM members WHERE status = 'activo' AND auto_renew = 1 AND current_period_end <= ?",
     new Date(Date.now() + 30 * 86400_000).toISOString()).n;
   res.render('admin/section-socios', {
-    title: 'Socios', rows, counts, estado, q, income, year, renewSoon,
+    title: 'Socios', rows, counts, estado, q, income, year, renewSoon, isAdmin: req.user.role === 'admin',
     provider: payments.current(), fee: membersLib.feeCents(), spaces: all("SELECT * FROM spaces WHERE type = 'socios' ORDER BY title"),
   });
 });
@@ -1106,7 +1123,21 @@ router.get('/socios/:id', (req, res) => {
   const m = get('SELECT m.*, u.name, u.email, u.dni, u.address, u.phone, u.household_size, u.photo, u.id AS uid FROM members m JOIN users u ON u.id = m.user_id WHERE m.id = ?', int(req.params.id));
   if (!m) return notFound(res);
   const history = all('SELECT * FROM payments WHERE member_id = ? ORDER BY created_at DESC', m.id);
-  res.render('admin/member', { title: `Socio/a ${m.member_number || ''} · ${m.name}`, m, history, isCurrent: membersLib.isCurrent(m), fee: membersLib.feeCents() });
+  res.render('admin/member', { title: `Socio/a ${m.member_number || ''} · ${m.name}`, m, history, isCurrent: membersLib.isCurrent(m), fee: membersLib.feeCents(), isAdmin: req.user.role === 'admin' });
+});
+
+// Eliminar la ficha de socio/a (la cuenta de vecino/a se conserva). Borra también su historial de pagos;
+// lo apuntado en Contabilidad no se toca.
+router.post('/socios/:id/eliminar', requireAdmin, (req, res) => {
+  const m = get('SELECT m.*, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.id = ?', int(req.params.id));
+  if (!m) return notFound(res);
+  if (m.auto_renew) { try { payments.get(m.provider).cancel(m); } catch (e) { console.error(e); } }
+  const n = get('SELECT COUNT(*) AS n FROM payments WHERE member_id = ?', m.id).n;
+  run('DELETE FROM members WHERE id = ?', m.id);
+  audit(req.user, 'borrar_socio', `socio ${m.member_number || '—'} · ${m.name} · ${n} pago(s)`);
+  res.flash('ok', `Ficha de socio/a de ${m.name} eliminada. Su cuenta de vecino/a sigue activa.`);
+  const back = /^\/admin\/socios(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/socios';
+  res.redirect(back);
 });
 
 // Registrar un pago recibido en mano o por transferencia

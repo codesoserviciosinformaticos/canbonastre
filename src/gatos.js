@@ -203,6 +203,13 @@ function updateExpense(e, v, user) {
   });
 }
 
+/** Contabilizar o no un gasto (sale o no en Contabilidad → Resumen y Movimientos), sin tocar nada más */
+function setExpenseLedger(e, on, user) {
+  const v = { ...e, items: S.itemsOf(e), cats: catsOfExpense(e.id).map((c) => c.id), paid: !!e.paid, paid_date: e.paid_date,
+    clinic_nif: e.clinic_id ? (S.clinicById(e.clinic_id) || {}).nif || null : null, to_ledger: !!on, invoice: null };
+  return updateExpense(e, v, user);
+}
+
 function payExpense(e, user) {
   const v = { ...e, items: S.itemsOf(e), cats: catsOfExpense(e.id).map((c) => c.id), paid: true, paid_date: S.today(), clinic_nif: e.clinic_id ? (S.clinicById(e.clinic_id) || {}).nif || null : null, to_ledger: !!e.want_ledger };
   return updateExpense(e, v, user);
@@ -243,4 +250,4 @@ function expenseStats(rows) {
 }
 
 module.exports = { catById, catOptions, listCats, readCat, createCat, updateCat, removeCat, historyOf, catStats,
-  expenseById, catsOfExpense, readExpense, createExpense, updateExpense, payExpense, removeExpense, listExpenses, expenseStats };
+  setExpenseLedger, expenseById, catsOfExpense, readExpense, createExpense, updateExpense, payExpense, removeExpense, listExpenses, expenseStats };

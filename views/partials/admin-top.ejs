@@ -7,6 +7,7 @@
     espacios: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     vecinos: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
     ajustes: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+    actualizaciones: 'M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4',
     actividad: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     portal: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     socios: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',
@@ -89,7 +90,7 @@
       <% if (can('web')) { %><span class="side-label">Web</span><%- nav('web', '/admin/web', 'Web: menú y páginas') %><%- subnav('web') %><%- nav('agenda', '/admin/agenda', 'Agenda') %><%- nav('medios', '/admin/medios', 'Biblioteca de medios') %><% } %>
       <% if (can('ajustes') || can('actividad') || user.role === 'admin') { %><span class="side-label">Sistema</span><% } %>
       <% if (can('ajustes')) { %><%- nav('ajustes', '/admin/ajustes', 'Ajustes') %><%- subnav('ajustes') %><% } %>
-      <% if (user.role === 'admin') { %><%- nav('roles', '/admin/roles', 'Roles y accesos') %><% } %>
+      <% if (user.role === 'admin') { %><%- nav('roles', '/admin/roles', 'Roles y accesos') %><%- nav('actualizaciones', '/admin/actualizaciones', 'Actualizaciones', locals.dbPending || 0, true) %><% } %>
       <% if (can('actividad')) { %><%- nav('actividad', '/admin/actividad', 'Actividad') %><% } %>
     </nav>
     <div class="side-foot">
@@ -107,3 +108,4 @@
   </aside>
   <main class="dash-main">
 <%- include('flash') %>
+<% if (locals.dbPending && adminSection !== 'actualizaciones') { %><div class="notice notice-warn upd-banner"><strong>⚠ <%= dbPending === 1 ? 'Hay 1 actualización' : 'Hay ' + dbPending + ' actualizaciones' %> de la base de datos pendiente<%= dbPending === 1 ? '' : 's' %>.</strong> Llegan con la versión nueva del portal y no se aplican hasta que las revises. <a class="btn btn-sm" href="/admin/actualizaciones">Revisar y aplicar</a></div><% } %>
