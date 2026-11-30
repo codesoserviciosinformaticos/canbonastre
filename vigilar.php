@@ -1,6 +1,7 @@
 <?php
 // Tarea programada (cron): si el portal no responde, lo vuelve a arrancar.
 //   */5 * * * * php /ruta/vigilar.php >/dev/null 2>&1
+// Tras subir código nuevo:  php /ruta/vigilar.php reiniciar
 // Escrito a propósito sin sintaxis moderna: funciona con cualquier PHP de consola (5.4 en adelante),
 // aunque el panel del hosting use una versión antigua para las tareas programadas.
 if (PHP_SAPI !== 'cli') { header('HTTP/1.1 404 Not Found'); exit; }
@@ -20,8 +21,20 @@ function vig_port_up($port) {
     return false;
 }
 
-if (vig_port_up($port)) exit(0);                       // funcionando: nada que hacer
 if (!is_file($data . '/instalado.lock')) exit(0);      // aún no instalado
+
+// «php vigilar.php reiniciar»: para el portal y lo vuelve a arrancar (tras subir código nuevo)
+$reiniciar = isset($argv[1]) && $argv[1] === 'reiniciar';
+if ($reiniciar && vig_port_up($port)) {
+    $pid = is_file($data . '/servidor.pid') ? (int) trim(file_get_contents($data . '/servidor.pid')) : 0;
+    if ($pid > 0) {
+        if (function_exists('posix_kill')) @posix_kill($pid, 15); else exec('kill ' . $pid);
+        for ($i = 0; $i < 30 && vig_port_up($port); $i++) usleep(300000);
+    }
+    if (vig_port_up($port)) { fwrite(STDERR, date('c') . " No se ha podido parar el portal (proceso $pid)\n"); exit(1); }
+    echo date('c') . " Portal parado\n";
+}
+if (vig_port_up($port)) exit(0);                       // funcionando: nada que hacer
 
 // Node: el guardado por el asistente, el descargado en .node/ o el del sistema
 $node = '';
