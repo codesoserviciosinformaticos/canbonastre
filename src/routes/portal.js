@@ -40,7 +40,7 @@ router.get('/participa', portalHome);
 
 // ---------- Agenda de eventos ----------
 const agendaLib = require('../agenda');
-const siteBase = (req) => (config.isIp ? `${req.protocol}://${req.get('host')}` : config.portalUrl('').replace(/\/$/, ''));
+const siteBase = (req) => (config.singleHost ? `${req.protocol}://${req.get('host')}` : config.portalUrl('').replace(/\/$/, ''));
 function agendaData(req) {
   const ym = /^\d{4}-\d{2}$/.test(String(req.query.mes || '')) ? req.query.mes
     : (req.query.mes === 'hoy' || agendaLib.month().events.length ? null : agendaLib.defaultMonth());

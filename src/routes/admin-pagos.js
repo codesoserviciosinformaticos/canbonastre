@@ -13,7 +13,7 @@ const router = express.Router();
 router.use(requireAdmin);
 router.param('id', (req, res, next, id) => (/^\d{1,9}$/.test(id) ? next() : next('route')));
 
-const webhookUrl = (req, id) => `${config.isIp ? `${req.protocol}://${req.get('host')}` : config.portalUrl('').replace(/\/$/, '')}/pagos/webhook/gw/${id}`;
+const webhookUrl = (req, id) => `${config.singleHost ? `${req.protocol}://${req.get('host')}` : config.portalUrl('').replace(/\/$/, '')}/pagos/webhook/gw/${id}`;
 
 function view(req, res, gw, extra = {}) {
   const kind = payments.KINDS[gw.kind];

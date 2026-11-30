@@ -13,7 +13,9 @@
     "create-admin": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/create-admin.js",
     "seed-demo": "node --use-system-ca --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/seed-demo.js",
     "start:publico": "node --use-system-ca --env-file=.env.publico --disable-warning=ExperimentalWarning src/server.js",
-    "import-web": "node --use-system-ca scripts/import-web.js"
+    "import-web": "node --use-system-ca scripts/import-web.js",
+    "exportar-datos": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/exportar-datos.js",
+    "instalar": "node --use-system-ca --disable-warning=ExperimentalWarning scripts/instalar.js"
   },
   "dependencies": {
     "ejs": "^3.1.10",

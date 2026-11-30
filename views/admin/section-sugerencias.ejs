@@ -3,7 +3,7 @@
 <div class="page-head">
   <div>
     <h1>Sugerencias</h1>
-    <p class="muted">Todo lo que llega a los buzones<% if (spaces.length) { %> (<%= spaces.map(function (s) { return s.slug + '.' + cfg.baseDomain; }).join(', ') %>)<% } %>.</p>
+    <p class="muted">Todo lo que llega a los buzones<% if (spaces.length) { %> (<%= spaces.map(function (s) { return spaceUrl(s.slug).replace(/^https?:\/\//, '').replace(/\/$/, ''); }).join(', ') %>)<% } %>.</p>
   </div>
   <div class="actions">
     <a class="btn btn-ghost" href="/admin/sugerencias/csv<%= estado ? '?estado=' + estado : '' %>">Exportar (CSV)</a>

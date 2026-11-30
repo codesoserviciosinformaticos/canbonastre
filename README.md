@@ -56,6 +56,35 @@ npm start
   (los navegadores resuelven `*.localhost` solos; en local cada subdominio pide login aparte).
 - El primer administrador se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` del `.env`.
 
+## Instalar en un servidor nuevo con los datos actuales
+
+El portal funciona en **un solo dominio con rutas absolutas** (`/admin`, `/web/…`, `/s/<espacio>`), así que el mismo código vale para `new.canbonastre.org` hoy y para `canbonastre.org` mañana.
+
+1. **En el servidor actual**, empaqueta los datos (base de datos, imágenes subidas, justificantes y fotos):
+   ```bash
+   npm run exportar-datos
+   ```
+   Crea `data/exportar/datos-AAAAMMDD-HHMM.tar.gz`. Contiene datos personales: cópialo por SFTP/scp, **nunca** a GitHub.
+2. **En el servidor nuevo**:
+   ```bash
+   git clone https://github.com/codesoserviciosinformaticos/canbonastre.git && cd canbonastre
+   npm install --omit=dev
+   npm run instalar -- --dominio=new.canbonastre.org --datos=/ruta/datos-AAAAMMDD-HHMM.tar.gz
+   npm start
+   ```
+   El instalador escribe `.env`, carga los datos y apunta la dirección de los correos. Los administradores entran con su contraseña de siempre. Sin `--datos` crea una base de datos vacía y pide el correo del primer administrador.
+3. **Proxy HTTPS** (Caddy):
+   ```
+   new.canbonastre.org {
+       encode zstd gzip
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+**Pasar a canbonastre.org:** `npm run instalar -- --dominio=canbonastre.org` (sin `--datos`, conserva la base de datos) y cambia el nombre en el Caddyfile.
+
+No hace falta servidor de base de datos: es SQLite, un archivo en `data/portal.db`.
+
 ## Puesta en producción
 
 ### 1. Servidor

@@ -157,7 +157,7 @@ function send(msg, cfg = config()) {
 // Dirección pública de la web para los enlaces de los correos (Ajustes → Correo, o la del servidor)
 function publicBase() {
   const c = require('./config');
-  return (getSetting('public_base_url') || `${c.scheme}://${c.portalHost}${c.portSuffix}`).replace(/\/$/, '');
+  return (getSetting('public_base_url') || process.env.PUBLIC_URL || `${c.scheme}://${c.portalHost}${c.portSuffix}`).replace(/\/$/, '');
 }
 
 // ---------- Avisos a socios o vecinos ----------

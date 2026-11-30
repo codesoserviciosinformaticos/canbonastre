@@ -65,7 +65,7 @@ function home() {
 
 /** Rutas internas de contenido → URL del portal (en modo por IP quedan relativas) */
 function absolutize(html) {
-  if (config.isIp) return html || '';
+  if (config.singleHost) return html || '';
   return String(html || '').replace(/(href|src)="(\/(?!\/)[^"]*)"/g, (m, attr, p) => {
     if (attr === 'src' && p.startsWith('/static/')) return m;
     return `${attr}="${config.portalUrl(p)}"`;

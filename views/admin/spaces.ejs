@@ -3,7 +3,7 @@
   <h1>Espacios y subdominios</h1>
   <a class="btn" href="/admin/espacios/nuevo">+ Nuevo espacio</a>
 </div>
-<p class="muted">Cada espacio vive en su propio subdominio de <strong><%= cfg.baseDomain %></strong> (por ejemplo <em>votos.<%= cfg.baseDomain %></em>) y puede contener varias peticiones, votaciones o buzones.</p>
+<p class="muted">Cada espacio tiene su propia dirección (por ejemplo <em><%= spaceUrl('votos').replace(/^https?:\/\//, '').replace(/\/$/, '') %></em>) y puede contener varias peticiones, votaciones o buzones.</p>
 
 <div class="table-wrap card">
 <table class="table">

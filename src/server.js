@@ -43,7 +43,7 @@ app.get('/_tls-check', (req, res) => {
 const payments = require('./payments');
 const members = require('./members');
 app.use((req, res, next) => {
-  const self = config.isIp ? '' : `${config.scheme}://*.${config.baseDomain}${config.portSuffix} ${config.scheme}://${config.baseDomain}${config.portSuffix}`;
+  const self = config.singleHost ? '' : `${config.scheme}://*.${config.baseDomain}${config.portSuffix} ${config.scheme}://${config.baseDomain}${config.portSuffix}`;
   // form-action limita a dónde pueden enviar (y redirigir) los formularios: el dominio y la pasarela de pago activa
   const payHosts = payments.current().formActionHosts.join(' ');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -196,8 +196,8 @@ app.use((req, res, next) => {
   const base = config.baseDomain;
   req.hostKind = 'portal';
   // En producción solo se atiende el dominio propio (evita usos con cabeceras Host falsas)
-  if (!config.isLocal && !config.isIp && host !== base && !host.endsWith('.' + base)) return res.redirect(301, config.portalUrl('/'));
-  if (host.endsWith('.' + base) && host !== config.portalHost && host !== 'www.' + base) {
+  if (!config.isLocal && !config.singleHost && host !== base && !host.endsWith('.' + base)) return res.redirect(301, config.portalUrl('/'));
+  if (!config.singleHost && host.endsWith('.' + base) && host !== config.portalHost && host !== 'www.' + base) {
     const sub = host.slice(0, -(base.length + 1));
     if (sub.includes('.')) {
       return res.status(404).render('error', { title: 'Dirección no válida', message: 'Esta dirección no existe.' });

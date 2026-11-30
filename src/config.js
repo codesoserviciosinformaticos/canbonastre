@@ -8,15 +8,19 @@ const port = parseInt(env.PORT || '3000', 10);
 const isLocal = baseDomain === 'localhost';
 // Acceso provisional por IP (sin dominio): sin subdominios, enlaces relativos y cookies del propio host
 const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(baseDomain);
+// Un solo host con rutas absolutas (/admin, /web/…, /s/<espacio>): el mismo código funciona
+// en new.canbonastre.org, en canbonastre.org o por IP sin tocar nada. Es lo predeterminado con dominio;
+// SINGLE_HOST=0 vuelve al modo de un subdominio por espacio (en localhost es al revés: SINGLE_HOST=1 lo activa).
+const singleHost = isIp || (isLocal ? env.SINGLE_HOST === '1' : env.SINGLE_HOST !== '0');
 const scheme = env.PUBLIC_SCHEME || (isLocal || isIp ? 'http' : 'https');
 const publicPort = env.PUBLIC_PORT !== undefined && env.PUBLIC_PORT !== ''
   ? env.PUBLIC_PORT
   : (isLocal || isIp ? String(port) : '');
 const portSuffix = publicPort && !['80', '443'].includes(publicPort) ? ':' + publicPort : '';
-const portalSub = isIp ? '' : (env.PORTAL_SUBDOMAIN !== undefined ? env.PORTAL_SUBDOMAIN.trim().toLowerCase() : 'portal');
+const portalSub = singleHost ? '' : (env.PORTAL_SUBDOMAIN !== undefined ? env.PORTAL_SUBDOMAIN.trim().toLowerCase() : 'portal');
 const portalHost = portalSub ? `${portalSub}.${baseDomain}` : baseDomain;
-const useSubdomains = !isIp && env.USE_SUBDOMAINS !== '0';
-const cookieDomain = isIp ? undefined : (env.COOKIE_DOMAIN !== undefined
+const useSubdomains = !singleHost && env.USE_SUBDOMAINS !== '0';
+const cookieDomain = singleHost ? undefined : (env.COOKIE_DOMAIN !== undefined
   ? (env.COOKIE_DOMAIN || undefined)
   : (baseDomain.includes('.') ? '.' + baseDomain : undefined));
 
@@ -31,7 +35,7 @@ if (portalSub) RESERVED.add(portalSub);
 
 function portalUrl(p = '/') {
   // Por IP todo vive en un único host: enlaces relativos (funcionan igual desde la red local y desde internet)
-  if (isIp) return p;
+  if (singleHost) return p;
   return `${scheme}://${portalHost}${portSuffix}${p}`;
 }
 
@@ -53,6 +57,7 @@ module.exports = {
   port,
   isLocal,
   isIp,
+  singleHost,
   scheme,
   secureCookies: scheme === 'https',
   portSuffix,
