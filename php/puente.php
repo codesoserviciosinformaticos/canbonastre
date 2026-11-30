@@ -78,6 +78,7 @@ function node_bin(): ?string {
     foreach (glob('/usr/local/nodejs*/bin/node') ?: [] as $n) $cands[] = $n;
     // Si hay varias versiones, la más nueva primero
     usort($cands, fn($a, $b) => strnatcmp($b, $a));
+    array_unshift($cands, app_dir() . '/.node/bin/node'); // la que descarga el asistente
     if (cfg()['node']) array_unshift($cands, cfg()['node']);
     foreach (array_unique($cands) as $n) if (@is_file($n) && @is_executable($n)) return $found = $n;
     if (can_exec()) {
@@ -86,6 +87,59 @@ function node_bin(): ?string {
         if ($c === 0 && $o !== '') return $found = $o;
     }
     return $found = null;
+}
+
+/**
+ * Descarga Node.js oficial (nodejs.org) dentro de la carpeta del portal (.node/), sin tocar el servidor.
+ * Si el sistema es antiguo para la versión oficial, prueba la compilación para glibc 2.17.
+ * Devuelve [bien, mensaje].
+ */
+function install_node(): array {
+    if (!function_exists('curl_init')) return [false, 'Falta cURL de PHP.'];
+    if (!can_exec()) return [false, 'El hosting no permite ejecutar programas.'];
+    $m = strtolower(php_uname('m'));
+    $arch = in_array($m, ['x86_64', 'amd64'], true) ? 'x64' : (in_array($m, ['aarch64', 'arm64'], true) ? 'arm64' : '');
+    if (!$arch || stripos(PHP_OS, 'Linux') === false) return [false, "Sistema no compatible ($m, " . PHP_OS . ').'];
+    $get = function (string $url, ?string $to = null) {
+        $ch = curl_init($url);
+        $fh = $to ? fopen($to, 'wb') : null;
+        curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 280,
+            CURLOPT_USERAGENT => 'instalar-portal', CURLOPT_FAILONERROR => true]);
+        if ($fh) curl_setopt($ch, CURLOPT_FILE, $fh); else curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $r = curl_exec($ch);
+        curl_close($ch);
+        if ($fh) fclose($fh);
+        return $r;
+    };
+    // Última versión 22 (LTS); si no se puede consultar, una conocida
+    $ver = 'v22.23.5';
+    $idx = $get('https://nodejs.org/dist/index.json');
+    if (is_string($idx)) foreach ((array) json_decode($idx, true) as $r) if (strpos($r['version'] ?? '', 'v22.') === 0) { $ver = $r['version']; break; }
+
+    $dest = app_dir() . '/.node';
+    $tmp = data_dir() . '/node.tar.gz';
+    @mkdir(data_dir(), 0750, true);
+    $tries = [["https://nodejs.org/dist/$ver/", "node-$ver-linux-$arch.tar.gz"]];
+    if ($arch === 'x64') $tries[] = ["https://unofficial-builds.nodejs.org/download/release/$ver/", "node-$ver-linux-x64-glibc-217.tar.gz"];
+    $last = '';
+    foreach ($tries as [$base, $file]) {
+        if (!$get($base . $file, $tmp) || filesize($tmp) < 1000000) { $last = "No se ha podido descargar $file."; continue; }
+        $sums = (string) $get($base . 'SHASUMS256.txt');
+        if (!preg_match('/^([0-9a-f]{64})\s+' . preg_quote($file, '/') . '$/m', $sums, $mm) || !hash_equals($mm[1], hash_file('sha256', $tmp))) {
+            $last = "La descarga de $file no coincide con su huella oficial."; continue;
+        }
+        run_cmd('rm -rf ' . escapeshellarg($dest) . ' && mkdir -p ' . escapeshellarg($dest), app_dir(), 60);
+        [$c, $o] = run_cmd('tar -xzf ' . escapeshellarg($tmp) . ' -C ' . escapeshellarg($dest) . ' --strip-components=1', app_dir(), 240);
+        @unlink($tmp);
+        if ($c !== 0) { $last = 'No se ha podido descomprimir: ' . trim($o); continue; }
+        $bin = $dest . '/bin/node';
+        $v = node_version($bin);
+        if (node_ok($v)) { save_cfg(['node' => $bin]); return [true, "Node.js $v instalado."]; }
+        [, $o] = run_cmd(escapeshellarg($bin) . ' --version', '/', 15);
+        $last = 'Node.js se ha descargado pero no arranca en este servidor: ' . trim($o);
+    }
+    @unlink($tmp);
+    return [false, $last];
 }
 
 function node_path_env(): string {

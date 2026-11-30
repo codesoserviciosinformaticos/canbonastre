@@ -13,3 +13,4 @@ data/
 # Puente PHP
 php-config.php
 importar/
+.node/

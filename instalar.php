@@ -49,7 +49,12 @@ if (is_file(lock_file()) && empty($S['acaba'])) $paso = 0;
 // ---------- Formularios ----------
 if ($paso && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($S['csrf'], (string) ($_POST['csrf'] ?? ''))) { $err = 'La página ha caducado, vuelve a intentarlo.'; }
-    elseif ($paso === 1) {
+    elseif ($paso === 1 && isset($_POST['node_auto'])) {
+        set_time_limit(600);
+        [$ok, $txt] = install_node();
+        if ($ok) { $S['aviso'] = $txt; go(2); }
+        $err = $txt;
+    } elseif ($paso === 1) {
         $n = trim((string) ($_POST['node'] ?? ''));
         if ($n !== '') {
             if (node_ok(node_version($n))) { save_cfg(['node' => $n]); go(1); }
@@ -209,6 +214,7 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
 <?php endif; ?>
 <div class="card">
 <?php if ($err): ?><div class="err"><?= $h($err) ?></div><?php endif; ?>
+<?php if (!empty($S['aviso'])): ?><div class="err" style="background:#e8f5ec;color:#14532d">✔ <?= $h($S['aviso']) ?></div><?php unset($S['aviso']); endif; ?>
 
 <?php if ($paso === 0): ?>
   <div class="big">✅</div><h2>El portal ya está instalado</h2>
@@ -221,12 +227,22 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
     <li class="<?= $ok ? 'y' : 'n' ?>"><b><?= $ok ? '✔' : '✘' ?></b><?= $h($t) ?><?php if (!$ok): ?><small><?= $h($fix) ?></small><?php endif; ?></li>
   <?php endforeach; ?></ul>
   <form method="post"><input type="hidden" name="csrf" value="<?= $h($S['csrf']) ?>">
-  <?php if (!node_ok($nodeV)): ?>
+  <?php $nodeOnly = !node_ok($nodeV) && count(array_filter(array_column($checks, 1))) === count($checks) - 1; ?>
+  <?php if ($nodeOnly): ?>
+    <div class="opt" style="display:block;cursor:default;border-color:var(--ac);background:#fdf3f3;margin-top:14px">
+      <strong>Este hosting no trae Node.js, pero se puede descargar aquí mismo.</strong><br>
+      <span class="muted">Se baja la versión oficial de nodejs.org (unos 30 MB) dentro de la carpeta de la web. No cambia nada más del servidor. Tarda uno o dos minutos.</span><br>
+      <button class="btn" name="node_auto" value="1" style="margin-top:10px">Descargar Node.js e ir al siguiente paso</button>
+    </div>
+    <details style="margin-top:12px"><summary class="muted">Ya tengo Node.js en otra ruta</summary>
+    <input type="text" id="node" name="node" placeholder="/opt/alt/alt-nodejs22/root/usr/bin/node" style="margin-top:8px"></details>
+  <?php elseif (!node_ok($nodeV)): ?>
     <label for="node">Ruta de Node.js <span class="muted">(si el panel del hosting te la indica)</span></label>
     <input type="text" id="node" name="node" placeholder="/opt/alt/alt-nodejs22/root/usr/bin/node">
   <?php endif; ?>
   <div class="nav"><span></span>
     <?php if ($allOk): ?><button class="btn">Siguiente →</button>
+    <?php elseif ($nodeOnly): ?><button class="btn sec">Comprobar otra vez</button>
     <?php elseif (!node_ok($nodeV)): ?><button class="btn">Comprobar otra vez</button>
     <?php else: ?><a class="btn sec" href="instalar.php">Comprobar otra vez</a><?php endif; ?>
   </div></form>
