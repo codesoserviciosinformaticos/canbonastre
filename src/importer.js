@@ -110,7 +110,8 @@ async function importEvents() {
     const begins = g.begins.map(toIso).filter(Boolean).sort();
     const ends = g.ends.map(toIso).filter(Boolean).sort();
     const allDay = /00:00:00$/.test(e.occur_begin) && /23:59:5\d$/.test(e.occur_end);
-    let desc = String(e.event_desc || '').replace(/\\'/g, "'").replace(/\\"/g, '"');
+    // Las etiquetas <img> de la descripción se quitan: la imagen del evento ya se descarga aparte
+    let desc = String(e.event_desc || '').replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/<img\b[^>]*>/gi, '');
     if (!/<p|<br|<ul/i.test(desc)) desc = desc.split(/\r?\n\s*\r?\n|\r?\n/).filter((x) => x.trim()).map((x) => `<p>${x.trim().replace(/</g, '&lt;')}</p>`).join('');
     if (begins.length > 1) desc += `<p><strong>Fechas:</strong> ${[...new Set(begins.map((b) => b.slice(0, 10)))].map((d) => d.split('-').reverse().join('/')).join(', ')}.</p>`;
     const image = e.event_image ? await importImage(e.event_image, title) : null;

@@ -137,7 +137,11 @@ const stamp = () => { const d = new Date(); const p = (n) => String(n).padStart(
     const { isEmail, randomPassword } = require('../src/util');
     const { hashPassword } = require('../src/auth');
     let email = '';
-    while (!isEmail(email)) email = (await ask('admin', 'Correo del administrador', '')).toLowerCase();
+    email = (await ask('admin', 'Correo del administrador', '')).toLowerCase();
+    while (!isEmail(email)) {
+      if (args.auto || args.admin !== undefined) { console.error('La base de datos no tiene administrador: indica un correo válido (--admin=correo@dominio).'); process.exit(1); }
+      email = (await rl.question('Correo del administrador: ')).trim().toLowerCase();
+    }
     const password = randomPassword(14);
     const u = get('SELECT id FROM users WHERE email = ?', email);
     if (u) run("UPDATE users SET role = 'admin', status = 'activo', password_hash = ? WHERE id = ?", hashPassword(password), u.id);

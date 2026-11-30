@@ -1,0 +1,20 @@
+# Hosting con Apache + PHP: todas las visitas pasan por index.php, que las reenvía al portal Node.
+# Nada del código ni de los datos (base de datos, .env, justificantes…) se sirve directamente.
+Options -Indexes
+DirectoryIndex index.php
+
+# Por si mod_rewrite no estuviera: nunca servir configuración, base de datos ni registros
+<FilesMatch "^\.env|\.(db|db-wal|db-shm|log|pid|lock|gz)$|^php-config(\.example)?\.php$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Carpetas internas: nunca accesibles
+  RewriteRule ^(data|importar|node_modules|src|scripts|views|php|deploy|\.git)(/|$) - [F,L]
+  # El instalador va aparte
+  RewriteRule ^instalar\.php$ - [L]
+  # Todo lo demás, al portal
+  RewriteRule ^index\.php$ - [L]
+  RewriteRule ^ index.php [L]
+</IfModule>
