@@ -1,13 +1,14 @@
 <?php
 // Puente para hostings con PHP: reenvía cada visita al portal Node (127.0.0.1:<puerto>)
 // y devuelve su respuesta tal cual. Si el portal no está en marcha, lo arranca.
-// Configuración en php-config.php (ver php-config.example.php). Instalación: /instalar.php
+// Si aún no está instalado, manda al asistente /instalar.php.
 declare(strict_types=1);
 require __DIR__ . '/php/puente.php';
 set_time_limit(120);
 ignore_user_abort(true);
 
-$port = cfg()['port'];
+if (!is_file(lock_file())) { header('Location: /instalar.php', true, 302); exit; }
+$port = port();
 if (!port_up() && cfg()['autoarranque']) start_portal();
 if (!port_up()) {
     http_response_code(503);

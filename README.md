@@ -89,11 +89,11 @@ No hace falta servidor de base de datos: es SQLite, un archivo en `data/portal.d
 
 El portal sigue siendo Node, pero `index.php` hace de puente: arranca el portal si está parado y le pasa cada visita. **El hosting tiene que tener Node.js 22.13 o superior** (muchos paneles lo ofrecen como «Node.js» o «Selector de Node.js»); `instalar.php` lo comprueba.
 
-1. Sube todo el contenido del repositorio a la carpeta web del subdominio (por FTP o desde el panel).
-2. Copia `php-config.example.php` como `php-config.php` y pon una clave de al menos 12 caracteres.
-3. Sube por FTP el `datos-….tar.gz` de `npm run exportar-datos` a la carpeta `importar/` (o súbelo desde el formulario si pesa poco).
-4. Abre `https://new.canbonastre.org/instalar.php`, entra con la clave y pulsa, por orden, **Instalar dependencias** y **Guardar y arrancar**.
-5. Opcional, pero recomendable: una tarea cron cada 5 minutos con `php /ruta/instalar.php vigilar` para que se levante solo si el hosting lo para.
+1. Sube a la carpeta web del subdominio todo el contenido del repositorio y, junto a él, el `datos-….tar.gz` de `npm run exportar-datos`.
+2. Abre `https://new.canbonastre.org` y sigue el asistente: **Siguiente → Instalar → Listo**. Comprueba el servidor, instala, carga los datos y arranca la web solo.
+3. Al terminar se bloquea (`data/instalado.lock`). Para repetirlo (otro dominio, otros datos), borra ese archivo por FTP.
+
+Recomendable: una tarea cron cada 5 minutos con `php /ruta/instalar.php vigilar`, para que el portal se levante solo si el hosting lo para.
 
 El `.htaccess` manda todas las visitas a `index.php` y bloquea `data/`, `.env`, `importar/` y el código.
 

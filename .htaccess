@@ -4,7 +4,7 @@ Options -Indexes
 DirectoryIndex index.php
 
 # Por si mod_rewrite no estuviera: nunca servir configuración, base de datos ni registros
-<FilesMatch "^\.env|\.(db|db-wal|db-shm|log|pid|lock|gz)$|^php-config(\.example)?\.php$">
+<FilesMatch "^\.env|\.(db|db-wal|db-shm|log|pid|lock|gz|sh|estado)$|^instalar\.json$">
   Require all denied
 </FilesMatch>
 
