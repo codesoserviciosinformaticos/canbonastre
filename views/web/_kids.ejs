@@ -1,0 +1,9 @@
+<%# Tarjetas de las subsecciones de una página (las usan _page-extras y _row) %>
+<div class="w-cards w-cards-in-page">
+  <% kids.forEach(function (c) { var ext = isExternal(c.href); %>
+    <a class="w-card <%= c.hero_image ? '' : 'w-card-plain' %>" href="<%= c.href %>" <% if (ext) { %>target="_blank" rel="noopener noreferrer"<% } %>>
+      <% if (c.hero_image) { %><span class="w-card-img"><img src="<%= c.hero_image %>" alt="" loading="lazy"></span><% } %>
+      <span class="w-card-body"><strong><%= c.title %><% if (ext) { %> ↗<% } %></strong><% if (c.summary) { %><span><%= c.summary %></span><% } %></span>
+    </a>
+  <% }) %>
+</div>

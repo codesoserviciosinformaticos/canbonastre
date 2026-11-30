@@ -118,8 +118,14 @@
   <div class="<%= b.width === 'full' ? 'r-full' : b.width === 'narrow' ? 'w-wrap b-narrow' : 'w-wrap' %>"<% if (b.cw && b.width !== 'full') { %> style="max-width: <%= b.cw %>px"<% } %>>
     <% if (b.title) { %><h2 class="w-h2 b-title b-al-<%= b.align %>-t"<%- !editing && b.effect !== 'none' ? ' data-anim="' + b.effect + '"' : '' %>><%= b.title %></h2><% } %>
     <div class="r-grid r-gap-<%= b.gap %> r-va-<%= b.valign %> r-tab-<%= b.tablet %> r-n-<%= b.cols.length %><%= b.reverse ? ' r-rev' : '' %>" style="--r-cols: <%= fr %>">
+      <% var AU = locals.__auto, asideCi = -1, mainCi = -1;
+         if (AU && !editing) {
+           b.cols.forEach(function (c, i) { if (c.widgets.length && c.widgets.every(function (w) { return w.type === 'aside'; })) asideCi = i; });
+           if (asideCi >= 0) AU.hasAside = true; // la franja «Hazte socio/a · contacto» de abajo sobraría
+           if (asideCi >= 0 && !AU.done && (AU.html || AU.kids)) b.cols.some(function (c, i) { if (i !== asideCi) { mainCi = i; return true; } return false; });
+         } %>
       <% b.cols.forEach(function (c, ci) { %>
-      <div class="r-col<%= c.boxed ? ' r-col-boxed' : '' %>"<% if (editing) { %> data-ci="<%= ci %>"<% } %>>
+      <div class="r-col<%= c.boxed ? ' r-col-boxed' : '' %><%= ci === asideCi && mainCi >= 0 ? ' r-col-aside' : '' %>"<% if (editing) { %> data-ci="<%= ci %>"<% } %>>
         <% c.widgets.forEach(function (w, wi) { %>
         <% if (w.type === 'button' && w.href === 'wa-socios' && !editing && !locals.waSocios) return; %>
         <% var EA = elAttr(w); %>
@@ -309,6 +315,10 @@
           <% } %>
         </div>
         <% }) %>
+        <% if (ci === mainCi) { AU.done = true; %>
+          <% if (AU.html) { %><div class="r-auto"><%- AU.html %></div><% } %>
+          <% if (AU.kids) { AU.kidsDone = true; %><div class="r-auto r-auto-kids"><%- include('_kids', { kids: children }) %></div><% } %>
+        <% } %>
         <% if (editing && !c.widgets.length) { %><div class="r-col-empty">Arrastra aquí un elemento</div><% } %>
       </div>
       <% }) %>

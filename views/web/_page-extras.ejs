@@ -4,9 +4,10 @@
   var ed = !!locals.editing;
   var socioHref = sociosUrl || portalUrl('/hazte-socio');
   var showKids = children.length && page.show_children !== 0;
-  var showAside = page.show_aside !== 0;
+  // Si la página ya tiene barra lateral con socio/contacto, la franja de abajo repetiría lo mismo
+  var showAside = page.show_aside !== 0 && !(locals.__auto && __auto.hasAside);
 %>
-<% if (children.length) { %>
+<% if (children.length && !(locals.__auto && __auto.kidsDone)) { %>
 <section class="w-wrap b-extra b-children" data-vx-auto="children" <%= showKids ? '' : (ed ? 'data-vx-off' : 'hidden') %>>
   <% if (ed) { %><div class="b-auto-tag">⚙ Automático · tarjetas de las subsecciones (cada una se edita en su propia ficha)</div><% } %>
   <div class="w-cards w-cards-in-page">

@@ -1309,3 +1309,7 @@ a.el-li-body { color: inherit; text-decoration: none; } a.el-li-body:hover .el-l
 .w-top-right { min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
 @media (max-width: 520px) { .w-top-right { flex: 1 1 100%; } .w-lang { margin-right: 0; } }
 .w-account a.w-top-edit { white-space: nowrap; }
+
+/* Formularios y tarjetas automáticas dentro de la columna principal (al lado de la barra lateral) */
+.r-auto { margin-top: 32px; }
+.r-auto .w-cards-in-page { margin: 0; }
