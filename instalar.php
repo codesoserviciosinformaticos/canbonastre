@@ -16,11 +16,63 @@ if (PHP_SAPI === 'cli') {
     fwrite(STDERR, "Uso: php instalar.php [vigilar|arrancar|parar]\n"); exit(1);
 }
 
+if (($_GET['js'] ?? '') === 'subida') {
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo <<<'JS'
+// Sube el archivo de datos en trozos de 1 MB (los hostings suelen limitar cada envío a 2 MB)
+(function () {
+  var form = document.querySelector('form[data-subida]');
+  if (!form) return;
+  var input = form.querySelector('input[name=archivo]');
+  var bar = form.querySelector('[data-progreso]');
+  var CH = 1024 * 1024;
+  input.addEventListener('change', function () {
+    var r = form.querySelector('input[name=datos][value=subir]'); if (r && input.files.length) r.checked = true;
+  });
+  form.addEventListener('submit', function (ev) {
+    var modo = form.querySelector('input[name=datos]:checked');
+    if (!modo || modo.value !== 'subir' || !input.files.length || form.dataset.listo) return;
+    ev.preventDefault();
+    var file = input.files[0];
+    if (!/.tar.gz$/i.test(file.name)) { alert('El archivo debe ser el datos-….tar.gz'); return; }
+    var id = ''; for (var i = 0; i < 16; i++) id += '0123456789abcdef'[Math.floor(Math.random() * 16)];
+    var total = Math.ceil(file.size / CH), n = 0;
+    var btn = form.querySelector('button.btn:not(.sec)'); btn.disabled = true;
+    bar.hidden = false;
+    function next() {
+      if (n >= total) {
+        form.querySelector('input[name=subido]').value = id;
+        input.value = '';
+        form.dataset.listo = '1';
+        bar.textContent = '✔ Archivo subido. Instalando…';
+        form.submit();
+        return;
+      }
+      var x = new XMLHttpRequest();
+      x.open('POST', 'instalar.php?paso=2&trozo=' + n + '&total=' + total + '&id=' + id);
+      x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.setRequestHeader('X-Csrf', form.querySelector('input[name=csrf]').value);
+      x.onload = function () {
+        if (x.status !== 200) { bar.textContent = '✘ ' + (x.responseText || 'Error al subir'); btn.disabled = false; return; }
+        n++; bar.textContent = 'Subiendo… ' + Math.round(n * 100 / total) + ' %'; next();
+      };
+      x.onerror = function () { bar.textContent = '✘ Se ha cortado la conexión. Vuelve a intentarlo.'; btn.disabled = false; };
+      x.send(file.slice(n * CH, Math.min(file.size, (n + 1) * CH)));
+    }
+    bar.textContent = 'Subiendo… 0 %';
+    next();
+  });
+})();
+JS;
+    exit;
+}
+
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex');
-header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'");
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'");
 session_name('instalar_portal');
 session_start();
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -34,7 +86,7 @@ $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolowe
 $host = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
 
 function data_files(): array {
-    $f = array_merge(glob(app_dir() . '/importar/datos-*.tar.gz') ?: [], glob(app_dir() . '/datos-*.tar.gz') ?: [], glob(app_dir() . '/importar/subido-*.tar.gz') ?: []);
+    $f = array_merge(glob(app_dir() . '/*.tar.gz') ?: [], glob(app_dir() . '/importar/*.tar.gz') ?: [], glob(app_dir() . '/data/exportar/*.tar.gz') ?: []);
     usort($f, fn($a, $b) => filemtime($b) <=> filemtime($a));
     return $f;
 }
@@ -45,6 +97,25 @@ $err = '';
 
 // ---------- Ya instalado ----------
 if (is_file(lock_file()) && empty($S['acaba'])) $paso = 0;
+
+// ---------- Subida en trozos ----------
+if ($paso === 2 && isset($_GET['trozo']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: text/plain; charset=utf-8');
+    $id = (string) ($_GET['id'] ?? '');
+    $n = (int) $_GET['trozo'];
+    if (!hash_equals($S['csrf'], (string) ($_SERVER['HTTP_X_CSRF'] ?? '')) || !preg_match('/^[a-f0-9]{16}$/', $id)) { http_response_code(403); exit('La página ha caducado: recárgala.'); }
+    @mkdir(app_dir() . '/importar', 0750, true);
+    $part = app_dir() . "/importar/subida-$id.part";
+    if ($n > 0 && (!is_file($part) || ($S['subida'][$id] ?? -1) !== $n - 1)) { http_response_code(409); exit('Falta un trozo anterior: vuelve a intentarlo.'); }
+    $in = fopen('php://input', 'rb');
+    $out = fopen($part, $n === 0 ? 'wb' : 'ab');
+    $bytes = stream_copy_to_stream($in, $out);
+    fclose($in); fclose($out);
+    if (!$bytes) { http_response_code(400); exit('El trozo ha llegado vacío (límite del hosting).'); }
+    if (filesize($part) > 500 * 1048576) { @unlink($part); http_response_code(413); exit('Archivo demasiado grande.'); }
+    $S['subida'][$id] = $n;
+    exit('ok');
+}
 
 // ---------- Formularios ----------
 if ($paso && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -66,10 +137,18 @@ if ($paso && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $modo = (string) ($_POST['datos'] ?? '');
         $admin = strtolower(trim((string) ($_POST['admin'] ?? '')));
         $file = '';
-        if (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Escribe la dirección de la web, por ejemplo new.canbonastre.org.';
+        // Archivo recién subido por trozos: se guarda ya, así no se pierde aunque falle otro campo
+        if ($modo === 'subir' && preg_match('/^[a-f0-9]{16}$/', (string) ($_POST['subido'] ?? ''))) {
+            $part = app_dir() . '/importar/subida-' . $_POST['subido'] . '.part';
+            $head = is_file($part) ? (string) file_get_contents($part, false, null, 0, 2) : '';
+            if ($head !== "\x1f\x8b") { @unlink($part); $err = 'El archivo subido no es un .tar.gz válido.'; }
+            else { $ok = app_dir() . '/importar/subido-' . date('Ymd-His') . '.tar.gz'; rename($part, $ok); $modo = basename($ok); }
+        }
+        if ($err) { /* ya hay error */ }
+        elseif (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Escribe la dirección de la web, por ejemplo new.canbonastre.org.';
         elseif ($modo === 'subir') {
             $u = $_FILES['archivo'] ?? null;
-            if (!$u || $u['error'] === UPLOAD_ERR_NO_FILE) $err = 'Elige el archivo de datos.';
+            if (!$u || $u['error'] === UPLOAD_ERR_NO_FILE) $err = 'Elige el archivo de datos, o súbelo por FTP a ' . app_dir() . ' y recarga esta página.';
             elseif ($u['error'] !== UPLOAD_ERR_OK) $err = 'El archivo no se ha podido subir (el hosting admite hasta ' . ini_get('upload_max_filesize') . '). Súbelo por FTP a esta carpeta y recarga.';
             elseif (!preg_match('/\.tar\.gz$/i', (string) $u['name'])) $err = 'El archivo debe ser el datos-….tar.gz.';
             else {
@@ -249,7 +328,7 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
 
 <?php elseif ($paso === 2): ?>
   <h2>La web y sus datos</h2>
-  <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?= $h($S['csrf']) ?>">
+  <form method="post" enctype="multipart/form-data" data-subida><input type="hidden" name="csrf" value="<?= $h($S['csrf']) ?>"><input type="hidden" name="subido" value="">
   <label for="dominio">Dirección de la web</label>
   <input type="text" id="dominio" name="dominio" value="<?= $h($S['dominio'] ?? $host) ?>" required>
   <label class="opt" style="border:0;padding:4px 0"><input type="checkbox" name="https" value="1" <?= ($S['https'] ?? $https) ? 'checked' : '' ?>> Se entra con https://</label>
@@ -260,7 +339,8 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
       <span><strong>Datos actuales</strong> · <?= $h(basename($f)) ?><br><span class="muted"><?= round(filesize($f) / 1048576, 1) ?> MB · <?= date('d/m/Y H:i', filemtime($f)) ?> · vecinos, socios, colonias, web, imágenes y justificantes</span></span></label>
   <?php $first = false; endforeach; ?>
   <label class="opt"><input type="radio" name="datos" value="subir" <?= $files ? '' : 'checked' ?>>
-    <span><strong>Subir el archivo de datos</strong> <span class="muted">(datos-….tar.gz, hasta <?= $h(ini_get('upload_max_filesize')) ?>)</span><br><input type="file" name="archivo" accept=".gz"></span></label>
+    <span><strong>Subir el archivo de datos</strong> <span class="muted">(el datos-….tar.gz; se sube por partes, da igual lo que pese)</span><br><input type="file" name="archivo" accept=".gz"><br><strong data-progreso hidden style="color:var(--ac)"></strong>
+    <span class="muted">También puedes subirlo por FTP a <code><?= $h(app_dir()) ?></code> y recargar.</span></span></label>
   <?php if ($haveDb): ?>
     <label class="opt"><input type="radio" name="datos" value="mantener"><span><strong>Mantener los datos que ya hay aquí</strong><br><span class="muted">Solo cambia la dirección o reinstala.</span></span></label>
   <?php endif; ?>
@@ -295,4 +375,4 @@ $titles = [1 => 'Comprobación', 2 => 'Web y datos', 3 => 'Instalando', 4 => 'Li
   <?php $S = []; session_destroy(); ?>
 <?php endif; ?>
 </div>
-</main></body></html>
+</main><?php if ($paso === 2): ?><script src="instalar.php?js=subida"></script><?php endif; ?></body></html>
