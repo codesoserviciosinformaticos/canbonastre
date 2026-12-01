@@ -407,8 +407,11 @@ router.get('/:id/lienzo', (req, res) => {
   const AUTO = { agenda: 'el calendario de la agenda', 'local-social': 'el formulario de reserva del local', 'can-bonastre-felino': 'el formulario de donación y el mapa de colonias', 'felino-donar': 'el formulario para hacerse padrino o madrina de Can Bonastre Felino', donaciones: 'el formulario de donación', colaboradores: 'el muro de logotipos y el formulario de colaboración' };
   const pg = i18n.page(page, lang);
   res.render('web/page-blocks', { title: page.title, webHome: true, page: { ...pg, lead: headOf(page, lang).lead }, parent, children: kids, siblings, draft: false,
-    blocks: resolveBlocks(blocksIn(page, lang)), editing: true, autoForm: AUTO[page.slug] || null });
+    blocks: resolveBlocks(blocksIn(page, lang)), editing: true, autoForm: AUTO[page.slug] || null, donar: donarPreview(page) });
 });
+
+// Datos para la vista previa del formulario de donación en el editor (solo en la página Donaciones)
+const donarPreview = (page) => { if (!page || page.slug !== 'donaciones') return null; const G = require('../gifts'); return { purposes: G.PURPOSES, min: G.MIN_CENTS, recurring: false, preview: true }; };
 
 // Pinta los bloques (mientras se edita) sin guardar
 router.post('/:id/lienzo/render', (req, res, next) => {
@@ -416,7 +419,7 @@ router.post('/:id/lienzo/render', (req, res, next) => {
   if (!page) return res.status(404).send('');
   webLocals(res);
   const list = blocksLib.parse(req.body.blocks);
-  res.render('web/_blocks', { blocks: resolveBlocks(list), editing: true, page, parent: null }, (err, html) => {
+  res.render('web/_blocks', { blocks: resolveBlocks(list), editing: true, page, parent: null, donar: donarPreview(page) }, (err, html) => {
     if (err) return next(err);
     res.setHeader('Cache-Control', 'no-store');
     res.json({ html, blocks: list });

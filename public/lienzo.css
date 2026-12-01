@@ -88,3 +88,7 @@
 .cb-ctx button.is-del:hover { background: #fdecec; color: #c0262d; }
 .cb-ctx hr { border: 0; border-top: 1px solid #eef0f3; margin: 4px 2px; }
 .cb-tok { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(47, 107, 255, .14); outline: 1px dashed rgba(47, 107, 255, .6); }
+
+/* Vista previa del formulario de donación en el editor: se ve tal cual, pero no se rellena */
+.b-donar-prev { pointer-events: none; user-select: none; }
+.b-donar-prev .res-section { margin: 0; }

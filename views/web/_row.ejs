@@ -225,7 +225,7 @@
               <span class="w-card-body"><strong><%= w.title || (editing ? 'Título de la tarjeta' : '') %></strong><span><%= tok(w.text) %></span></span>
             </<%= ctag %>>
           <% } else if (w.type === 'donar') { %>
-            <% if (!editing && locals.donar) { %><%- include('_donar', { donar: locals.donar, solo: true }) %><% } else if (editing) { %><div class="b-auto-ph">💳 <strong>Formulario de donación</strong>: aquí aparece el formulario para donar con tarjeta (solo en la página Donaciones).</div><% } %>
+            <% if (locals.donar) { %><% if (editing) { %><div class="b-donar-prev" inert><%- include('_donar', { donar: locals.donar, solo: true }) %></div><% } else { %><%- include('_donar', { donar: locals.donar, solo: true }) %><% } %><% } else if (editing) { %><div class="b-auto-ph">💳 <strong>Formulario de donación</strong>: aquí aparece el formulario para donar con tarjeta (solo en la página Donaciones).</div><% } %>
           <% } else if (w.type === 'participa' && WD) { var PD = WD.participation(); var PART = [
               { type: 'votacion', title: t('Votaciones'), text: t('Decide con nosotros en las consultas de la asociación.'), cta: t('Ir a votar') },
               { type: 'peticion', title: t('Firmas'), text: t('Apoya con tu firma las peticiones del barrio.'), cta: t('Firmar') },

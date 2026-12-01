@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.19",
+    "fecha": "2026-12-01",
+    "titulo": "Vista previa del formulario de donación en el editor",
+    "cambios": [
+      "En «Editar esta página» de Donaciones se ve el formulario de donación tal como saldrá en la web (no se puede rellenar ahí). Se arrastra a otra zona con el asa ⠿ de su etiqueta naranja."
+    ]
+  },
+  {
     "version": "1.0.18",
     "fecha": "2026-12-01",
     "titulo": "Donaciones editable en el editor visual",
