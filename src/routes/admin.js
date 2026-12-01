@@ -84,6 +84,12 @@ router.use((req, res, next) => {
 });
 
 // ---------- Actualizaciones de la base de datos ----------
+// ---------- Notas de versión (cualquier miembro del panel) ----------
+router.get('/version', (req, res) => {
+  const V = require('../version');
+  res.render('admin/version', { title: 'Notas de versión', notas: V.notas(), version: V.VERSION, corta: V.corta });
+});
+
 router.get('/actualizaciones', requireAdmin, (req, res) => {
   const U = require('../actualizaciones');
   res.render('admin/actualizaciones', { title: 'Actualizaciones de la base de datos', pending: U.pending(), history: U.history() });

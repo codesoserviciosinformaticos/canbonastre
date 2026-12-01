@@ -1,0 +1,15 @@
+<%- include('../partials/admin-top') %>
+<h1>Notas de versión</h1>
+<p class="muted">Versión instalada: <strong><%= corta(version) %></strong>. Cada versión nueva suma 1 al último número; después de la 1.0.99 llega la 1.1, y así sucesivamente.</p>
+
+<section class="card">
+<% notas.forEach(function (n, i) { %>
+  <article class="ver-item<%= i === 0 ? ' actual' : '' %>" id="v<%= n.version %>">
+    <h2><span class="ver-num"><%= corta(n.version) %></span><%= n.titulo %></h2>
+    <div class="small muted"><%= fmtDay(n.fecha) %><%= i === 0 ? ' · versión actual' : '' %></div>
+    <ul><% (n.cambios || []).forEach(function (c) { %><li><%= c %></li><% }) %></ul>
+  </article>
+<% }) %>
+<% if (!notas.length) { %><p>No hay notas de versión.</p><% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

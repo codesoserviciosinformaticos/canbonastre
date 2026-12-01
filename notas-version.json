@@ -1,0 +1,113 @@
+[
+  {
+    "version": "1.0.12",
+    "fecha": "2026-12-01",
+    "titulo": "Notas de versión",
+    "cambios": [
+      "El panel muestra la versión del portal abajo en el menú lateral; al pulsarla se abren estas notas.",
+      "Cada versión nueva suma 1 al último número (1.0.12, 1.0.13…). Después de la 1.0.99 llega la 1.1."
+    ]
+  },
+  {
+    "version": "1.0.11",
+    "fecha": "2026-11-30",
+    "titulo": "Eliminar vecinos y socios, casilla «Contabilizar» y actualizaciones de datos",
+    "cambios": [
+      "Vecinos: papelera 🗑 en cada fila para eliminar una cuenta (solo administradores; nadie puede borrarse a sí mismo).",
+      "Socios: papelera en la lista y «Eliminar ficha de socio/a» en la ficha. La cuenta de vecino se conserva.",
+      "Can Bonastre Felino: casilla «Contabilizar» en Esterilizaciones y Gastos para que el gasto salga o no en Contabilidad (Resumen y Movimientos).",
+      "Nueva página Sistema → Actualizaciones: los cambios en los datos que traiga una versión nueva se revisan y aprueban desde el panel, con copia de seguridad previa.",
+      "Primera actualización: los gastos actuales de Felino pasan a «no contabilizar»."
+    ]
+  },
+  {
+    "version": "1.0.10",
+    "fecha": "2026-11-30",
+    "titulo": "Reinicio del portal tras subir código nuevo",
+    "cambios": [
+      "vigilar.php admite la opción «reiniciar» para parar y arrancar el portal y cargar la versión subida."
+    ]
+  },
+  {
+    "version": "1.0.9",
+    "fecha": "2026-11-30",
+    "titulo": "Tarea de vigilancia compatible con cualquier PHP",
+    "cambios": [
+      "vigilar.php funciona con el PHP de consola de Plesk aunque sea antiguo y arranca el portal si se ha parado."
+    ]
+  },
+  {
+    "version": "1.0.8",
+    "fecha": "2026-11-30",
+    "titulo": "Asistente: tarea programada",
+    "cambios": [
+      "Al terminar la instalación se muestra la línea para la tarea programada (cron) y cómo ponerla en Plesk."
+    ]
+  },
+  {
+    "version": "1.0.7",
+    "fecha": "2026-11-30",
+    "titulo": "Web sin huecos junto a la barra lateral",
+    "cambios": [
+      "Las páginas con barra lateral (Donaciones y otras) rellenan el espacio con la invitación a donar, colaborar y las tarjetas de apartados."
+    ]
+  },
+  {
+    "version": "1.0.6",
+    "fecha": "2026-11-30",
+    "titulo": "Asistente: subida de datos por partes",
+    "cambios": [
+      "El archivo de datos se sube en trozos de 1 MB, así no lo frena el límite de subida del hosting."
+    ]
+  },
+  {
+    "version": "1.0.5",
+    "fecha": "2026-11-30",
+    "titulo": "Asistente: descarga de Node.js",
+    "cambios": [
+      "Si el hosting no tiene Node.js, el asistente descarga la versión oficial con un clic."
+    ]
+  },
+  {
+    "version": "1.0.4",
+    "fecha": "2026-11-30",
+    "titulo": "Instalador paso a paso",
+    "cambios": [
+      "instalar.php es un asistente: Siguiente → Instalar → Listo, sin comandos."
+    ]
+  },
+  {
+    "version": "1.0.3",
+    "fecha": "2026-11-30",
+    "titulo": "Funcionamiento en hostings con PHP",
+    "cambios": [
+      "index.php hace de puente con el portal y lo arranca solo si está parado."
+    ]
+  },
+  {
+    "version": "1.0.2",
+    "fecha": "2026-11-30",
+    "titulo": "Un solo dominio, exportar datos e instalador",
+    "cambios": [
+      "El portal funciona con rutas absolutas en un único dominio (sirve igual en new.canbonastre.org y en canbonastre.org).",
+      "Exportación de la base de datos, fotos y justificantes en un solo archivo para llevarlos al hosting."
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "fecha": "2026-11-30",
+    "titulo": "Web visual y Can Bonastre Felino",
+    "cambios": [
+      "Web pública con editor visual, pie de página y portada.",
+      "Can Bonastre Felino: colonias, gatos, esterilizaciones, gastos y clínicas."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "fecha": "2026-11-17",
+    "titulo": "Portal vecinal Can Bonastre",
+    "cambios": [
+      "Primera versión: vecinos, socios y cuotas, firmas, votaciones, sugerencias y espacios."
+    ]
+  }
+]

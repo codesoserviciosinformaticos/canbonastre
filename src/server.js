@@ -77,6 +77,7 @@ const fs = require('fs');
 const assetVersion = ['style.css', 'web.css', 'app.js', 'js/bloques.js', 'js/bloques-lib.js', 'js/visual.js', 'js/lienzo.js', 'js/formularios.js', 'js/colonias.js', 'js/portada-carrusel.js', 'js/tabla.js', 'js/side-init.js', 'js/estilo-comun.js']
   .map((f) => fs.statSync(path.join(__dirname, '..', 'public', f)).mtimeMs.toString(36).slice(0, 8)).join('');
 app.locals.assetV = assetVersion;
+app.locals.appVersion = require('./version').VERSION; // versión del portal (notas-version.json)
 app.locals.CBS = require('../public/js/estilo-comun'); // tipografías, cabecera y efectos del editor visual
 
 app.use('/static/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
