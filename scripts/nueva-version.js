@@ -23,6 +23,8 @@ const lista = V.notas();
 lista.unshift({ version: nueva, fecha: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, titulo, cambios });
 fs.writeFileSync(V.FILE, JSON.stringify(lista, null, 2) + '\n');
 
+fs.writeFileSync(path.join(__dirname, '..', 'views', 'partials', '_version.ejs'), nueva + '\n');
+
 const pkgFile = path.join(__dirname, '..', 'package.json');
 const pkg = fs.readFileSync(pkgFile, 'utf8');
 fs.writeFileSync(pkgFile, pkg.replace(/"version":\s*"[^"]*"/, `"version": "${nueva}"`));

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.13",
+    "fecha": "2026-12-01",
+    "titulo": "Aviso cuando falta reiniciar el portal",
+    "cambios": [
+      "Si se sube código nuevo (git pull o FTP) y el portal no se ha reiniciado, el panel muestra un aviso «Falta reiniciar el portal» con la versión subida y la que sigue funcionando.",
+      "La papelera de Vecinos y Socios y el resto de novedades aparecen después de reiniciar."
+    ]
+  },
+  {
     "version": "1.0.12",
     "fecha": "2026-12-01",
     "titulo": "Notas de versión",

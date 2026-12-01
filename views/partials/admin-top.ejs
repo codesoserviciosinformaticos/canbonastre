@@ -96,7 +96,7 @@
     </nav>
     <div class="side-foot">
       <a class="side-link" href="/" target="_blank" rel="noopener" title="Ver el portal"><%- svg('portal') %><span>Ver el portal</span></a>
-      <a class="side-link side-version<%= adminSection === 'version' ? ' on' : '' %>" href="/admin/version" title="Versión <%= appVersion %> · notas de versión"><%- svg('version') %><span>Versión <%= String(appVersion).replace(/\.0$/, '') %></span></a>
+      <a class="side-link side-version<%= adminSection === 'version' ? ' on' : '' %>" href="/admin/version" title="Versión <%= locals.appVersion || '' %> · notas de versión"><%- svg('version') %><span>Versión <%= String(locals.appVersion || '').replace(/\.0$/, '') %></span></a>
       <div class="side-user">
         <span class="avatar"><%= user.name.charAt(0).toUpperCase() %></span>
         <span class="side-user-name"><%= user.name %><small><%= user.role === 'admin' ? 'Administrador/a' : (user.role_name || 'Junta') %> · <a href="/cuenta">Mi cuenta</a></small></span>
@@ -110,4 +110,5 @@
   </aside>
   <main class="dash-main">
 <%- include('flash') %>
+<% var diskV = include('_version').trim(); if (diskV && diskV !== locals.appVersion) { %><div class="notice notice-warn upd-banner"><strong>⚠ Falta reiniciar el portal.</strong> Se ha subido la versión <%= diskV.replace(/\.0$/, '') %>, pero sigue funcionando <%= locals.appVersion ? 'la ' + String(appVersion).replace(/\.0$/, '') : 'una versión anterior' %>. En Plesk, ejecuta la tarea de vigilar.php con el argumento «reiniciar».</div><% } %>
 <% if (locals.dbPending && adminSection !== 'actualizaciones') { %><div class="notice notice-warn upd-banner"><strong>⚠ <%= dbPending === 1 ? 'Hay 1 actualización' : 'Hay ' + dbPending + ' actualizaciones' %> de la base de datos pendiente<%= dbPending === 1 ? '' : 's' %>.</strong> Llegan con la versión nueva del portal y no se aplican hasta que las revises. <a class="btn btn-sm" href="/admin/actualizaciones">Revisar y aplicar</a></div><% } %>
