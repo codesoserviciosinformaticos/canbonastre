@@ -92,3 +92,11 @@
 /* Vista previa del formulario de donación en el editor: se ve tal cual, pero no se rellena */
 .b-donar-prev { pointer-events: none; user-select: none; }
 .b-donar-prev .res-section { margin: 0; }
+
+/* Arrastrar: la barra naranja entera es el asa; mientras se arrastra no se seleccionan textos */
+.cb-wtools .cb-wlabel { cursor: grab; }
+.cb-dragmode, .cb-dragmode * { user-select: none !important; }
+.cb-dragmode [data-wi]:not(.cb-dragging) > .cb-wtools { display: none !important; }
+.cb-editing [data-wi].cb-dragging { opacity: .3; outline: 2px dashed #ff8a00; outline-offset: 2px; }
+.cb-wdrop { height: 6px; margin: 2px 0; }
+.cb-editing [data-ci].cb-col-over { outline: 2px dashed #2f6bff; outline-offset: 3px; background: rgba(47, 107, 255, .05); border-radius: 8px; }

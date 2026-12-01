@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.0.20",
+    "fecha": "2026-12-01",
+    "titulo": "Arrastrar en el editor visual, mejorado",
+    "cambios": [
+      "Al arrastrar un elemento, se suelta en la columna más cercana aunque no aciertes de lleno; solo se crea una sección nueva si lo sueltas en la franja entre secciones (línea azul).",
+      "La línea que marca dónde caerá ya no parpadea ni salta.",
+      "La página sube o baja sola al acercarte con el ratón al borde de arriba o de abajo.",
+      "Se puede arrastrar desde toda la etiqueta naranja (no solo desde ⠿), y lo que se arrastra se ve como una etiqueta pequeña en vez del bloque entero.",
+      "Soltar un elemento en su mismo sitio ya no hace nada."
+    ]
+  },
+  {
     "version": "1.0.19",
     "fecha": "2026-12-01",
     "titulo": "Vista previa del formulario de donación en el editor",

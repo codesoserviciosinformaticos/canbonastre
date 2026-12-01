@@ -56,8 +56,13 @@
         <button type="button" data-a="up" title="Subir">↑</button><button type="button" data-a="down" title="Bajar">↓</button><button type="button" data-a="edit" title="Editar">✎</button>${blk.dataset.type === 'home' ? '' : '<button type="button" data-a="dup" title="Duplicar">⧉</button>'}<button type="button" data-a="del" title="Eliminar">🗑</button>`;
       bar.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); send({ type: 'action', i, action: b.dataset.a }); }));
       const h = bar.querySelector('.cb-handle');
-      h.addEventListener('dragstart', (e) => { localDrag = 'cbmove:' + i; e.dataTransfer.setData('text/plain', localDrag); e.dataTransfer.effectAllowed = 'move'; blk.classList.add('cb-dragging'); });
-      h.addEventListener('dragend', () => { blk.classList.remove('cb-dragging'); localDrag = ''; clearMarks(); });
+      h.addEventListener('dragstart', (e) => {
+        localDrag = 'cbmove:' + i; dragEl = blk;
+        e.dataTransfer.setData('text/plain', localDrag); e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setDragImage(bar, 12, 10); } catch { /* */ }
+        setTimeout(() => { blk.classList.add('cb-dragging'); document.documentElement.classList.add('cb-dragmode'); }, 0);
+      });
+      h.addEventListener('dragend', endDrag);
       blk.appendChild(bar);
     });
     // Barra pequeña de cada elemento dentro de las columnas
@@ -65,17 +70,20 @@
       const p = pathOf(wel);
       const bar = document.createElement('div');
       bar.className = 'cb-wtools';
-      bar.innerHTML = `<span class="cb-whandle" draggable="true" title="Arrastra para moverlo a otra columna">⠿</span><span class="cb-wlabel">${WLABELS[wel.dataset.wtype] || ''}</span><button type="button" data-a="dup" title="Duplicar">⧉</button><button type="button" data-a="del" title="Eliminar">🗑</button>`;
+      bar.innerHTML = `<span class="cb-whandle" draggable="true" title="Arrastra para moverlo">⠿</span><span class="cb-wlabel" draggable="true" title="Arrastra para moverlo">${WLABELS[wel.dataset.wtype] || ''}</span><button type="button" data-a="dup" title="Duplicar">⧉</button><button type="button" data-a="del" title="Eliminar">🗑</button>`;
       bar.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); send({ type: 'waction', ...p, action: b.dataset.a }); }));
-      const h = bar.querySelector('.cb-whandle');
-      h.addEventListener('dragstart', (e) => {
-        e.stopPropagation();
-        const d = `cbwmove:${p.i}:${p.c}:${p.w}`;
-        localDrag = d;
-        e.dataTransfer.setData('text/plain', d); e.dataTransfer.setData('text/x-cbw', d);
-        e.dataTransfer.effectAllowed = 'move'; wel.classList.add('cb-dragging');
+      bar.querySelectorAll('[draggable]').forEach((h) => {
+        h.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          const d = `cbwmove:${p.i}:${p.c}:${p.w}`;
+          localDrag = d; dragEl = wel;
+          e.dataTransfer.setData('text/plain', d); e.dataTransfer.setData('text/x-cbw', d);
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setDragImage(bar, 12, 10); } catch { /* navegador sin setDragImage */ }
+          setTimeout(() => { wel.classList.add('cb-dragging'); document.documentElement.classList.add('cb-dragmode'); }, 0);
+        });
+        h.addEventListener('dragend', endDrag);
       });
-      h.addEventListener('dragend', () => { wel.classList.remove('cb-dragging'); localDrag = ''; clearMarks(); });
       wel.appendChild(bar);
     });
     canvas.querySelectorAll('[data-bi]').forEach((blk) => {
@@ -205,72 +213,133 @@
   });
 
   // ---------- Arrastrar ----------
-  // Secciones: entre secciones. Elementos (nuevos o movidos): dentro de una columna, o entre secciones (se crea una sección de 1 columna).
+  // Secciones: entre secciones. Elementos (nuevos o movidos): dentro de la columna más cercana de la sección que
+  // hay bajo el puntero; solo se crea una sección nueva si se suelta en el hueco entre secciones (franja azul).
   const marker = document.createElement('div'); marker.className = 'cb-drop';
   const wmarker = document.createElement('div'); wmarker.className = 'cb-wdrop';
-  const clearMarks = () => { marker.remove(); wmarker.remove(); canvas.querySelectorAll('.cb-col-over').forEach((c) => c.classList.remove('cb-col-over')); };
-  const indexAt = (y) => {
-    const list = [...canvas.querySelectorAll('[data-bi]')];
-    for (const b of list) { const r = b.getBoundingClientRect(); if (y < r.top + r.height / 2) return { at: +b.dataset.bi, el: b, before: true }; }
-    return { at: list.length, el: list[list.length - 1], before: false };
+  let dragEl = null;      // lo que se está moviendo (para no contarlo al calcular la posición)
+  let target = null;      // destino actual { kind: 'w'|'row', col, at, ref, before, key }
+  const clearMarks = () => {
+    marker.remove(); wmarker.remove(); target = null;
+    canvas.querySelectorAll('.cb-col-over').forEach((c) => c.classList.remove('cb-col-over'));
   };
-  const windexAt = (col, y) => {
+  const endDrag = () => {
+    if (dragEl) dragEl.classList.remove('cb-dragging');
+    dragEl = null; localDrag = ''; stopScroll(); clearMarks();
+    document.documentElement.classList.remove('cb-dragmode');
+  };
+  const rowsList = () => [...canvas.querySelectorAll(':scope [data-bi]')].filter((b) => !b.parentElement.closest('[data-bi]'));
+  // Posición entre secciones (por la mitad de cada sección, sin contar la que se mueve)
+  const rowIndexAt = (y) => {
+    const list = rowsList();
+    for (const b of list) {
+      if (b === dragEl) continue;
+      const r = b.getBoundingClientRect();
+      if (y < r.top + r.height / 2) return { at: +b.dataset.bi, ref: b, before: true };
+    }
+    const last = list.filter((b) => b !== dragEl).pop();
+    return { at: list.length, ref: last || null, before: false };
+  };
+  // Posición dentro de una columna (por la mitad de cada elemento, sin contar el que se mueve)
+  const wIndexAt = (col, y) => {
     const ws = [...col.children].filter((x) => x.hasAttribute('data-wi'));
-    for (const w of ws) { const r = w.getBoundingClientRect(); if (y < r.top + r.height / 2) return { at: +w.dataset.wi, el: w, before: true }; }
-    return { at: ws.length, el: ws[ws.length - 1], before: false };
+    const others = ws.filter((w) => w !== dragEl);
+    for (const w of others) { const r = w.getBoundingClientRect(); if (y < r.top + r.height / 2) return { at: +w.dataset.wi, ref: w, before: true }; }
+    const last = others[others.length - 1];
+    return { at: last ? +last.dataset.wi + 1 : (ws.length && dragEl && ws[0] === dragEl ? 1 : 0), ref: last || null, before: false };
   };
+  const EDGE = 16; // px junto al borde de arriba/abajo de una sección: ahí se suelta «entre secciones»
+  const resolve = (x, y, widget) => {
+    if (widget) {
+      // Sección bajo el puntero
+      const row = rowsList().find((b) => { const r = b.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+      const cols = row ? [...row.querySelectorAll('[data-ci]')].filter((c) => c.closest('[data-bi]') === row) : [];
+      if (row && cols.length) {
+        const rr = row.getBoundingClientRect();
+        const nearEdge = (y - rr.top < EDGE && +row.dataset.bi > 0) || rr.bottom - y < EDGE;
+        if (!nearEdge) {
+          // Columna que contiene el punto o, si no, la más cercana en horizontal
+          let col = cols.find((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+          if (!col) col = cols.reduce((best, c) => { const r = c.getBoundingClientRect(); const d = Math.min(Math.abs(x - r.left), Math.abs(x - r.right)); return !best || d < best.d ? { c, d } : best; }, null).c;
+          const w = wIndexAt(col, y);
+          return { kind: 'w', col, ...w, key: 'w' + col.closest('[data-bi]').dataset.bi + ':' + col.dataset.ci + ':' + w.at };
+        }
+      }
+    }
+    const r = rowIndexAt(y);
+    return { kind: 'row', ...r, key: 'r' + r.at };
+  };
+  const show = (t) => {
+    if (target && target.key === t.key) return; // mismo sitio: no se toca nada (sin parpadeo)
+    canvas.querySelectorAll('.cb-col-over').forEach((c) => c.classList.remove('cb-col-over'));
+    marker.remove(); wmarker.remove();
+    target = t;
+    if (t.kind === 'w') {
+      t.col.classList.add('cb-col-over');
+      const empty = t.col.querySelector(':scope > .r-col-empty');
+      if (empty) empty.before(wmarker);
+      else if (!t.ref) { const add = t.col.querySelector(':scope > .cb-addw'); if (add) add.before(wmarker); else t.col.appendChild(wmarker); }
+      else if (t.before) t.ref.before(wmarker); else t.ref.after(wmarker);
+    } else if (!t.ref) canvas.appendChild(marker);
+    else if (t.before) t.ref.before(marker); else t.ref.after(marker);
+  };
+  // Desplazamiento automático cerca del borde de arriba o de abajo
+  let scrollV = 0; let scrollTimer = 0;
+  const autoScroll = (y) => {
+    const h = window.innerHeight; const zone = Math.min(90, h / 5);
+    scrollV = y < zone ? -Math.ceil((zone - y) / 4) : y > h - zone ? Math.ceil((y - (h - zone)) / 4) : 0;
+    if (scrollV && !scrollTimer) scrollTimer = setInterval(() => { if (scrollV) window.scrollBy(0, scrollV); else stopScroll(); }, 16);
+  };
+  const stopScroll = () => { scrollV = 0; if (scrollTimer) clearInterval(scrollTimer); scrollTimer = 0; };
+
   // Qué se arrastra: lo que dejó el panel (window.parent.__cbDrag) o este lienzo (localDrag); si no, lo que diga el navegador
   let localDrag = '';
   const current = () => { let v = localDrag; try { v = v || window.parent.__cbDrag || ''; } catch { /* sin acceso */ } return v; };
   const types = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])];
   const dragging = (e) => !!current() || types(e).includes('text/plain');
   const isWidgetDrag = (e) => /^cbw(move)?:/.test(current()) || types(e).includes('text/x-cbw');
-  // Columna bajo el puntero (con un margen, para que sea fácil acertar)
-  const colAtPoint = (x, y) => {
-    for (const c of canvas.querySelectorAll('[data-ci]')) { const r = c.getBoundingClientRect(); if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 10) return c; }
-    return null;
-  };
+  let lastXY = '';
   document.addEventListener('dragover', (e) => {
     if (!dragging(e) || editingEl) return;
     e.preventDefault();
-    clearMarks();
-    if (isWidgetDrag(e)) {
-      const col = colAtPoint(e.clientX, e.clientY);
-      if (col) {
-        col.classList.add('cb-col-over');
-        const { el, before } = windexAt(col, e.clientY);
-        const empty = col.querySelector(':scope > .r-col-empty');
-        if (empty) empty.before(wmarker); else if (!el) col.appendChild(wmarker); else if (before) el.before(wmarker); else el.after(wmarker);
-        return;
-      }
-    }
-    const { el, before } = indexAt(e.clientY);
-    if (!el) { canvas.appendChild(marker); return; }
-    if (before) el.before(marker); else el.after(marker);
+    e.dataTransfer.dropEffect = /^cb(w)?move:/.test(current()) ? 'move' : 'copy';
+    autoScroll(e.clientY);
+    const xy = e.clientX + ',' + e.clientY + ',' + window.scrollY;
+    if (xy === lastXY) return; // el navegador repite dragover sin moverse
+    lastXY = xy;
+    show(resolve(e.clientX, e.clientY, isWidgetDrag(e)));
   });
-  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) clearMarks(); });
+  // Al salir del lienzo (al panel o fuera de la ventana) se quitan las marcas
+  document.addEventListener('dragleave', (e) => {
+    const out = e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
+    if (out) { stopScroll(); clearMarks(); lastXY = ''; }
+  });
   document.addEventListener('drop', (e) => {
     if (!dragging(e) || editingEl) return;
     e.preventDefault();
     const data = current() || e.dataTransfer.getData('text/plain');
     const isW = isWidgetDrag(e) || /^cbw(move)?:/.test(data); // antes de vaciar lo que se arrastra
-    localDrag = ''; try { window.parent.__cbDrag = ''; } catch { /* */ }
-    clearMarks();
-    const col = isW ? colAtPoint(e.clientX, e.clientY) : null;
-    if (col) {
-      const p = pathOf(col);
-      const { at } = windexAt(col, e.clientY);
-      if (data.startsWith('cbw:')) send({ type: 'winsert', kind: data.slice(4), i: p.i, c: p.c, at });
-      else if (data.startsWith('cbwmove:')) { const [, fi, fc, fw] = data.split(':').map(Number); send({ type: 'wmove', from: { i: fi, c: fc, w: fw }, to: { i: p.i, c: p.c, at } }); }
+    const t = target || resolve(e.clientX, e.clientY, isW);
+    try { window.parent.__cbDrag = ''; } catch { /* */ }
+    endDrag(); lastXY = '';
+    if (isW && t.kind === 'w') {
+      const p = pathOf(t.col);
+      if (data.startsWith('cbw:')) send({ type: 'winsert', kind: data.slice(4), i: p.i, c: p.c, at: t.at });
+      else if (data.startsWith('cbwmove:')) {
+        const [, fi, fc, fw] = data.split(':').map(Number);
+        if (!(fi === p.i && fc === p.c && (t.at === fw || t.at === fw + 1))) send({ type: 'wmove', from: { i: fi, c: fc, w: fw }, to: { i: p.i, c: p.c, at: t.at } });
+      }
       return;
     }
-    const { at } = indexAt(e.clientY);
-    if (data.startsWith('cbmove:')) send({ type: 'move', from: +data.slice(7), to: at });
+    const at = t.at;
+    if (data.startsWith('cbmove:')) { const from = +data.slice(7); if (at !== from && at !== from + 1) send({ type: 'move', from, to: at }); }
     else if (data.startsWith('cbwmove:')) { const [, fi, fc, fw] = data.split(':').map(Number); send({ type: 'wmove-row', from: { i: fi, c: fc, w: fw }, at }); }
     else if (data.startsWith('cbw:')) send({ type: 'insert', kind: 'w:' + data.slice(4), at });
     else if (data.startsWith('cbrow:')) send({ type: 'insert', kind: 'row:' + data.slice(6), at });
     else if (data.startsWith('cb:')) send({ type: 'insert', kind: data.slice(3), at });
   });
+  // Arrastres que empiezan en el panel (elementos nuevos): al terminar fuera del lienzo también se limpia
+  window.addEventListener('dragend', endDrag);
 
   // ---------- Mensajes del editor ----------
   const scrollToPath = (p) => {
