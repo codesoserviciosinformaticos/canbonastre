@@ -162,6 +162,19 @@ function create(gw, creds) {
       return ok;
     },
 
+    // Devolución (tipo de operación 3) sobre el pedido original
+    async refund({ ref, amountCents }) {
+      const order = String(ref || '').replace(/^redsys:/, '');
+      if (!/^\d{4}[0-9A-Za-z]{0,8}$/.test(order)) throw new Error('Redsys: no se encuentra el número de pedido de este pago.');
+      const res = await rest('trataPeticionREST', {
+        DS_MERCHANT_AMOUNT: String(amountCents), DS_MERCHANT_ORDER: order, DS_MERCHANT_MERCHANTCODE: merchant,
+        DS_MERCHANT_CURRENCY: '978', DS_MERCHANT_TRANSACTIONTYPE: '3', DS_MERCHANT_TERMINAL: terminal,
+      });
+      const code = parseInt((res.params || {}).Ds_Response, 10);
+      if (res.error || !(code === 900 || (code >= 0 && code <= 99))) throw new Error('Redsys no ha hecho la devolución: ' + (res.error ? 'error ' + res.error : 'respuesta ' + (res.params || {}).Ds_Response));
+      return true;
+    },
+
     // Redsys no guarda suscripciones: cancelar = dejar de cobrar (members.setAutoRenew lo hace) y olvidar la tarjeta
     cancel(member) { run('UPDATE members SET provider_customer_id = NULL WHERE id = ? AND auto_renew = 0', member.id); },
     resume() {},

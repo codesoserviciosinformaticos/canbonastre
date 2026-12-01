@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.0.16",
+    "fecha": "2026-12-01",
+    "titulo": "Eliminar y reembolsar pagos, socios que no pagan cuota",
+    "cambios": [
+      "Socios: los pagos manuales (efectivo, transferencia, Bizum) se pueden eliminar con 🗑 y deshacer; al eliminarlos se recalcula hasta cuándo está pagado.",
+      "Los pagos con tarjeta no se eliminan: tienen el botón «↩ Reembolsar», que devuelve el dinero por la pasarela y deja el pago como «reembolsado».",
+      "Contabilidad: un reembolso aparece como el ingreso en su fecha y la devolución en la fecha del reembolso (antes restaba el importe dos veces).",
+      "Socios: botón «No paga cuota» (socios honoríficos, de la junta…): al corriente y con voto, sin pagar ni fecha de fin. Y «Marcar como impagado».",
+      "Can Bonastre Felino: eliminar aportaciones manuales, reembolsar las de tarjeta y eliminar donantes que solo tengan aportaciones manuales, todo con Deshacer."
+    ]
+  },
+  {
     "version": "1.0.15",
     "fecha": "2026-12-01",
     "titulo": "Deshacer al eliminar vecinos y socios",

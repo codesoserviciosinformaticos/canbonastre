@@ -79,7 +79,7 @@
     <section class="card">
       <h2>Socio/a</h2>
       <p><span class="badge badge-m-<%= member.status %>"><%= MEMBER_STATUS[member.status] %></span>
-        <%= member.member_number ? 'nº ' + member.member_number : '' %><%= member.current_period_end ? ' · hasta ' + fmtDay(member.current_period_end) : '' %></p>
+        <%= member.member_number ? 'nº ' + member.member_number : '' %><%= member.exempt ? ' · no paga cuota' : member.current_period_end ? ' · hasta ' + fmtDay(member.current_period_end) : '' %></p>
       <% if (can('socios')) { %><a class="btn btn-sm btn-ghost" href="/admin/socios/<%= member.id %>">Ver ficha de socio/a</a><% } %>
       <% if (can('socios') && member.status === 'baja') { %><a class="btn btn-sm" href="/admin/socios/nuevo?vecino=<%= u.id %>">Hacer socio/a</a><% } %>
     </section>

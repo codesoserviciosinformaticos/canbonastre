@@ -66,20 +66,22 @@ function movements(from, to) {
   const f = from || '0000-01-01'; const t = to || '9999-12-31';
   const rows = [];
   // Cuotas de socios
-  for (const p of all(`SELECT p.id, p.created_at, p.amount_cents, p.status, p.kind, p.provider, p.provider_ref, u.name, u.dni, m.member_number
+  for (const p of all(`SELECT p.id, p.created_at, p.refunded_at, p.amount_cents, p.status, p.kind, p.provider, p.provider_ref, u.name, u.dni, m.member_number
       FROM payments p JOIN members m ON m.id = p.member_id JOIN users u ON u.id = m.user_id
-      WHERE p.status IN ('pagado','reembolsado') AND substr(p.created_at, 1, 10) BETWEEN ? AND ?`, f, t)) {
-    rows.push({ source: 'cuota', id: 'C' + p.id, date: day(p.created_at), kind: 'ingreso', category: 'Cuotas de socios',
-      concept: `Cuota de socio/a nº ${p.member_number || '—'}${p.status === 'reembolsado' ? ' (reembolsada)' : ''}`,
-      amount_cents: p.status === 'reembolsado' ? -p.amount_cents : p.amount_cents, counterparty: p.name, nif: p.dni, method: p.kind === 'manual' ? 'manual' : 'tarjeta', ref: p.provider_ref });
+      WHERE p.status IN ('pagado','reembolsado') AND (substr(p.created_at, 1, 10) BETWEEN ? AND ? OR substr(COALESCE(p.refunded_at, p.created_at), 1, 10) BETWEEN ? AND ?)`, f, t, f, t)) {
+    const base = { source: 'cuota', kind: 'ingreso', category: 'Cuotas de socios', counterparty: p.name, nif: p.dni, method: p.kind === 'manual' ? 'manual' : 'tarjeta', ref: p.provider_ref };
+    if (day(p.created_at) >= f && day(p.created_at) <= t) rows.push({ ...base, id: 'C' + p.id, date: day(p.created_at), concept: `Cuota de socio/a nº ${p.member_number || '—'}`, amount_cents: p.amount_cents });
+    const rd = day(p.refunded_at || p.created_at);
+    if (p.status === 'reembolsado' && rd >= f && rd <= t) rows.push({ ...base, id: 'CR' + p.id, date: rd, concept: `Reembolso de la cuota de socio/a nº ${p.member_number || '—'}`, amount_cents: -p.amount_cents });
   }
   // Can Bonastre Felino
-  for (const p of all(`SELECT p.id, p.created_at, p.amount_cents, p.status, p.kind, p.provider_ref, d.name
+  for (const p of all(`SELECT p.id, p.created_at, p.refunded_at, p.amount_cents, p.status, p.kind, p.provider_ref, d.name
       FROM donation_payments p JOIN donors d ON d.id = p.donor_id
-      WHERE p.status IN ('pagado','devuelto') AND substr(p.created_at, 1, 10) BETWEEN ? AND ?`, f, t)) {
-    rows.push({ source: 'felino', id: 'F' + p.id, date: day(p.created_at), kind: 'ingreso', category: 'Can Bonastre Felino',
-      concept: 'Donación mensual Can Bonastre Felino' + (p.status === 'devuelto' ? ' (devuelta)' : ''),
-      amount_cents: p.status === 'devuelto' ? -p.amount_cents : p.amount_cents, counterparty: p.name, nif: null, method: p.kind === 'manual' ? 'manual' : 'tarjeta', ref: p.provider_ref });
+      WHERE p.status IN ('pagado','devuelto') AND (substr(p.created_at, 1, 10) BETWEEN ? AND ? OR substr(COALESCE(p.refunded_at, p.created_at), 1, 10) BETWEEN ? AND ?)`, f, t, f, t)) {
+    const base = { source: 'felino', kind: 'ingreso', category: 'Can Bonastre Felino', counterparty: p.name, nif: null, method: p.kind === 'manual' ? 'manual' : 'tarjeta', ref: p.provider_ref };
+    if (day(p.created_at) >= f && day(p.created_at) <= t) rows.push({ ...base, id: 'F' + p.id, date: day(p.created_at), concept: 'Donación mensual Can Bonastre Felino', amount_cents: p.amount_cents });
+    const rd = day(p.refunded_at || p.created_at);
+    if (p.status === 'devuelto' && rd >= f && rd <= t) rows.push({ ...base, id: 'FR' + p.id, date: rd, concept: 'Reembolso de donación mensual Can Bonastre Felino', amount_cents: -p.amount_cents });
   }
   // Donaciones puntuales
   for (const g of all(`SELECT id, paid_at, amount_cents, status, name, nif, provider, provider_ref, purpose FROM gifts

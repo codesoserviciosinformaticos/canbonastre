@@ -5,6 +5,13 @@ const crypto = require('crypto');
 const { get, all, run, tx, now, getSetting, audit } = require('./db');
 const { fmtMoney, fmtDay } = require('./util');
 
+// Socios/as que no pagan cuota (honoríficos, junta…): cuentan como al corriente sin fecha de fin
+const { db } = require('./db');
+if (!db.prepare('PRAGMA table_info(members)').all().some((c) => c.name === 'exempt')) {
+  db.exec('ALTER TABLE members ADD COLUMN exempt INTEGER NOT NULL DEFAULT 0');
+}
+const EXEMPT_END = '9999-12-31T00:00:00.000Z';
+
 function feeCents() {
   const n = parseInt(getSetting('fee_cents'), 10);
   return Number.isFinite(n) && n >= 0 ? n : 2500;
@@ -75,7 +82,7 @@ function applyPayment(memberId, p) {
     const m = getMemberById(memberId);
     if (!m) throw new Error('Socio no encontrado');
     if (p.ref && get('SELECT id FROM payments WHERE provider = ? AND provider_ref = ?', p.provider, p.ref)) return null;
-    const current = isCurrent(m);
+    const current = !m.exempt && isCurrent(m);
     const start = current ? m.current_period_end : now();
     const end = addYear(start);
     run(`INSERT INTO payments (member_id, amount_cents, currency, status, kind, provider, provider_ref, period_start, period_end, note, created_by, created_at)
@@ -87,7 +94,7 @@ function applyPayment(memberId, p) {
            card_brand = COALESCE(?, card_brand), card_last4 = COALESCE(?, card_last4), card_exp = COALESCE(?, card_exp),
            provider_customer_id = COALESCE(?, provider_customer_id), provider_subscription_id = COALESCE(?, provider_subscription_id),
            checkout_token = NULL, checkout_expires_at = NULL, updated_at = ? WHERE id = ?`,
-    number, current ? m.current_period_start : start, end, card.brand, card.last4, card.exp, p.customerId, p.subscriptionId, now(), m.id);
+    number, current ? m.current_period_start : start, m.exempt ? EXEMPT_END : end, card.brand, card.last4, card.exp, p.customerId, p.subscriptionId, now(), m.id);
     // Quien paga la cuota con su DNI queda validado como vecino
     run("UPDATE users SET status = 'activo' WHERE id = ? AND status = 'pendiente'", m.user_id);
     return { start, end, number };
@@ -111,7 +118,7 @@ function setStatus(memberId, status) {
 function sweep() {
   const payments = require('./payments');
   const grace = Math.max(0, parseInt(getSetting('membership_grace_days'), 10) || 0) * 86400_000;
-  const due = all("SELECT * FROM members WHERE status = 'activo' AND current_period_end <= ?", now());
+  const due = all("SELECT * FROM members WHERE status = 'activo' AND exempt = 0 AND current_period_end <= ?", now());
   for (const m of due) {
     const provider = payments.get(m.provider);
     try {
@@ -182,7 +189,39 @@ function createByBoard(userId, { createdBy, note } = {}) {
   return getMemberById(Number(r.lastInsertRowid));
 }
 
-module.exports = { nextNumber, setNumber, createByBoard,
+/**
+ * Vuelve a calcular hasta cuándo está pagado a partir de sus pagos (tras borrar o restaurar un pago).
+ * Sin pagos válidos → «Pendiente de pago». Los exentos y las bajas no cambian de estado.
+ */
+function recomputePeriod(memberId) {
+  const m = getMemberById(memberId);
+  if (!m || m.exempt) return m;
+  const last = get("SELECT period_start, period_end FROM payments WHERE member_id = ? AND status = 'pagado' AND period_end IS NOT NULL ORDER BY period_end DESC LIMIT 1", m.id);
+  if (!last) {
+    run(`UPDATE members SET current_period_start = NULL, current_period_end = NULL,
+           status = CASE WHEN status = 'baja' THEN 'baja' ELSE 'pendiente_pago' END, updated_at = ? WHERE id = ?`, now(), m.id);
+  } else {
+    const vigente = Date.parse(last.period_end) > Date.now();
+    run(`UPDATE members SET current_period_start = ?, current_period_end = ?,
+           status = CASE WHEN status = 'baja' THEN 'baja' WHEN ? THEN 'activo' ELSE 'impagado' END, updated_at = ? WHERE id = ?`,
+    last.period_start, last.period_end, vigente ? 1 : 0, now(), m.id);
+  }
+  return getMemberById(m.id);
+}
+
+/** Marcar o quitar «No paga cuota» */
+function setExempt(memberId, on) {
+  if (on) {
+    run(`UPDATE members SET exempt = 1, status = 'activo', member_number = COALESCE(member_number, ?), auto_renew = 0,
+           current_period_start = COALESCE(current_period_start, ?), current_period_end = ?, updated_at = ? WHERE id = ?`,
+    nextNumber(), now(), EXEMPT_END, now(), memberId);
+  } else {
+    run('UPDATE members SET exempt = 0, current_period_start = NULL, current_period_end = NULL, updated_at = ? WHERE id = ?', now(), memberId);
+    recomputePeriod(memberId);
+  }
+}
+
+module.exports = { EXEMPT_END, recomputePeriod, setExempt, nextNumber, setNumber, createByBoard,
   feeCents, addYear, getMember, getMemberById, isCurrent, isCurrentMember, consentText, upsertPending,
   newCheckoutToken, memberByCheckoutToken, applyPayment, recordFailure, setAutoRenew, setStatus, sweep,
 };

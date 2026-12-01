@@ -96,11 +96,13 @@ router.get('/papelera', requireAdmin, (req, res) => {
   res.render('admin/papelera', { title: 'Papelera', items: papelera.lista(), dias: papelera.DIAS });
 });
 router.post('/papelera/:id/restaurar', requireAdmin, (req, res) => {
-  const back = /^\/admin\/(vecinos|socios|papelera)(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/papelera';
+  const back = /^\/admin\/(vecinos|socios|papelera|felino)(\/\d+)?(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/papelera';
   try {
     const p = papelera.restaurar(int(req.params.id), req.user);
+    if (p.tipo === 'pago') { const row = JSON.parse(p.datos).rows.find((r) => r.table === 'payments'); if (row) membersLib.recomputePeriod(row.row.member_id); }
+    if (p.tipo === 'felino-pago') { const row = JSON.parse(p.datos).rows.find((r) => r.table === 'donation_payments'); if (row) require('../donations').recomputePeriod(row.row.donor_id); }
     audit(req.user, 'restaurar_papelera', p.titulo);
-    res.flash('ok', `Restaurado: ${p.titulo}.` + (/socio/.test(p.titulo) ? ' Si tenía la renovación automática de la cuota, habrá que volver a activarla.' : ''));
+    res.flash('ok', `Restaurado: ${p.titulo}.` + (p.tipo !== 'pago' && /socio\/a/.test(p.titulo) ? ' Si tenía la renovación automática de la cuota, habrá que volver a activarla.' : ''));
   } catch (e) { res.flash('error', e.message); }
   res.redirect(back);
 });
@@ -1170,6 +1172,40 @@ router.post('/socios/:id/eliminar', requireAdmin, (req, res) => {
 });
 
 // Registrar un pago recibido en mano o por transferencia
+router.post('/socios/:id/pagos/:pid/eliminar', requireAdmin, (req, res) => {
+  const m = get('SELECT m.*, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.id = ?', int(req.params.id));
+  if (!m) return notFound(res);
+  const p = get('SELECT * FROM payments WHERE id = ? AND member_id = ?', int(req.params.pid), m.id);
+  if (!p) return res.redirect(`/admin/socios/${m.id}`);
+  if (p.status === 'pagado' && !require('../reembolsos').isManual(p)) { res.flash('error', 'Los pagos con tarjeta no se eliminan: usa «Reembolsar».'); return res.redirect(`/admin/socios/${m.id}`); }
+  const closed = p.status === 'pagado' && require('../accounting').closedOn(p.created_at);
+  if (closed) { res.flash('error', `No se puede eliminar: el pago es del periodo de Contabilidad «${closed.label}», que está cerrado.`); return res.redirect(`/admin/socios/${m.id}`); }
+  const desc = `Pago de ${fmtMoney(p.amount_cents)} del ${fmtDate(p.created_at)} · socio/a ${m.member_number || ''} ${m.name}`;
+  const pid = tx(() => {
+    const id = papelera.guardar('pago', desc, 'payments', p.id, req.user);
+    run('DELETE FROM payments WHERE id = ?', p.id);
+    membersLib.recomputePeriod(m.id);
+    return id;
+  });
+  audit(req.user, 'borrar_pago_socio', desc);
+  res.flash('ok', `Pago eliminado. ${MEMBER_ESTADO(membersLib.getMemberById(m.id))}`, { undo: pid, back: `/admin/socios/${m.id}` });
+  res.redirect(`/admin/socios/${m.id}`);
+});
+router.post('/socios/:id/pagos/:pid/reembolsar', requireAdmin, async (req, res) => {
+  const m = get('SELECT m.*, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.id = ?', int(req.params.id));
+  if (!m) return notFound(res);
+  const p = get('SELECT * FROM payments WHERE id = ? AND member_id = ?', int(req.params.pid), m.id);
+  if (!p) return res.redirect(`/admin/socios/${m.id}`);
+  try {
+    await require('../reembolsos').refund('socio', p.id, req.user);
+    audit(req.user, 'reembolso_cuota', `${fmtMoney(p.amount_cents)} · socio/a ${m.member_number || ''} ${m.name} · ${p.provider_ref || ''}`);
+    res.flash('ok', `Reembolsados ${fmtMoney(p.amount_cents)} en la tarjeta. Queda en el historial como «reembolsado». ${MEMBER_ESTADO(membersLib.getMemberById(m.id))}`);
+  } catch (e) { res.flash('error', e.message); }
+  res.redirect(`/admin/socios/${m.id}`);
+});
+const MEMBER_ESTADO = (x) => x.exempt ? '' : x.status === 'activo' ? `Sigue al corriente hasta el ${fmtDate(x.current_period_end)}.`
+  : x.status === 'pendiente_pago' ? 'Ya no le queda ningún pago: queda pendiente de pago.' : x.status === 'impagado' ? 'Su cuota queda vencida.' : '';
+
 router.post('/socios/:id/pago', (req, res) => {
   const m = membersLib.getMemberById(int(req.params.id));
   if (!m) return notFound(res);
@@ -1199,7 +1235,22 @@ router.post('/socios/:id/estado', (req, res) => {
   } else if (accion === 'baja') {
     if (m.auto_renew) provider.cancel(m);
     membersLib.setAutoRenew(m.id, false);
+    if (m.exempt) membersLib.setExempt(m.id, false);
     membersLib.setStatus(m.id, 'baja');
+  } else if (accion === 'exento') {
+    if (m.auto_renew) { try { provider.cancel(m); } catch (e) { console.error(e); } }
+    membersLib.setExempt(m.id, true);
+    audit(req.user, 'socio_exento', `socio ${m.member_number || '—'}`);
+    res.flash('ok', 'Marcado/a como «No paga cuota»: cuenta como socio/a al corriente sin fecha de fin.');
+    return res.redirect(`/admin/socios/${m.id}`);
+  } else if (accion === 'quitar_exento') {
+    membersLib.setExempt(m.id, false);
+    audit(req.user, 'socio_quitar_exento', `socio ${m.member_number || '—'}`);
+    res.flash('ok', 'Vuelve a pagar cuota. Su estado se calcula con sus pagos.');
+    return res.redirect(`/admin/socios/${m.id}`);
+  } else if (accion === 'impagado') {
+    if (m.exempt) membersLib.setExempt(m.id, false);
+    membersLib.setStatus(m.id, 'impagado');
   } else {
     return res.redirect(`/admin/socios/${m.id}`);
   }

@@ -19,6 +19,7 @@ module.exports = {
   },
   cancel() {},
   resume() {},
+  refund() { return true; }, // simulada: no hay dinero real
   startDonation(donor, ctx) {
     const token = require('../donations').newCheckoutToken(donor.id);
     return { redirect: `${ctx.origin}/pagos/simulada-donacion/${token}` };

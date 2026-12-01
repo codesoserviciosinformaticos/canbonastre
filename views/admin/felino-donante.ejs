@@ -43,14 +43,31 @@
       <button class="btn" type="submit">Registrar</button>
     </form>
     <h2 style="margin-top:20px">Historial de pagos</h2>
-    <table class="table"><thead><tr><th>Fecha</th><th class="num">Importe</th><th>Estado</th><th>Periodo</th></tr></thead><tbody>
-      <% if (!history.length) { %><tr><td colspan="4" class="muted">Sin pagos.</td></tr><% } %>
+    <table class="table"><thead><tr><th>Fecha</th><th class="num">Importe</th><th>Estado</th><th>Periodo</th><% if (locals.isAdmin) { %><th></th><% } %></tr></thead><tbody>
+      <% if (!history.length) { %><tr><td colspan="5" class="muted">Sin pagos.</td></tr><% } %>
       <% history.forEach(function (p) { %>
         <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="num"><%= fmtMoney(p.amount_cents) %></td>
-          <td><span class="badge <%= p.status === 'pagado' ? 'badge-activo' : 'badge-bloqueado' %> badge-text"><%= p.status %><%= p.kind === 'manual' ? ' (manual)' : '' %></span><% if (p.note) { %><br><span class="small muted"><%= p.note %></span><% } %></td>
-          <td class="small"><%= p.period_end ? fmtDay(p.period_start) + ' – ' + fmtDay(p.period_end) : '' %></td></tr>
+          <td><span class="badge <%= p.status === 'pagado' ? 'badge-activo' : 'badge-bloqueado' %> badge-text"><%= p.status === 'devuelto' ? 'reembolsado' : p.status %><%= p.kind === 'manual' ? ' (manual)' : '' %></span><% if (p.note) { %><br><span class="small muted"><%= p.note %></span><% } %></td>
+          <td class="small"><%= p.period_end ? fmtDay(p.period_start) + ' – ' + fmtDay(p.period_end) : '' %></td>
+          <% if (locals.isAdmin) { %><td class="right nowrap"><% var manual = p.provider === 'manual' || p.kind === 'manual'; %>
+            <% if (p.status === 'pagado' && !manual) { %>
+            <form method="post" action="/admin/felino/<%= d.id %>/pagos/<%= p.id %>/reembolsar" class="inline" data-confirm="¿Reembolsar <%= fmtMoney(p.amount_cents) %> en la tarjeta? Se devuelve el dinero por la pasarela y no se puede deshacer. El pago queda como «reembolsado».">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost btn-warn" type="submit">↩ Reembolsar</button></form>
+            <% } else if (manual || p.status === 'fallido') { %>
+            <form method="post" action="/admin/felino/<%= d.id %>/pagos/<%= p.id %>/eliminar" class="inline" data-confirm="¿Eliminar la aportación de <%= fmtMoney(p.amount_cents) %> del <%= fmtDate(p.created_at) %>? Sale de Contabilidad. Podrás deshacerlo durante 30 días.">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-del" type="submit" title="Eliminar aportación" aria-label="Eliminar la aportación de <%= fmtMoney(p.amount_cents) %>">🗑</button></form>
+            <% } %></td><% } %></tr>
       <% }) %>
     </tbody></table>
   </section>
 </div>
+<% if (locals.isAdmin) { %>
+<details class="card danger-zone">
+  <summary>Eliminar de Can Bonastre Felino</summary>
+  <p class="small">Borra a <%= d.name %> y sus aportaciones manuales. Si tiene cobros con tarjeta no se puede eliminar: dale de baja (y reembolsa si hace falta). Podrás deshacerlo durante 30 días desde Sistema → Papelera.</p>
+  <form method="post" action="/admin/felino/<%= d.id %>/eliminar" data-confirm="¿Eliminar a <%= d.name %> de Can Bonastre Felino? Podrás deshacerlo durante 30 días.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger" type="submit">Eliminar</button>
+  </form>
+</details>
+<% } %>
 <%- include('../partials/admin-bottom') %>

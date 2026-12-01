@@ -4,8 +4,8 @@
   <div>
     <h1><%= m.member_number ? 'Socio/a nº ' + m.member_number : 'Solicitud de alta' %> · <%= m.name %></h1>
     <p class="muted"><span class="badge badge-m-<%= m.status %>"><%= MEMBER_STATUS[m.status] %></span>
-      <% if (m.current_period_end) { %> · pagado hasta el <%= fmtDay(m.current_period_end) %><% } %>
-      · renovación <%= m.auto_renew ? 'automática' : 'cancelada' %> · <%= m.provider %></p>
+      <% if (m.exempt) { %> · <span class="badge badge-exento">No paga cuota</span><% } else { %><% if (m.current_period_end) { %> · pagado hasta el <%= fmtDay(m.current_period_end) %><% } %>
+      · renovación <%= m.auto_renew ? 'automática' : 'cancelada' %> · <%= m.provider %><% } %></p>
   </div>
   <a class="btn btn-ghost" href="/admin/vecinos/<%= m.uid %>">Ficha de vecino/a</a>
 </div>
@@ -26,7 +26,7 @@
           <input name="member_number" type="number" min="1" max="999999" required value="<%= m.member_number || '' %>" aria-label="Número de socio/a">
           <button class="btn btn-sm btn-ghost" type="submit">Cambiar</button>
         </form></dd>
-      <dt>Cuota</dt><dd><%= fmtMoney(m.fee_cents) %>/año</dd>
+      <dt>Cuota</dt><dd><%= m.exempt ? 'No paga cuota' : fmtMoney(m.fee_cents) + '/año' %></dd>
       <dt>Tarjeta</dt><dd><%= m.card_last4 ? (m.card_brand || '').toUpperCase() + ' •••• ' + m.card_last4 + (m.card_exp ? ' (cad. ' + m.card_exp + ')' : '') : '—' %></dd>
       <dt>Ref. pasarela</dt><dd class="small"><%= m.provider_customer_id || '—' %><%= m.provider_subscription_id ? ' · ' + m.provider_subscription_id : '' %></dd>
       <dt>Alta</dt><dd><%= fmtDate(m.created_at) %></dd>
@@ -60,6 +60,23 @@
           <button class="btn btn-sm btn-ghost" type="submit">Reactivar renovación</button>
         </form>
       <% } %>
+      <% if (m.exempt) { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Quitar «No paga cuota»? Su estado se calculará con sus pagos.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="quitar_exento">
+          <button class="btn btn-sm btn-ghost" type="submit">Vuelve a pagar cuota</button>
+        </form>
+      <% } else if (m.status !== 'baja') { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Marcar como «No paga cuota»? Seguirá siendo socio/a al corriente (con voto) sin pagar ni fecha de fin. Se cancela su renovación automática.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="exento">
+          <button class="btn btn-sm btn-ghost" type="submit" title="Socios/as honoríficos, de la junta…">No paga cuota</button>
+        </form>
+      <% } %>
+      <% if (m.status !== 'baja' && m.status !== 'impagado') { %>
+        <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Marcar como impagado? Su cuota pasa a «Cuota vencida» y deja de estar al corriente (sin voto) hasta que se registre un pago.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="impagado">
+          <button class="btn btn-sm btn-ghost btn-warn" type="submit">Marcar como impagado</button>
+        </form>
+      <% } %>
       <% if (m.status !== 'baja') { %>
         <form method="post" action="/admin/socios/<%= m.id %>/estado" data-confirm="¿Dar de baja a este socio/a? Se cancelará la renovación y perderá el derecho a voto.">
           <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="baja">
@@ -85,13 +102,25 @@
   <h2>Historial de pagos</h2>
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Fecha</th><th>Concepto</th><th>Estado</th><th class="num">Importe</th><th>Periodo</th><th>Pasarela / ref.</th><th>Nota</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Concepto</th><th>Estado</th><th class="num">Importe</th><th>Periodo</th><th>Pasarela / ref.</th><th>Nota</th><% if (locals.isAdmin) { %><th></th><% } %></tr></thead>
     <tbody>
-    <% if (!history.length) { %><tr><td colspan="7" class="muted">Sin pagos.</td></tr><% } %>
+    <% if (!history.length) { %><tr><td colspan="8" class="muted">Sin pagos.</td></tr><% } %>
     <% history.forEach(function (p) { %>
-      <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="small"><%= p.kind %></td><td><span class="badge badge-<%= p.status === 'pagado' ? 'activo' : 'bloqueado' %>"><%= p.status %></span></td>
+      <tr><td class="small nowrap"><%= fmtDate(p.created_at) %></td><td class="small"><%= p.kind %></td><td><span class="badge badge-<%= p.status === 'pagado' ? 'activo' : 'bloqueado' %>"><%= p.status %></span><% if (p.refunded_at) { %><br><span class="small muted"><%= fmtDate(p.refunded_at) %></span><% } %></td>
         <td class="num"><%= fmtMoney(p.amount_cents) %></td><td class="small"><%= p.period_start ? fmtDay(p.period_start) + ' → ' + fmtDay(p.period_end) : '—' %></td>
-        <td class="small"><%= p.provider %><%= p.provider_ref ? ' · ' + p.provider_ref : '' %></td><td class="small"><%= p.note || '' %></td></tr>
+        <td class="small"><%= p.provider %><%= p.provider_ref ? ' · ' + p.provider_ref : '' %></td><td class="small"><%= p.note || '' %></td>
+        <% if (locals.isAdmin) { %><td class="right nowrap">
+          <% var manual = p.provider === 'manual' || p.kind === 'manual'; %>
+          <% if (p.status === 'pagado' && !manual) { %>
+          <form method="post" action="/admin/socios/<%= m.id %>/pagos/<%= p.id %>/reembolsar" class="inline" data-confirm="¿Reembolsar <%= fmtMoney(p.amount_cents) %> en la tarjeta? Se devuelve el dinero por la pasarela y no se puede deshacer. El pago queda como «reembolsado».">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-ghost btn-warn" type="submit">↩ Reembolsar</button>
+          </form>
+          <% } else if (manual || p.status === 'fallido') { %>
+          <form method="post" action="/admin/socios/<%= m.id %>/pagos/<%= p.id %>/eliminar" class="inline" data-confirm="¿Eliminar el pago de <%= fmtMoney(p.amount_cents) %> del <%= fmtDate(p.created_at) %>? Sale de Contabilidad y se recalcula hasta cuándo está pagado. Podrás deshacerlo durante 30 días.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-del" type="submit" title="Eliminar pago" aria-label="Eliminar el pago de <%= fmtMoney(p.amount_cents) %>">🗑</button>
+          </form><% } %></td><% } %></tr>
     <% }) %>
     </tbody>
   </table>

@@ -151,6 +151,18 @@ function applyPayment(donorId, p) {
     return { end };
   });
 }
+/** Tras eliminar o reembolsar un pago: hasta cuándo está pagada la donación según sus pagos válidos */
+function recomputePeriod(donorId) {
+  const d = byId(donorId);
+  if (!d) return null;
+  const last = get("SELECT period_end FROM donation_payments WHERE donor_id = ? AND status = 'pagado' AND period_end IS NOT NULL ORDER BY period_end DESC LIMIT 1", d.id);
+  if (!last) run("UPDATE donors SET current_period_end = NULL, status = CASE WHEN status = 'baja' THEN 'baja' ELSE 'pendiente_pago' END, updated_at = ? WHERE id = ?", now(), d.id);
+  else {
+    const vigente = Date.parse(last.period_end) > Date.now();
+    run("UPDATE donors SET current_period_end = ?, status = CASE WHEN status = 'baja' THEN 'baja' WHEN ? THEN 'activo' ELSE 'impagado' END, updated_at = ? WHERE id = ?", last.period_end, vigente ? 1 : 0, now(), d.id);
+  }
+  return byId(d.id);
+}
 function recordFailure(donorId, p) {
   run(`INSERT OR IGNORE INTO donation_payments (donor_id, amount_cents, status, kind, provider, provider_ref, note, created_at) VALUES (?, ?, 'fallido', ?, ?, ?, ?, ?)`,
     donorId, p.amountCents, p.kind || 'renovacion', p.provider, p.ref || null, p.note || null, now());
@@ -233,4 +245,4 @@ function byUsers() {
   return { get: (u) => byId.get(u.id) || (u.email ? byMail.get(String(u.email).toLowerCase()) : null) || null };
 }
 
-module.exports = { CONSENT_VERSION, CONSENT_METHODS, saveConsent, consentOf, METHODS, createManual, existingFor, byUsers, isFelinoMember, CONCEPT, MIN_CENTS, STATUS, byId, isCurrent, create, consentText, newCheckoutToken, byCheckoutToken, applyPayment, recordFailure, setStatus, cancel, sweep, stats, addMonth };
+module.exports = { recomputePeriod, CONSENT_VERSION, CONSENT_METHODS, saveConsent, consentOf, METHODS, createManual, existingFor, byUsers, isFelinoMember, CONCEPT, MIN_CENTS, STATUS, byId, isCurrent, create, consentText, newCheckoutToken, byCheckoutToken, applyPayment, recordFailure, setStatus, cancel, sweep, stats, addMonth };

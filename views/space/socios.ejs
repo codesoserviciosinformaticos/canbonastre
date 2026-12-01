@@ -11,7 +11,7 @@
   <div class="cols cols-main">
     <section class="card">
       <h2><%= t('Eres socio/a nº') %> <%= member.member_number %></h2>
-      <p><span class="badge badge-activo"><%= t('Al corriente') %></span> <%= t('Tu cuota está pagada hasta el') %> <strong><%= fmtDay(member.current_period_end) %></strong><%= t('. Puedes votar en las consultas de la asociación.') %></p>
+      <p><span class="badge badge-activo"><%= t('Al corriente') %></span> <% if (member.exempt) { %><%= t('No pagas cuota') %><% } else { %><%= t('Tu cuota está pagada hasta el') %> <strong><%= fmtDay(member.current_period_end) %></strong><% } %><%= t('. Puedes votar en las consultas de la asociación.') %></p>
       <% if (site.whatsapp_socios_url) { %>
         <div class="wa-socios">
           <p><strong><%= t('Tu plus de socio/a:') %></strong> <%= t('únete al grupo de WhatsApp exclusivo de socios, con avisos y novedades antes que nadie.') %></p>
@@ -19,7 +19,8 @@
           <p class="small muted"><%= t('Es un enlace privado: por favor, no lo compartas fuera de la asociación.') %></p>
         </div>
       <% } %>
-      <% if (member.auto_renew) { %>
+      <% if (member.exempt) { %>
+      <% } else if (member.auto_renew) { %>
         <div class="notice">
           <strong><%= t('Renovación automática activada.') %></strong>
           <%= t('El') %> <%= fmtDay(member.current_period_end) %> <%= t('se cobrarán') %> <%= fmtMoney(member.fee_cents) %>

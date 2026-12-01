@@ -125,6 +125,26 @@ function create(gw, creds) {
       if (donor.provider_subscription_id) await call('DELETE', `/v1/subscriptions/${encodeURIComponent(donor.provider_subscription_id)}`);
     },
 
+    // Reembolso de un cobro: ref = factura (in_…) de la suscripción, o el pago (pi_…) / cargo (ch_…)
+    async refund({ ref, amountCents }) {
+      let pi = null; let charge = null;
+      if (/^pi_/.test(ref)) pi = ref;
+      else if (/^ch_/.test(ref)) charge = ref;
+      else if (/^in_/.test(ref)) {
+        const inv = await call('GET', `/v1/invoices/${encodeURIComponent(ref)}`);
+        pi = typeof inv.payment_intent === 'string' ? inv.payment_intent : inv.payment_intent && inv.payment_intent.id;
+        charge = typeof inv.charge === 'string' ? inv.charge : null;
+        if (!pi && !charge) {
+          const ip = await call('GET', `/v1/invoice_payments?invoice=${encodeURIComponent(ref)}`).catch(() => null);
+          const pay = ip && ip.data && ip.data[0] && ip.data[0].payment;
+          pi = pay && (pay.payment_intent || null); charge = pay && (pay.charge || null);
+        }
+      }
+      if (!pi && !charge) throw new Error('Stripe: no se encuentra el cobro de este pago.');
+      await call('POST', '/v1/refunds', { ...(pi ? { payment_intent: pi } : { charge }), amount: String(amountCents), reason: 'requested_by_customer' });
+      return true;
+    },
+
     async cancel(member) {
       if (member.provider_subscription_id) await call('POST', `/v1/subscriptions/${encodeURIComponent(member.provider_subscription_id)}`, { cancel_at_period_end: 'true' });
     },

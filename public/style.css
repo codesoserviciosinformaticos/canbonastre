@@ -2100,3 +2100,7 @@ a.stat-link.is-on { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235
 .alert-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .alert-undo .btn-undo { margin-left: auto; background: #fff; color: #14532d; border: 1px solid #1a7f37; }
 .alert-undo .btn-undo:hover { background: #1a7f37; color: #fff; }
+
+/* Socios que no pagan cuota */
+.badge-exento { background: #ede9fe; color: #5b21b6; }
+.btn-warn { color: #9a3412; border-color: #fdba74; }

@@ -1,7 +1,8 @@
 'use strict';
 // Panel → Can Bonastre Felino: donantes, altas y bajas, pagos de cuotas y contabilidad (cobrado, impagos, previsión).
 const express = require('express');
-const { get, all, run, now, audit } = require('../db');
+const { get, all, run, now, audit, tx } = require('../db');
+const { requireAdmin } = require('../auth');
 const { str, int, fmtDate, sendCsv, fmtMoney } = require('../util');
 const D = require('../donations');
 
@@ -587,7 +588,7 @@ router.get('/:id', (req, res) => {
   const d = D.byId(int(req.params.id));
   if (!d) return res.redirect('/admin/felino');
   const history = all('SELECT * FROM donation_payments WHERE donor_id = ? ORDER BY created_at DESC', d.id);
-  res.render('admin/felino-donante', { title: d.name, d, history, STATUS: D.STATUS, concept: D.CONCEPT, consent: D.consentOf(d.id), CONSENT_METHODS: D.CONSENT_METHODS });
+  res.render('admin/felino-donante', { title: d.name, d, history, isAdmin: req.user.role === 'admin', STATUS: D.STATUS, concept: D.CONCEPT, consent: D.consentOf(d.id), CONSENT_METHODS: D.CONSENT_METHODS });
 });
 
 // Registrar una aportación recibida en mano o por transferencia
@@ -601,6 +602,57 @@ router.post('/:id/pago', (req, res) => {
   audit(req.user, 'felino_pago_manual', `donante #${d.id}: ${euros} €`);
   res.flash('ok', `Aportación de ${fmtMoney(Math.round(euros * 100))} registrada.`);
   res.redirect('/admin/felino/' + d.id);
+});
+
+// Eliminar una aportación manual (con Deshacer en la Papelera)
+router.post('/:id/pagos/:pid/eliminar', requireAdmin, (req, res) => {
+  const d = D.byId(int(req.params.id));
+  if (!d) return res.redirect('/admin/felino');
+  const p = get('SELECT * FROM donation_payments WHERE id = ? AND donor_id = ?', int(req.params.pid), d.id);
+  if (!p) return res.redirect('/admin/felino/' + d.id);
+  if (p.status === 'pagado' && !require('../reembolsos').isManual(p)) { res.flash('error', 'Los pagos con tarjeta no se eliminan: usa «Reembolsar».'); return res.redirect('/admin/felino/' + d.id); }
+  const closed = p.status === 'pagado' && require('../accounting').closedOn(p.created_at);
+  if (closed) { res.flash('error', `No se puede eliminar: el pago es del periodo de Contabilidad «${closed.label}», que está cerrado.`); return res.redirect('/admin/felino/' + d.id); }
+  const desc = `Aportación de ${fmtMoney(p.amount_cents)} del ${fmtDate(p.created_at)} · Felino · ${d.name}`;
+  const pid = tx(() => {
+    const id = require('../papelera').guardar('felino-pago', desc, 'donation_payments', p.id, req.user);
+    run('DELETE FROM donation_payments WHERE id = ?', p.id);
+    D.recomputePeriod(d.id);
+    return id;
+  });
+  audit(req.user, 'felino_borrar_pago', desc);
+  res.flash('ok', 'Aportación eliminada.', { undo: pid, back: '/admin/felino/' + d.id });
+  res.redirect('/admin/felino/' + d.id);
+});
+// Reembolsar un cobro con tarjeta
+router.post('/:id/pagos/:pid/reembolsar', requireAdmin, async (req, res) => {
+  const d = D.byId(int(req.params.id));
+  if (!d) return res.redirect('/admin/felino');
+  const p = get('SELECT * FROM donation_payments WHERE id = ? AND donor_id = ?', int(req.params.pid), d.id);
+  if (!p) return res.redirect('/admin/felino/' + d.id);
+  try {
+    await require('../reembolsos').refund('felino', p.id, req.user);
+    audit(req.user, 'felino_reembolso', `${fmtMoney(p.amount_cents)} · ${d.name} · ${p.provider_ref || ''}`);
+    res.flash('ok', `Reembolsados ${fmtMoney(p.amount_cents)} en la tarjeta. Queda en el historial como «reembolsado».`);
+  } catch (e) { res.flash('error', e.message); }
+  res.redirect('/admin/felino/' + d.id);
+});
+// Eliminar el donante entero (solo si todas sus aportaciones son manuales)
+router.post('/:id/eliminar', requireAdmin, async (req, res) => {
+  const d = D.byId(int(req.params.id));
+  if (!d) return res.redirect('/admin/felino');
+  const card = get("SELECT COUNT(*) AS n FROM donation_payments WHERE donor_id = ? AND status IN ('pagado','devuelto') AND provider <> 'manual' AND kind <> 'manual'", d.id).n;
+  if (card) { res.flash('error', 'Tiene cobros con tarjeta: no se puede eliminar (quedarían fuera de Contabilidad). Dale de baja o reembolsa sus pagos.'); return res.redirect('/admin/felino/' + d.id); }
+  const n = get('SELECT COUNT(*) AS n FROM donation_payments WHERE donor_id = ?', d.id).n;
+  if (d.status !== 'baja') { try { await D.cancel(d, 'Eliminado por la junta', req.user); } catch (e) { console.error(e); } }
+  const pid = tx(() => {
+    const id = require('../papelera').guardar('felino-donante', `Felino: ${d.name} (${n} aportación(es))`, 'donors', d.id, req.user);
+    run('DELETE FROM donors WHERE id = ?', d.id);
+    return id;
+  });
+  audit(req.user, 'felino_borrar_donante', `#${d.id} ${d.name}`);
+  res.flash('ok', `${d.name} eliminado/a de Can Bonastre Felino.`, { undo: pid, back: '/admin/felino' });
+  res.redirect('/admin/felino');
 });
 
 router.post('/:id', async (req, res) => {

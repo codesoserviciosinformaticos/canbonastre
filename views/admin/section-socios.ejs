@@ -39,8 +39,8 @@
     <tr>
       <td><a href="/admin/socios/<%= m.id %>"><strong><%= m.member_number ? 'Nº ' + m.member_number + ' · ' : '' %><%= m.name %></strong></a><br><span class="small muted"><%= m.email %></span></td>
       <td class="small"><%= m.dni || '—' %></td>
-      <td><span class="badge badge-m-<%= m.status %>"><%= MEMBER_STATUS[m.status] %></span></td>
-      <td class="small nowrap"><%= m.current_period_end ? fmtDay(m.current_period_end) : '—' %></td>
+      <td><span class="badge badge-m-<%= m.status %>"><%= MEMBER_STATUS[m.status] %></span><% if (m.exempt) { %> <span class="badge badge-exento">No paga cuota</span><% } %></td>
+      <td class="small nowrap"><%= m.exempt ? 'Sin fin' : m.current_period_end ? fmtDay(m.current_period_end) : '—' %></td>
       <td class="small"><%= m.auto_renew ? 'Automática' : 'Cancelada' %></td>
       <td class="small"><%= m.card_last4 ? (m.card_brand || '').toUpperCase() + ' •••• ' + m.card_last4 : '—' %></td>
       <td class="num"><%= fmtMoney(m.paid_total) %></td>
