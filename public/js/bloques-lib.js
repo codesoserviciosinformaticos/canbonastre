@@ -42,12 +42,13 @@ window.CBB = (() => {
     slider: { eyebrow: '', height: 'l', socio: true, items: [{ image: '', title: 'Título de la diapositiva', text: '', button: '', href: '' }] },
     card: { image: '', title: 'Título de la tarjeta', text: 'Una frase que la explique.', href: '' },
     participa: {},
+    donar: {},
     events: { eyebrow: 'Agenda', title: 'Próximos eventos', intro: '', button: 'Toda la agenda', href: '/agenda', count: 3 },
     items: { eyebrow: 'Portal vecinal', title: 'Decide con nosotros', intro: '', button: 'Ir al portal vecinal', href: '/participa', count: 6, stats: true },
     pages: { eyebrow: '', title: '', intro: '', button: '', href: '', count: 6, parent: '' },
     aside: { part: 'socio' },
   };
-  const WICONS = { heading: 'H', text: '¶', image: '🖼', button: '⬭', iconbox: '✪', number: '#', list: '☰', quote: '❝', video: '▶', divider: '―', spacer: '↕', slider: '⧉', card: '▣', participa: '🗳', events: '📅', items: '✍', pages: '▦', aside: '▯' };
+  const WICONS = { heading: 'H', text: '¶', image: '🖼', button: '⬭', iconbox: '✪', number: '#', list: '☰', quote: '❝', video: '▶', divider: '―', spacer: '↕', slider: '⧉', card: '▣', participa: '🗳', events: '📅', items: '✍', pages: '▦', aside: '▯', donar: '💳' };
   // Iconos dibujados disponibles (además de cualquier emoji)
   const SVG_ICONS = (window.CBS && window.CBS.ICONS) ? Object.fromEntries(Object.entries(window.CBS.ICONS).map(([k, v]) => [k, v[0]])) : { star: '★ Estrella', music: '♫ Música', home: '⌂ Casa', shield: '⛨ Escudo', heart: '♥ Corazón', calendar: '📅 Calendario', users: '👥 Personas', chat: '💬 Mensaje', phone: '📞 Teléfono', mail: '✉ Correo', pin: '📍 Lugar', leaf: '🍃 Hoja' };
   const newWidget = (type) => ({ type, align: 'left', effect: 'fade-up', delay: 0, hover: 'none', hide: 'none', ...JSON.parse(JSON.stringify(WDEFAULTS[type])) });
@@ -851,6 +852,9 @@ window.CBB = (() => {
       case 'aside':
         contenido.append(select(w, 'part', 'Qué tarjeta', { nav: 'Menú de la sección (páginas del mismo apartado)', socio: '«Hazte socio/a» (a los socios les da las gracias)', contact: 'Contacto (dirección, teléfono y correo de Ajustes)' }, onChange));
         contenido.insertAdjacentHTML('beforeend', '<p class="vx-help">Tarjetas como las de la columna derecha de las páginas. Se rellenan solas con los datos de Ajustes.</p>');
+        break;
+      case 'donar':
+        contenido.insertAdjacentHTML('beforeend', '<p class="vx-help">El formulario para donar con tarjeta. Colócalo donde quieras dentro de la página Donaciones (en otras páginas no se muestra). Los destinos y las donaciones recibidas se gestionan en Contabilidad → Donaciones.</p>');
         break;
       case 'participa':
         contenido.insertAdjacentHTML('beforeend', '<p class="vx-help">Tarjetas de Votaciones, Firmas y Sugerencias con lo que hay abierto ahora mismo. Se rellenan solas con los espacios del portal vecinal.</p>');

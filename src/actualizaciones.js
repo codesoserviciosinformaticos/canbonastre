@@ -63,6 +63,54 @@ const LISTA = [
         + (notes.length ? ' ' + [...new Set(notes)].join(' ') : '');
     },
   },
+  {
+    id: '2026-12-01-donaciones-editable',
+    title: 'Donaciones: «¿A qué se destina?» y el formulario, editables en el editor visual',
+    description: 'En la página Donaciones, el recuadro «¿A qué se destina?» pasa a ser un texto normal arriba de la barra derecha (se puede editar, mover o borrar) '
+      + 'y el formulario de donación pasa a ser el elemento «Formulario de donación», que se puede arrastrar a otro sitio. Se hace en castellano y en catalán. Lo demás de la página no cambia.',
+    preview() {
+      const p = get("SELECT id, blocks, blocks_ca FROM pages WHERE slug = 'donaciones'");
+      if (!p || !p.blocks) return { n: 0, lines: ['No hay página «donaciones» hecha con el editor visual: no hay nada que cambiar.'] };
+      const has = (j, t) => !!j && j.includes('"type":"' + t + '"');
+      return { n: 1, lines: [
+        has(p.blocks, 'donar') ? 'La página ya tiene el elemento «Formulario de donación».' : 'Se añade el elemento «Formulario de donación» debajo del texto de la página.',
+        'Se añade el recuadro «¿A qué se destina?» arriba de la barra derecha' + (p.blocks_ca ? ' (también en la versión en catalán).' : '.'),
+      ] };
+    },
+    run() {
+      const B = require('./blocks');
+      const { sanitize } = require('./html');
+      const p = get("SELECT * FROM pages WHERE slug = 'donaciones'");
+      if (!p || !p.blocks) return 'No hay página «donaciones» con el editor visual.';
+      const email = (get("SELECT value FROM settings WHERE key = 'contact_email'") || {}).value || 'info@canbonastre.org';
+      const T = {
+        es: ['¿A qué se destina?', ['📣 La voz del barrio ante el Ayuntamiento', '🐱 Can Bonastre Felino: esterilizar y cuidar a los gatos', '🏠 Mantenimiento y mejoras del local social', '🎉 Fiestas, actividades y talleres para todas las edades'],
+          'Cada euro se registra en la contabilidad de la asociación, que se aprueba cada año en la asamblea.', '¿Prefieres transferencia o donar en especie? Escríbenos a'],
+        ca: ['A què es destina?', ['📣 La veu del barri davant l\'Ajuntament', '🐱 Can Bonastre Felino: esterilitzar i cuidar els gats', '🏠 Manteniment i millores del local social', '🎉 Festes, activitats i tallers per a totes les edats'],
+          'Cada euro es registra en la comptabilitat de l\'associació, que s\'aprova cada any a l\'assemblea.', 'Prefereixes transferència o donar en espècie? Escriu-nos a'],
+      };
+      const box = (l) => ({ type: 'text', align: 'left', effect: 'none', delay: 0, hover: 'none', hide: 'none', style: 'normal', image: '', image_side: 'right',
+        s_bg: '#ffffff', s_bc: '#ece7dc', s_bw: 1, s_rad: 18, s_pad: 22, s_mb: 20, s_shadow: 's',
+        html: `<h3>${T[l][0]}</h3><ul>${T[l][1].map((x) => `<li>${x}</li>`).join('')}</ul><p><small>${T[l][2]}</small></p><p><small>${T[l][3]} <a href="mailto:${email}">${email}</a>.</small></p>` });
+      const donarW = { type: 'donar', align: 'left', effect: 'none', delay: 0, hover: 'none', hide: 'none' };
+      const fix = (json, l) => {
+        const list = JSON.parse(json);
+        const all = (t) => list.some((r) => (r.cols || []).some((c) => c.widgets.some((w) => w.type === t)));
+        const row = list.find((r) => (r.cols || []).some((c) => c.widgets.some((w) => w.type === 'aside')));
+        if (!row) return { list, n: 0 };
+        const ai = row.cols.findIndex((c) => c.widgets.some((w) => w.type === 'aside'));
+        let n = 0;
+        if (!row.cols[ai].widgets.some((w) => w.type === 'text' && /¿A qué se destina|A què es destina/.test(w.html || ''))) { row.cols[ai].widgets.unshift(box(l)); n++; }
+        if (!all('donar')) { const mi = row.cols.findIndex((c, i) => i !== ai); if (mi >= 0) { row.cols[mi].widgets.push(donarW); n++; } }
+        return { list: B.parse(JSON.stringify(list)), n };
+      };
+      const es = fix(p.blocks, 'es');
+      run('UPDATE pages SET blocks = ?, content = ?, updated_at = ? WHERE id = ?', JSON.stringify(es.list), sanitize(B.toHtml(es.list)), now(), p.id);
+      let ca = { n: 0 };
+      if (p.blocks_ca) { ca = fix(p.blocks_ca, 'ca'); run('UPDATE pages SET blocks_ca = ?, content_ca = ? WHERE id = ?', JSON.stringify(ca.list), sanitize(B.toHtml(ca.list)), p.id); }
+      return `Página Donaciones actualizada: ${es.n} elemento(s) añadidos en castellano${p.blocks_ca ? ` y ${ca.n} en catalán` : ''}. Ya se pueden mover y editar desde «Editar esta página».`;
+    },
+  },
 ];
 
 const applied = () => new Map(all('SELECT * FROM db_updates').map((r) => [r.id, r]));

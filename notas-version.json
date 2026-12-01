@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.18",
+    "fecha": "2026-12-01",
+    "titulo": "Donaciones editable en el editor visual",
+    "cambios": [
+      "Nuevo elemento «Formulario de donación»: se arrastra a cualquier sitio de la página Donaciones desde «+ Elementos».",
+      "«¿A qué se destina?» pasa a ser un texto normal de la barra derecha: se puede editar, mover o borrar.",
+      "La barra lateral de una página puede llevar también textos e imágenes además de menú, socio y contacto.",
+      "Para que tu página Donaciones lo use, aprueba la actualización en Sistema → Actualizaciones."
+    ]
+  },
+  {
     "version": "1.0.17",
     "fecha": "2026-12-01",
     "titulo": "Donaciones: «¿A qué se destina?» en la barra derecha",

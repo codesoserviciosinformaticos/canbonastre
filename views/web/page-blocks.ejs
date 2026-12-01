@@ -30,9 +30,11 @@
   // Si la primera fila tiene barra lateral, van en la columna principal, debajo del texto, para que no
   // quede un hueco esperando a que acabe la barra. Si no, van debajo de todos los bloques.
   var AUTO = { html: '', done: false, kids: false };
+  var hasW = function (t) { return (blocks || []).some(function (r) { return (r.cols || []).some(function (c) { return (c.widgets || []).some(function (w) { return w.type === t; }); }); }); };
+  var donarW = hasW('donar');
   if (!locals.editing) {
     if (locals.felino) AUTO.html += include('_felino', { felino: felino });
-    if (locals.donar) AUTO.html += include('_donar', { donar: donar });
+    if (locals.donar && !donarW) AUTO.html += include('_donar', { donar: donar });
     if (locals.colabora) AUTO.html += include('_colabora', { colabora: colabora });
     if (locals.reserva) AUTO.html += include('_reserva', { reserva: reserva });
     if (locals.agenda) AUTO.html += include('_events', { agenda: agenda });
@@ -44,7 +46,7 @@
 <%- include('_blocks', { blocks: blocks, editing: locals.editing, parent: parent, page: page }) %>
 <% if (!AUTO.done && AUTO.html) { %><div class="w-wrap" style="padding: 40px 20px"><%- AUTO.html %></div><% } %>
 </div>
-<% if (locals.editing && locals.autoForm) { %><div class="w-wrap"><div class="b-auto-ph">⚙ Aquí aparece automáticamente <strong><%= autoForm %></strong>. No se edita aquí: se gestiona desde su apartado del panel.</div></div><% } %>
+<% if (locals.editing && locals.autoForm && !(donarW && /donación/.test(autoForm))) { %><div class="w-wrap"><div class="b-auto-ph">⚙ Aquí aparece automáticamente <strong><%= autoForm %></strong>. No se edita aquí: se gestiona desde su apartado del panel.</div></div><% } %>
 <%- include('_page-extras') %>
 <div class="b-page-end">
 <% if (can('web') && !locals.editing) { %><div class="w-wrap b-edit"><a class="w-btn w-btn-outline" href="<%= portalUrl('/admin/web/' + page.id) %>"><%= t('Editar esta sección') %></a></div><% } %>

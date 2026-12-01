@@ -40,6 +40,7 @@ const WIDGETS = {
   quote: 'Cita', video: 'Vídeo (YouTube / Vimeo)', divider: 'Línea', spacer: 'Espacio',
   slider: 'Carrusel de fotos', card: 'Tarjeta con foto', participa: 'Accesos a Participa (automático)', events: 'Próximos eventos (automático)',
   items: 'Votaciones y firmas abiertas (automático)', pages: 'Tarjetas de subpáginas (automático)', aside: 'Barra lateral: menú, socio o contacto',
+  donar: 'Formulario de donación (automático)',
 };
 // Iconos dibujados (además de los emojis) para «Icono con texto»
 const SVG_ICONS = Object.fromEntries(Object.keys(require('../public/js/estilo-comun').ICONS).map((k) => [k, 1]));
@@ -186,6 +187,7 @@ function cleanWidget(w) {
       Object.assign(out, { image: img(w.image), title: str(w.title, 120), text: str(w.text, 400), href: link(w.href) });
       break;
     case 'participa':
+    case 'donar':
       break;
     case 'aside':
       Object.assign(out, { part: pick(w.part, { nav: 1, socio: 1, contact: 1 }, 'socio') });

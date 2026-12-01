@@ -16,7 +16,7 @@
   let editingEl = null;
 
   const LABELS = { home: 'Parte de la portada', row: 'Sección con columnas', hero: 'Portada', text: 'Texto', image_text: 'Imagen y texto', columns: 'Columnas de texto', cards: 'Tarjetas', gallery: 'Galería', stats: 'Cifras', quote: 'Cita', cta: 'Llamada a la acción', button: 'Botón', spacer: 'Separador' };
-  const WLABELS = { heading: 'Título', text: 'Texto', image: 'Imagen', button: 'Botón', iconbox: 'Icono con texto', number: 'Cifra', list: 'Lista', quote: 'Cita', video: 'Vídeo', divider: 'Línea', spacer: 'Espacio', slider: 'Carrusel', card: 'Tarjeta', participa: 'Accesos a Participa', events: 'Próximos eventos', items: 'Votaciones y firmas', pages: 'Subpáginas', aside: 'Barra lateral' };
+  const WLABELS = { heading: 'Título', text: 'Texto', image: 'Imagen', button: 'Botón', iconbox: 'Icono con texto', number: 'Cifra', list: 'Lista', quote: 'Cita', video: 'Vídeo', divider: 'Línea', spacer: 'Espacio', slider: 'Carrusel', card: 'Tarjeta', participa: 'Accesos a Participa', events: 'Próximos eventos', items: 'Votaciones y firmas', pages: 'Subpáginas', aside: 'Barra lateral', donar: 'Formulario de donación' };
   const labelOf = (t) => LABELS[t] || t;
   const pathOf = (el) => {
     const blk = el.closest('[data-bi]');

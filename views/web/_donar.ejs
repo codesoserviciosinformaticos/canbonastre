@@ -5,7 +5,7 @@
   var cur = v.amount_cents || 2000;
 %>
 <section class="res-section" id="donar">
-  <div class="res-grid don-grid">
+  <div class="res-grid don-grid<%= locals.solo ? ' don-solo' : '' %>">
     <div class="card res-card">
       <h2 class="w-h2"><%= t('Haz una donación') %></h2>
       <p><%- t('DON_INTRO') %></p>
@@ -46,7 +46,7 @@
         <p class="small muted"><%= t('Pago único y seguro en la pasarela del banco: la asociación no ve ni guarda los datos de tu tarjeta. Recibirás un recibo.') %></p>
       </form>
     </div>
-    <!--barra-->
+    <% if (!locals.solo) { %><!--barra-->
     <aside class="card res-busy don-aside">
       <h3><%= t('¿A qué se destina?') %></h3>
       <ul class="plain fel-list">
@@ -58,6 +58,6 @@
       <p class="small muted"><%= t('Cada euro se registra en la contabilidad de la asociación, que se aprueba cada año en la asamblea.') %></p>
       <% if (site.contact_email) { %><p class="small muted"><%= t('¿Prefieres transferencia o donar en especie? Escríbenos a') %> <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a>.</p><% } %>
     </aside>
-    <!--/barra-->
+    <!--/barra--><% } %>
   </div>
 </section>
