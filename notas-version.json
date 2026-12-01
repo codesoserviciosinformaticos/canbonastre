@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.17",
+    "fecha": "2026-12-01",
+    "titulo": "Donaciones: «¿A qué se destina?» en la barra derecha",
+    "cambios": [
+      "En la página de Donaciones, el recuadro «¿A qué se destina?» pasa a la barra lateral derecha, arriba, y el formulario de donación ocupa todo el ancho.",
+      "Nuevo orden: la voz del barrio, Can Bonastre Felino, mantenimiento del local y, por último, fiestas y actividades."
+    ]
+  },
+  {
     "version": "1.0.16",
     "fecha": "2026-12-01",
     "titulo": "Eliminar y reembolsar pagos, socios que no pagan cuota",

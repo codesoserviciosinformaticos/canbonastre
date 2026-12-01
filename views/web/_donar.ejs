@@ -46,16 +46,18 @@
         <p class="small muted"><%= t('Pago único y seguro en la pasarela del banco: la asociación no ve ni guarda los datos de tu tarjeta. Recibirás un recibo.') %></p>
       </form>
     </div>
+    <!--barra-->
     <aside class="card res-busy don-aside">
       <h3><%= t('¿A qué se destina?') %></h3>
       <ul class="plain fel-list">
-        <li>🎉 <%= t('Fiestas, actividades y talleres para todas las edades') %></li>
-        <li>🏠 <%= t('Mantenimiento y mejoras del local social') %></li>
-        <li>🐱 <%= t('Can Bonastre Felino: esterilizar y cuidar a los gatos') %></li>
         <li>📣 <%= t('La voz del barrio ante el Ayuntamiento') %></li>
+        <li>🐱 <%= t('Can Bonastre Felino: esterilizar y cuidar a los gatos') %></li>
+        <li>🏠 <%= t('Mantenimiento y mejoras del local social') %></li>
+        <li>🎉 <%= t('Fiestas, actividades y talleres para todas las edades') %></li>
       </ul>
       <p class="small muted"><%= t('Cada euro se registra en la contabilidad de la asociación, que se aprueba cada año en la asamblea.') %></p>
       <% if (site.contact_email) { %><p class="small muted"><%= t('¿Prefieres transferencia o donar en especie? Escríbenos a') %> <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a>.</p><% } %>
     </aside>
+    <!--/barra-->
   </div>
 </section>

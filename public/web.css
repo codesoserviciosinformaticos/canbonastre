@@ -1313,3 +1313,8 @@ a.el-li-body { color: inherit; text-decoration: none; } a.el-li-body:hover .el-l
 /* Formularios y tarjetas automáticas dentro de la columna principal (al lado de la barra lateral) */
 .r-auto { margin-top: 32px; }
 .r-auto .w-cards-in-page { margin: 0; }
+
+/* «¿A qué se destina?» en la barra lateral derecha */
+.don-grid.don-solo { grid-template-columns: minmax(0, 1fr); }
+.r-auto-aside { margin-bottom: 20px; }
+.r-auto-aside .don-aside { margin: 0; }

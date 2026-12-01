@@ -123,9 +123,13 @@
            b.cols.forEach(function (c, i) { if (c.widgets.length && c.widgets.every(function (w) { return w.type === 'aside'; })) asideCi = i; });
            if (asideCi >= 0) AU.hasAside = true; // la franja «Hazte socio/a · contacto» de abajo sobraría
            if (asideCi >= 0 && !AU.done && (AU.html || AU.kids)) b.cols.some(function (c, i) { if (i !== asideCi) { mainCi = i; return true; } return false; });
+           if (mainCi >= 0 && AU.html && AU.html.indexOf('<!--barra-->') >= 0) {
+             AU.aside = ''; AU.html = AU.html.replace(/<!--barra-->([\s\S]*?)<!--\/barra-->/g, function (_, x) { AU.aside += x; return ''; }).replace(/don-grid/g, 'don-grid don-solo');
+           }
          } %>
       <% b.cols.forEach(function (c, ci) { %>
       <div class="r-col<%= c.boxed ? ' r-col-boxed' : '' %><%= ci === asideCi && mainCi >= 0 ? ' r-col-aside' : '' %>"<% if (editing) { %> data-ci="<%= ci %>"<% } %>>
+        <% if (ci === asideCi && mainCi >= 0 && AU.aside) { %><div class="r-auto-aside"><%- AU.aside %></div><% AU.aside = ''; } %>
         <% c.widgets.forEach(function (w, wi) { %>
         <% if (w.type === 'button' && w.href === 'wa-socios' && !editing && !locals.waSocios) return; %>
         <% var EA = elAttr(w); %>
