@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.14",
+    "fecha": "2026-12-01",
+    "titulo": "Reinicio automático al subir código",
+    "cambios": [
+      "Al hacer pull (o subir archivos por FTP), el portal detecta el código nuevo en la siguiente visita y se reinicia solo para cargarlo. Ya no hace falta ninguna acción de despliegue ni ejecutar vigilar.php a mano.",
+      "La primera visita tras subir código tarda unos segundos más."
+    ]
+  },
+  {
     "version": "1.0.13",
     "fecha": "2026-12-01",
     "titulo": "Aviso cuando falta reiniciar el portal",

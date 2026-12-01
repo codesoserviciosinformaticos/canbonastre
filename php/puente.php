@@ -211,3 +211,44 @@ function stop_portal(): string {
     @unlink(pid_file());
     return 'Portal parado.';
 }
+
+/** Fecha del archivo de código más reciente (src/, views/, package.json…) */
+function code_mtime(): int {
+    $max = 0;
+    foreach (['package.json', 'notas-version.json', '.env'] as $f) {
+        $t = @filemtime(app_dir() . '/' . $f);
+        if ($t && $t > $max) $max = $t;
+    }
+    foreach (['src', 'views'] as $d) {
+        $dir = app_dir() . '/' . $d;
+        if (!is_dir($dir)) continue;
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) { $t = $f->getMTime(); if ($t > $max) $max = $t; }
+    }
+    return $max;
+}
+
+/**
+ * Si se ha subido código nuevo (git pull, FTP…) después de arrancar el portal, lo reinicia
+ * para que cargue la versión nueva. Comprueba como mucho cada 10 s y reinicia como mucho una vez por minuto.
+ */
+function restart_if_new_code(): void {
+    $pidf = pid_file();
+    if (!is_file($pidf) || !port_up()) return;            // no lo arrancamos nosotros, o está parado
+    $check = data_dir() . '/codigo.comprobado';
+    $last = (int) @filemtime($check);
+    if ($last && time() - $last < 10) return;
+    @touch($check);
+    $started = (int) @filemtime($pidf);
+    if (code_mtime() <= $started + 1) return;              // nada nuevo
+    $flag = data_dir() . '/reinicio.ultimo';
+    $prev = (int) @filemtime($flag);
+    if ($prev && time() - $prev < 60) return;
+    $lock = fopen(data_dir() . '/reinicio.lock', 'c');
+    if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) { port_up(20); return; } // otro ya lo está reiniciando
+    @touch($flag);
+    @file_put_contents(log_file(), date('c') . " Código nuevo detectado: reiniciando el portal\n", FILE_APPEND);
+    stop_portal();
+    start_portal();
+    if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
+}

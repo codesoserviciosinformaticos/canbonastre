@@ -9,6 +9,7 @@ ignore_user_abort(true);
 
 if (!is_file(lock_file())) { header('Location: /instalar.php', true, 302); exit; }
 $port = port();
+restart_if_new_code();                                     // código subido después de arrancar → reinicio
 if (!port_up() && cfg()['autoarranque']) start_portal();
 if (!port_up()) {
     http_response_code(503);
