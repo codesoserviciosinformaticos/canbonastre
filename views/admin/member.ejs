@@ -74,7 +74,7 @@
 <details class="card danger-zone">
   <summary>Eliminar ficha de socio/a</summary>
   <p class="small">Borra su número de socio/a y su historial de pagos. Lo apuntado en Contabilidad no se toca y su cuenta de vecino/a se conserva. Si solo deja de pagar, usa «Dar de baja».</p>
-  <form method="post" action="/admin/socios/<%= m.id %>/eliminar" data-confirm="¿Eliminar la ficha de socio/a de <%= m.name %>? No se puede deshacer.">
+  <form method="post" action="/admin/socios/<%= m.id %>/eliminar" data-confirm="¿Eliminar la ficha de socio/a de <%= m.name %>? Podrás deshacerlo durante 30 días desde Sistema → Papelera.">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn btn-danger" type="submit">Eliminar ficha de socio/a</button>
   </form>

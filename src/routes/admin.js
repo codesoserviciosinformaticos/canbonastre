@@ -6,6 +6,7 @@ const payments = require('../payments');
 const membersLib = require('../members');
 const geo = require('../geo');
 const households = require('../households');
+const papelera = require('../papelera');
 const { requireStaff, requireAdmin, hashPassword, can } = require('../auth');
 const {
   TYPES, HAS_ITEMS, MEMBER_STATUS, fmtMoney, SUGGESTION_STATUS, ITEM_STATE_LABEL, str, int, isEmail, normalizeDni, isValidDni, validateSlug,
@@ -88,6 +89,20 @@ router.use((req, res, next) => {
 router.get('/version', (req, res) => {
   const V = require('../version');
   res.render('admin/version', { title: 'Notas de versión', notas: V.notas(), version: V.VERSION, corta: V.corta });
+});
+
+// ---------- Papelera (deshacer borrados) ----------
+router.get('/papelera', requireAdmin, (req, res) => {
+  res.render('admin/papelera', { title: 'Papelera', items: papelera.lista(), dias: papelera.DIAS });
+});
+router.post('/papelera/:id/restaurar', requireAdmin, (req, res) => {
+  const back = /^\/admin\/(vecinos|socios|papelera)(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/papelera';
+  try {
+    const p = papelera.restaurar(int(req.params.id), req.user);
+    audit(req.user, 'restaurar_papelera', p.titulo);
+    res.flash('ok', `Restaurado: ${p.titulo}.` + (/socio/.test(p.titulo) ? ' Si tenía la renovación automática de la cuota, habrá que volver a activarla.' : ''));
+  } catch (e) { res.flash('error', e.message); }
+  res.redirect(back);
 });
 
 router.get('/actualizaciones', requireAdmin, (req, res) => {
@@ -886,9 +901,13 @@ router.post('/vecinos/:id/eliminar', requireAdmin, (req, res) => {
   if (u.role === 'admin' && adminCount() <= 1) { res.flash('error', 'Debe quedar al menos un administrador.'); return res.redirect(back); }
   const m = get('SELECT * FROM members WHERE user_id = ?', u.id);
   if (m && m.auto_renew) { try { payments.get(m.provider).cancel(m); } catch (e) { console.error(e); } }
-  run('DELETE FROM users WHERE id = ?', u.id);
+  const pid = tx(() => {
+    const id = papelera.guardar('vecino', `Cuenta de ${u.name}${m ? ' (con su ficha de socio/a)' : ''}`, 'users', u.id, req.user);
+    run('DELETE FROM users WHERE id = ?', u.id);
+    return id;
+  });
   audit(req.user, 'borrar_vecino', u.email);
-  res.flash('ok', `Cuenta de ${u.name} eliminada.`);
+  res.flash('ok', `Cuenta de ${u.name} eliminada.`, { undo: pid, back });
   res.redirect(back);
 });
 
@@ -1139,10 +1158,14 @@ router.post('/socios/:id/eliminar', requireAdmin, (req, res) => {
   if (!m) return notFound(res);
   if (m.auto_renew) { try { payments.get(m.provider).cancel(m); } catch (e) { console.error(e); } }
   const n = get('SELECT COUNT(*) AS n FROM payments WHERE member_id = ?', m.id).n;
-  run('DELETE FROM members WHERE id = ?', m.id);
+  const pid = tx(() => {
+    const id = papelera.guardar('socio', `Ficha de socio/a ${m.member_number || ''} de ${m.name} (${n} pago(s))`, 'members', m.id, req.user);
+    run('DELETE FROM members WHERE id = ?', m.id);
+    return id;
+  });
   audit(req.user, 'borrar_socio', `socio ${m.member_number || '—'} · ${m.name} · ${n} pago(s)`);
-  res.flash('ok', `Ficha de socio/a de ${m.name} eliminada. Su cuenta de vecino/a sigue activa.`);
   const back = /^\/admin\/socios(\?[\w=&%.+-]*)?$/.test(String(req.body.back || '')) ? req.body.back : '/admin/socios';
+  res.flash('ok', `Ficha de socio/a de ${m.name} eliminada. Su cuenta de vecino/a sigue activa.`, { undo: pid, back });
   res.redirect(back);
 });
 

@@ -130,8 +130,8 @@ function flash(req, res, next) {
     res.clearCookie(FLASH_COOKIE, cookieOpts());
   }
   const pending = [];
-  res.flash = (type, msg) => {
-    pending.push({ type, msg });
+  res.flash = (type, msg, extra) => {
+    pending.push({ type, msg, ...(extra || {}) });
     res.cookie(FLASH_COOKIE, JSON.stringify(pending), cookieOpts({ maxAge: 60_000 }));
   };
   next();

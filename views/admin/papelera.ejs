@@ -1,0 +1,32 @@
+<%- include('../partials/admin-top') %>
+<h1>Papelera</h1>
+<p class="muted">Cuentas de vecinos/as y fichas de socio/a eliminadas. Al restaurar vuelve todo tal cual: la cuenta, su ficha de socio/a con el mismo número, sus pagos y su nombre en firmas, sugerencias y apuntes. Se guardan <%= dias %> días; después se borran definitivamente.</p>
+
+<section class="card">
+<% if (!items.length) { %>
+  <p>La papelera está vacía.</p>
+<% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Eliminado</th><th>Qué</th><th></th></tr></thead>
+    <tbody>
+    <% items.forEach(function (p) { %>
+      <tr>
+        <td class="small nowrap"><%= fmtDate(p.borrado_en) %><br><span class="muted"><%= p.borrado_por || '' %></span></td>
+        <td><strong><%= p.titulo %></strong></td>
+        <td class="right">
+          <% if (p.restaurado_en) { %>
+            <span class="small muted">Restaurado el <%= fmtDate(p.restaurado_en) %><%= p.restaurado_por ? ' por ' + p.restaurado_por : '' %></span>
+          <% } else { %>
+            <form method="post" action="/admin/papelera/<%= p.id %>/restaurar" class="inline" data-confirm="¿Restaurar «<%= p.titulo %>»?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin/papelera">
+              <button class="btn btn-sm" type="submit">↶ Restaurar</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+<% } %>
+</section>
+<%- include('../partials/admin-bottom') %>

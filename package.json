@@ -1,6 +1,6 @@
 {
   "name": "portal-canbonastre",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "private": true,
   "description": "Portal vecinal multi-subdominio de la AAVV Can Bonastre: recogida de firmas, votaciones y buzón de sugerencias con panel de administración.",
   "main": "src/server.js",

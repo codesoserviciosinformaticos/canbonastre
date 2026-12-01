@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.15",
+    "fecha": "2026-12-01",
+    "titulo": "Deshacer al eliminar vecinos y socios",
+    "cambios": [
+      "Al eliminar una cuenta o una ficha de socio/a aparece un botón «↶ Deshacer» que lo devuelve todo tal cual: cuenta, ficha con el mismo número, pagos y su nombre en firmas y sugerencias.",
+      "Nueva página Sistema → Papelera: lo eliminado se puede restaurar durante 30 días; después se borra definitivamente."
+    ]
+  },
+  {
     "version": "1.0.14",
     "fecha": "2026-12-01",
     "titulo": "Reinicio automático al subir código",
