@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.27",
+    "fecha": "2026-12-17",
+    "titulo": "Lista de gatos del mapa bien maquetada",
+    "cambios": [
+      "En el globo de la colonia, la lista «Esterilizados aquí» se ve bien desde el principio (antes salía como botones grises hasta abrir la primera ficha)."
+    ]
+  },
+  {
     "version": "1.0.26",
     "fecha": "2026-12-17",
     "titulo": "Fotos encuadradas en la ficha del mapa",
