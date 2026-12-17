@@ -75,6 +75,41 @@
   };
   var kindOf = function (pending, active, kits) { return !active ? 'off' : pending ? 'bad' : kits ? 'kit' : 'ok'; };
   var icon = function (pending, active, label, kits) { return pinIcon(kindOf(pending, active, kits), esc(label), '', kits); };
+  // Ficha emergente de un gato (al pulsarlo en la lista de la colonia)
+  var CATREG = []; var catDlg = null;
+  var openCat = function (k) {
+    var r = CATREG[k]; if (!r) return; var c = r.c; var ca = data.lang === 'ca';
+    var T = function (es, cat) { return ca ? cat : es; };
+    var fd = function (d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
+    if (!catDlg) {
+      var st = document.createElement('style');
+      st.textContent = '.cat-dlg{border:0;padding:0;border-radius:18px;width:min(380px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font:inherit}' +
+        '.cat-dlg::backdrop{background:rgba(17,24,39,.55)}.cat-dlg-pic{position:relative;background:#f3efe6;aspect-ratio:4/3;max-height:50vh;width:100%;display:grid;place-items:center}' +
+        '.cat-dlg-pic img{width:100%;height:100%;object-fit:cover;display:block}.cat-dlg-ph{font-size:64px;opacity:.5}' +
+        '.cat-dlg-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}' +
+        '.cat-dlg-b{padding:16px 18px 18px}.cat-dlg-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}' +
+        '.cat-dlg-sx{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:14px;font-weight:700}.cat-dlg-sx.m{background:#2f6db5}.cat-dlg-sx.f{background:#c2417a}' +
+        '.cat-dlg dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}.cat-dlg dt{color:#6b7280}.cat-dlg dd{margin:0;font-weight:600}' +
+        '.cat-dlg-dead{margin:0 0 10px;display:inline-block;background:#374151;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}' +
+        '.cat-dlg.is-dead img{filter:grayscale(1)}.cat-dlg-a{display:inline-block;margin-top:14px;font-weight:700}' +
+        '.cp-cat-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;border-radius:10px;padding:2px 4px}.cp-cat-btn:hover,.cp-cat-btn:focus-visible{background:#f3f4f6}';
+      document.head.appendChild(st);
+      catDlg = document.createElement('dialog'); catDlg.className = 'cat-dlg'; document.body.appendChild(catDlg);
+      catDlg.addEventListener('click', function (e) { if (e.target === catDlg || e.target.closest('[data-cat-x]')) catDlg.close(); });
+    }
+    var sx = c.s === 'm' ? ['m', '♂', T('Macho', 'Mascle')] : ['f', '♀', T('Hembra', 'Femella')];
+    var rows = [[T('Sexo', 'Sexe'), sx[2]], [T('Colonia', 'Colònia'), r.col], c.co ? [T('Pelaje', 'Pelatge'), c.co] : null,
+      [T('Esterilizado', 'Esterilitzat'), fd(c.d)], c.c ? [T('Clínica', 'Clínica'), c.c] : null].filter(Boolean);
+    catDlg.classList.toggle('is-dead', !!c.x);
+    catDlg.innerHTML = '<div class="cat-dlg-pic">' + (c.p ? '<img src="' + esc(c.p) + '" alt="' + esc(c.n) + '">' : '<span class="cat-dlg-ph">🐱</span>') +
+      '<button type="button" class="cat-dlg-x" data-cat-x aria-label="' + T('Cerrar', 'Tancar') + '">×</button></div>' +
+      '<div class="cat-dlg-b"><h3 class="cat-dlg-h">' + esc(c.n) + ' <span class="cat-dlg-sx ' + sx[0] + '">' + sx[1] + '</span></h3>' +
+      (c.x ? '<p class="cat-dlg-dead">✝ ' + T('Fallecid', 'Mort') + (ca ? (c.s === 'f' ? 'a' : '') : (c.s === 'f' ? 'a' : 'o')) + (c.xd ? ' · ' + fd(c.xd) : '') + '</p>' : '') +
+      '<dl>' + rows.map(function (w) { return '<dt>' + w[0] + '</dt><dd>' + esc(w[1]) + '</dd>'; }).join('') + '</dl>' +
+      (c.id && !pub ? '<a class="cat-dlg-a" href="/admin/felino/gatos/' + c.id + '">' + T('Abrir su ficha →', 'Obrir la fitxa →') + '</a>' : '') + '</div>';
+    catDlg.showModal();
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cp-cat]'); if (b) { e.preventDefault(); openCat(+b.dataset.cpCat); } });
   var popupHtml = function (x) {
     var ca = data.lang === 'ca';
     var T = function (es, cat) { return ca ? cat : es; };
@@ -114,7 +149,7 @@
         var fd = function (d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MES[+p[1] - 1] + ' ' + p[0].slice(2) : ''; };
         var list = x.cats.slice(0, 12).map(function (c) {
           var pic = c.p ? '<img src="' + esc(c.p) + '" alt="" loading="lazy">' : '<span class="cp-cat-ico cp-cat-' + (c.s === 'm' ? 'm' : 'f') + '">' + (c.s === 'm' ? '♂' : '♀') + '</span>';
-          return '<li' + (c.x ? ' class="is-dead"' : '') + '>' + pic + '<span><b>' + esc(c.n) + (c.x ? ' ✝' : '') + '</b><small>' + fd(c.d) + (c.c ? ' · ' + esc(c.c) : '') + (c.x ? ' · ' + T('fallecido', 'mort') : '') + '</small></span></li>';
+          CATREG.push({ c: c, col: x.n }); return '<li' + (c.x ? ' class="is-dead"' : '') + '><button type="button" class="cp-cat-btn" data-cp-cat="' + (CATREG.length - 1) + '" title="' + T('Ver su ficha', 'Veure la fitxa') + '">' + pic + '<span><b>' + esc(c.n) + (c.x ? ' ✝' : '') + '</b><small>' + fd(c.d) + (c.c ? ' · ' + esc(c.c) : '') + (c.x ? ' · ' + T('fallecido', 'mort') : '') + '</small></span></button></li>';
         }).join('');
         return '<div class="cp-cats"><p class="cp-cats-t">✂️ ' + T('Esterilizados aquí', 'Esterilitzats aquí') + ' <b>' + x.cats.length + '</b></p><ul>' + list + '</ul>' +
           (x.cats.length > 12 ? '<p class="cp-cats-more">' + T('y ', 'i ') + (x.cats.length - 12) + T(' más', ' més') + '</p>' : '') + '</div>';

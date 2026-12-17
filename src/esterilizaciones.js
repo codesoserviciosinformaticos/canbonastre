@@ -153,8 +153,8 @@ const PHOTO_RE = /^\/media\/[\w.-]{5,80}$/;
 /** Gatos esterilizados de cada colonia, para la ficha emergente del mapa. withClinic: también la clínica (solo en el panel) */
 function catsByColony(withClinic) {
   const out = {};
-  for (const r of all('SELECT colony_id, cat_name, sex, date, clinic, photo, deceased FROM sterilizations WHERE colony_id IS NOT NULL ORDER BY date DESC, id DESC')) {
-    (out[r.colony_id] = out[r.colony_id] || []).push({ n: r.cat_name, s: r.sex, d: r.date, p: r.photo || '', ...(r.deceased ? { x: 1 } : {}), ...(withClinic ? { c: r.clinic || '' } : {}) });
+  for (const r of all('SELECT colony_id, cat_id, cat_name, sex, color, date, clinic, photo, deceased, deceased_date FROM sterilizations WHERE colony_id IS NOT NULL ORDER BY date DESC, id DESC')) {
+    (out[r.colony_id] = out[r.colony_id] || []).push({ n: r.cat_name, s: r.sex, d: r.date, p: r.photo || '', ...(r.color ? { co: r.color } : {}), ...(r.deceased ? { x: 1, xd: r.deceased_date || '' } : {}), ...(withClinic ? { c: r.clinic || '', id: r.cat_id || 0 } : {}) });
   }
   return out;
 }

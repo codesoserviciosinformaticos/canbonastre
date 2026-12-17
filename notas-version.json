@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.25",
+    "fecha": "2026-12-17",
+    "titulo": "Ficha del gato en el mapa de colonias",
+    "cambios": [
+      "En el mapa de colonias, al pulsar un gato de la lista «Esterilizados aquí» se abre su ficha con la foto en grande, sexo, colonia, pelaje y fecha de esterilización (en el panel, también la clínica y un enlace a su ficha). Funciona igual en el mapa público."
+    ]
+  },
+  {
     "version": "1.0.24",
     "fecha": "2026-12-17",
     "titulo": "Sin botón Ver foto en la lista",
