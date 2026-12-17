@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.26",
+    "fecha": "2026-12-17",
+    "titulo": "Fotos encuadradas en la ficha del mapa",
+    "cambios": [
+      "En la ficha emergente del gato del mapa, todas las fotos se encuadran igual (formato apaisado 4:3), también las hechas en vertical con el móvil."
+    ]
+  },
+  {
     "version": "1.0.25",
     "fecha": "2026-12-17",
     "titulo": "Ficha del gato en el mapa de colonias",
