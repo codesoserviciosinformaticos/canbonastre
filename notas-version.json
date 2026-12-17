@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.24",
+    "fecha": "2026-12-17",
+    "titulo": "Sin botón Ver foto en la lista",
+    "cambios": [
+      "En la lista de Esterilizaciones se quita el botón «Ver foto»: la foto se abre pulsando la miniatura del gato."
+    ]
+  },
+  {
     "version": "1.0.23",
     "fecha": "2026-12-17",
     "titulo": "Columna Gato más ordenada",
