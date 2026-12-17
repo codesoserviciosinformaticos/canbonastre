@@ -74,8 +74,16 @@ app.post('/pagos/webhook/:provider', express.raw({ type: '*/*', limit: '1mb' }),
 
 // Versión de los ficheros estáticos (cambia al modificarlos) para evitar CSS/JS antiguos en caché
 const fs = require('fs');
-const assetVersion = ['style.css', 'web.css', 'app.js', 'js/bloques.js', 'js/bloques-lib.js', 'js/visual.js', 'js/lienzo.js', 'js/formularios.js', 'js/colonias.js', 'js/portada-carrusel.js', 'js/tabla.js', 'js/side-init.js', 'js/estilo-comun.js']
-  .map((f) => fs.statSync(path.join(__dirname, '..', 'public', f)).mtimeMs.toString(36).slice(0, 8)).join('');
+// Todos los .css y .js de public/ cuentan: así cualquier script cambiado se descarga de nuevo
+const assetVersion = (() => {
+  const h = require('crypto').createHash('sha1');
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (/\.(css|js)$/.test(e.name)) { const st = fs.statSync(p); h.update(p + st.size + ':' + st.mtimeMs); }
+  } };
+  walk(path.join(__dirname, '..', 'public'));
+  return h.digest('hex').slice(0, 12);
+})();
 app.locals.assetV = assetVersion;
 app.locals.appVersion = require('./version').VERSION; // versión del portal (notas-version.json)
 app.locals.CBS = require('../public/js/estilo-comun'); // tipografías, cabecera y efectos del editor visual

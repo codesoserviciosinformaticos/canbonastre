@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.21",
+    "fecha": "2026-12-17",
+    "titulo": "Foto del gato en Esterilizaciones",
+    "cambios": [
+      "Arreglado: la foto del gato que se subía en una esterilización no se guardaba ni se veía en su ficha.",
+      "Los navegadores descargan siempre la versión nueva de todos los scripts del panel tras actualizar (antes algunos se quedaban en caché hasta 7 días)."
+    ]
+  },
+  {
     "version": "1.0.20",
     "fecha": "2026-12-01",
     "titulo": "Arrastrar en el editor visual, mejorado",

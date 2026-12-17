@@ -179,7 +179,7 @@
     });
   });
   // Foto del gato
-  var ph = form.querySelector('[data-photo]');
+  var ph = form.querySelector('input[data-photo]');
   if (ph) {
     var phDrop = form.querySelector('[data-photo-drop]'); var phImg = form.querySelector('[data-photo-img]'); var phPh = form.querySelector('[data-photo-ph]');
     var phMsg = form.querySelector('[data-photo-msg]'); var phUp = form.querySelector('[data-photo-up]'); var phDel = form.querySelector('[data-photo-del]');
@@ -213,7 +213,7 @@
     set('cat_name', o.dataset.name); set('color', o.dataset.color || '');
     if (o.dataset.colony) { var col = form.querySelector('[name=colony_id]'); if (col) col.value = o.dataset.colony; }
     if (o.dataset.sex) { var rs = form.querySelector('input[name=sex][value=' + o.dataset.sex + ']'); if (rs) { rs.checked = true; rs.dispatchEvent(new Event('change')); } }
-    var phI = form.querySelector('[data-photo]'); if (phI && o.dataset.photo) { phI.value = o.dataset.photo; var im = form.querySelector('[data-photo-img]'); if (im) { im.src = o.dataset.photo; im.hidden = false; } var pp = form.querySelector('[data-photo-ph]'); if (pp) pp.hidden = true; }
+    if (o.dataset.photo && setPhoto) setPhoto(o.dataset.photo); // la foto que ya tenía la ficha del gato
   });
   // Gasto: buscador y recuento de gatos marcados
   var catFilter = form.querySelector('[data-cat-filter]');
