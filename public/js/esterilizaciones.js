@@ -17,6 +17,7 @@
     var q = (url.indexOf('?') < 0 ? '?' : '&') + 'nombre=' + encodeURIComponent(name);
     viewer.querySelector('[data-t]').textContent = a.dataset.invTitle || 'Factura';
     viewer.querySelector('[data-dl]').href = url + q + '&descargar=1';
+    if (/^\/media\//.test(url)) viewer.querySelector('[data-dl]').setAttribute('download', name + '.' + url.split('.').pop()); else viewer.querySelector('[data-dl]').removeAttribute('download');
     viewer.querySelector('[data-tab]').href = url + q;
     var body = viewer.querySelector('[data-b]');
     body.innerHTML = /\.pdf($|\?)/i.test(url) ? '<iframe src="' + url + q + '#view=FitH" title="Factura"></iframe>' : '<img src="' + url + '" alt="Factura">';
@@ -183,7 +184,8 @@
   if (ph) {
     var phDrop = form.querySelector('[data-photo-drop]'); var phImg = form.querySelector('[data-photo-img]'); var phPh = form.querySelector('[data-photo-ph]');
     var phMsg = form.querySelector('[data-photo-msg]'); var phUp = form.querySelector('[data-photo-up]'); var phDel = form.querySelector('[data-photo-del]');
-    var setPhoto = function (u) { ph.value = u || ''; phImg.src = u || ''; phImg.hidden = !u; phPh.hidden = !!u; phDel.hidden = !u; phUp.textContent = u ? 'Cambiar' : '📷 Subir foto'; phMsg.textContent = u ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil'; };
+    var phView = form.querySelector('[data-photo-view]');
+    var setPhoto = function (u) { ph.value = u || ''; if (phView) { phView.href = u || '#'; phView.hidden = !u; } phImg.src = u || ''; phImg.hidden = !u; phPh.hidden = !!u; phDel.hidden = !u; phUp.textContent = u ? 'Cambiar' : '📷 Subir foto'; phMsg.textContent = u ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil'; };
     var sendPhoto = async function (f) {
       if (!f) return;
       if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { phMsg.textContent = 'Tiene que ser una foto JPG, PNG o WebP.'; return; }

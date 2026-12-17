@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.22",
+    "fecha": "2026-12-17",
+    "titulo": "Ver la foto del gato",
+    "cambios": [
+      "Botón «👁 Ver foto» junto a la foto en el registro de la esterilización y en la ficha del gato.",
+      "En la lista de Esterilizaciones, botón «📷 Ver foto» en cada fila con foto; también se abre pulsando la miniatura."
+    ]
+  },
+  {
     "version": "1.0.21",
     "fecha": "2026-12-17",
     "titulo": "Foto del gato en Esterilizaciones",

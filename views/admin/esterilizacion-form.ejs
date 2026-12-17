@@ -53,6 +53,7 @@
       <div class="ster-photo" data-photo-drop>
         <span class="ster-photo-img"><img src="<%= s.photo || '' %>" alt="" <%= s.photo ? '' : 'hidden' %> data-photo-img><span data-photo-ph <%= s.photo ? 'hidden' : '' %>>🐱</span></span>
         <span class="ster-photo-txt"><strong data-photo-msg><%= s.photo ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil' %></strong><small>JPG, PNG o WebP</small></span>
+        <a class="btn btn-sm btn-ghost" href="<%= s.photo || '#' %>" target="_blank" rel="noopener" data-inv-view data-photo-view data-inv-title="Foto de <%= s.cat_name || 'el gato' %>" data-inv-name="foto-gato" <%= s.photo ? '' : 'hidden' %>>👁 Ver foto</a>
         <button type="button" class="btn btn-sm" data-photo-up><%= s.photo ? 'Cambiar' : '📷 Subir foto' %></button>
         <button type="button" class="btn btn-sm btn-ghost" data-photo-del <%= s.photo ? '' : 'hidden' %>>Quitar</button>
       </div></div>
