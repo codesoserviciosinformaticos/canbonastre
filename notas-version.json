@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.23",
+    "fecha": "2026-12-17",
+    "titulo": "Columna Gato más ordenada",
+    "cambios": [
+      "En la lista de Esterilizaciones, la columna Gato queda alineada: foto (o un hueco con 🐱 si no tiene), nombre y sexo en la misma línea y el color debajo."
+    ]
+  },
+  {
     "version": "1.0.22",
     "fecha": "2026-12-17",
     "titulo": "Ver la foto del gato",
