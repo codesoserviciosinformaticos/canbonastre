@@ -246,38 +246,36 @@ function informe(rows, opts) {
     y += 8; pdf.rect(L, y, CW, 0.2, { fill: LINE });
   }
 
-  // Fichas: dos por página
-  const H = 124; const P = 98;
+  // Fichas: dos por fila, cuatro por página
+  const G = 6; const W = (CW - G) / 2; const H = 126; const PH_W = W - 10; const PH_H = 64;
   rows.forEach((r, i) => {
-    if (i % 2 === 0) head();
-    const top = 23 + (i % 2) * (H + 7); const c = SEXC[r.sex];
-    pdf.rect(L, top, CW, H, { fill: '#ffffff', stroke: LINE, r: 4 });
-    const pw = width(SEX[r.sex], 11, true) + 10;
-    pdf.text(cut(clean(r.cat_name) || 'Sin nombre', 17, true, CW - pw - 18), L + 6, top + 11.5, 17, { bold: true });
-    pdf.rect(PW - L - 6 - pw, top + 5, pw, 8.5, { fill: c, r: 4.2 });
-    pdf.text(SEX[r.sex], PW - L - 6 - pw / 2, top + 10.7, 11, { bold: true, align: 'center', color: '#ffffff' });
-    const py = top + 19; const url = r.photo || r.cat_photo;
+    if (i % 4 === 0) head();
+    const left = L + (i % 2) * (W + G); const top = 22 + ((i % 4) >> 1) * (H + G);
+    pdf.rect(left, top, W, H, { fill: '#ffffff', stroke: LINE, r: 4 });
+    const pw = width(SEX[r.sex], 9.5, true) + 8;
+    pdf.text(cut(clean(r.cat_name) || 'Sin nombre', 14, true, W - pw - 13), left + 5, top + 9.8, 14, { bold: true });
+    pdf.rect(left + W - 5 - pw, top + 4.5, pw, 7.2, { fill: SEXC[r.sex], r: 3.5 });
+    pdf.text(SEX[r.sex], left + W - 5 - pw / 2, top + 9.3, 9.5, { bold: true, align: 'center', color: '#ffffff' });
+    const py = top + 15; const url = r.photo || r.cat_photo;
     const im = url && url.startsWith('/media/') ? pdf.image(path.join(config.dataDir, 'uploads', path.basename(url))) : null;
-    if (im) pdf.draw(im, L + 6, py, P, P, 3);
+    if (im) pdf.draw(im, left + 5, py, PH_W, PH_H, 3);
     else {
-      pdf.rect(L + 6, py, P, P, { fill: SOFT, stroke: LINE, r: 3 });
-      pdf.text(url ? 'Foto no disponible' : 'Sin foto', L + 6 + P / 2, py + P / 2 + 1, 12, { align: 'center', color: GREY });
+      pdf.rect(left + 5, py, PH_W, PH_H, { fill: SOFT, stroke: LINE, r: 3 });
+      pdf.text(url ? 'Foto no disponible' : 'Sin foto', left + W / 2, py + PH_H / 2 + 1, 11, { align: 'center', color: GREY });
     }
-    const x = L + 6 + P + 7; const w = PW - L - 5 - x; let fy = py + 3;
-    const field = (label, value, lines = 1) => {
-      value = clean(value); if (!value) return;
-      pdf.text(label.toUpperCase(), x, fy, 7.5, { bold: true, color: GREY });
-      for (const l of wrap(value, 11.5, false, w, lines)) { fy += 5.2; pdf.text(l, x, fy, 11.5); }
-      fy += 7.6;
-    };
-    field('Fecha de esterilización', dmy(r.date));
-    field('Sexo', SEX[r.sex]);
-    field('Colonia', colony(r), 2);
-    field('Calle', r.colony_street, 2);
-    field('Pelaje', r.color, 2);
-    field('Clínica', r.clinic, 2);
-    field('Fecha de nacimiento', dmy(r.birth_date));
-    if (r.deceased) field('Fallecido', r.deceased_date ? dmy(r.deceased_date) : 'Sí');
+    // Datos en dos columnas; los que no constan no dejan hueco
+    const fields = [['Esterilización', dmy(r.date)], ['Colonia', colony(r)], ['Calle', r.colony_street], ['Pelaje', r.color], ['Clínica', r.clinic], ['Nacimiento', dmy(r.birth_date)], ['Fallecido', r.deceased ? dmy(r.deceased_date) || 'Sí' : '']].map(([k, v]) => [k, clean(v)]).filter((f) => f[1]);
+    const fw = (PH_W - 4) / 2; const lines = fields.length > 6 ? 1 : 2; let fy = py + PH_H + 7;
+    for (let k = 0; k < fields.length; k += 2) {
+      let n = 1;
+      fields.slice(k, k + 2).forEach(([label, value], c) => {
+        const x = left + 5 + c * (fw + 4); const ls = wrap(value, 10, false, fw, lines);
+        pdf.text(label.toUpperCase(), x, fy, 6.5, { bold: true, color: GREY });
+        ls.forEach((l, j) => pdf.text(l, x, fy + 4.4 * (j + 1), 10));
+        n = Math.max(n, ls.length);
+      });
+      fy += 4.4 * n + 5.2;
+    }
   });
 
   const total = pdf.pages.length;

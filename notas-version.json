@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.30",
+    "fecha": "2026-12-23",
+    "titulo": "Fotos de gatos desde el móvil e informe a dos columnas",
+    "cambios": [
+      "Las fotos hechas con el móvil se reducen solas antes de subir: ya no importa que pesen más de 8 MB ni que sean HEIC de iPhone.",
+      "Se quitan los datos ocultos de la foto, como el lugar donde se hizo.",
+      "Si guardas mientras la foto se está subiendo, el formulario te avisa para que no se pierda.",
+      "Informe de esterilizaciones: dos gatos por fila, cuatro por página."
+    ]
+  },
+  {
     "version": "1.0.29",
     "fecha": "2026-12-23",
     "titulo": "Informe de esterilizaciones en PDF",

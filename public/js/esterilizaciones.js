@@ -212,26 +212,47 @@
     var phMsg = form.querySelector('[data-photo-msg]'); var phUp = form.querySelector('[data-photo-up]'); var phDel = form.querySelector('[data-photo-del]');
     var phView = form.querySelector('[data-photo-view]');
     var setPhoto = function (u) { ph.value = u || ''; if (phView) { phView.href = u || '#'; phView.hidden = !u; } phImg.src = u || ''; phImg.hidden = !u; phPh.hidden = !!u; phDel.hidden = !u; phUp.textContent = u ? 'Cambiar' : '📷 Subir foto'; phMsg.textContent = u ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil'; };
-    var sendPhoto = async function (f) {
-      if (!f) return;
-      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { phMsg.textContent = 'Tiene que ser una foto JPG, PNG o WebP.'; return; }
-      if (f.size > 8 * 1024 * 1024) { phMsg.textContent = 'La foto pasa de 8 MB.'; return; }
-      phMsg.textContent = 'Subiendo…'; phUp.disabled = true;
-      try {
-        // WebP no se puede incrustar en el informe PDF: se sube como JPG
-        if (f.type === 'image/webp') {
-          var bmp = await createImageBitmap(f); var cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
-          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0);
-          f = (await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); })) || f;
-        }
-        var r = await fetch('/admin/felino/esterilizaciones/foto', { method: 'POST', body: f, credentials: 'same-origin', headers: { 'Content-Type': f.type, 'X-CSRF-Token': form.dataset.csrf, 'X-Cat-Name': encodeURIComponent((form.querySelector('[name=cat_name]') || {}).value || '') } });
-        var d = await r.json().catch(function () { return {}; });
-        if (!r.ok || !d.url) throw new Error(d.error || 'No se ha podido subir.');
-        setPhoto(d.url);
-      } catch (e) { phMsg.textContent = e.message; }
-      phUp.disabled = false;
+    // La foto se reduce y se pasa a JPG en el propio móvil: vale cualquier tamaño y formato que sepa abrir
+    // (también HEIC en iPhone) y se quitan los datos ocultos, como el lugar donde se hizo.
+    var shrink = async function (f) {
+      var im;
+      try { im = await createImageBitmap(f); } catch (e) {
+        im = await new Promise(function (ok, ko) {
+          var fr = new FileReader(); fr.onerror = ko;
+          fr.onload = function () { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = ko; i.src = String(fr.result).replace(/^data:(application\/octet-stream)?[;,]/, function (m) { return 'data:image/jpeg' + m.slice(-1); }); };
+          fr.readAsDataURL(f);
+        });
+      }
+      var w = im.naturalWidth || im.width; var h = im.naturalHeight || im.height; var k = Math.min(1, 1600 / Math.max(w, h));
+      var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+      if (im.close) im.close();
+      var out = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.86); });
+      if (!out) throw new Error('canvas');
+      return out;
     };
-    phUp.addEventListener('click', function () { var p = document.createElement('input'); p.type = 'file'; p.accept = 'image/jpeg,image/png,image/webp'; p.addEventListener('change', function () { sendPhoto(p.files[0]); }); p.click(); });
+    var phBusy = false;
+    var sendPhoto = async function (f) {
+      if (!f || phBusy) return;
+      phBusy = true; phMsg.textContent = 'Preparando la foto…'; phUp.disabled = true;
+      try {
+        try { f = await shrink(f); } catch (e) {
+          if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 8 * 1024 * 1024) throw new Error('Este dispositivo no puede abrir esa foto. Prueba con otra o guárdala como JPG.');
+        }
+        phMsg.textContent = 'Subiendo…';
+        var r = await fetch('/admin/felino/esterilizaciones/foto', { method: 'POST', body: f, credentials: 'same-origin', headers: { 'Content-Type': f.type, 'X-CSRF-Token': form.dataset.csrf, 'X-Cat-Name': encodeURIComponent((form.querySelector('[name=cat_name]') || {}).value || '') } }).catch(function () { throw new Error('No hay conexión. Vuelve a intentarlo.'); });
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok || !d.url) throw new Error(d.error || (r.redirected || r.status === 401 || r.status === 403 ? 'La sesión ha caducado: recarga la página y vuelve a entrar.' : 'No se ha podido subir (error ' + r.status + ').'));
+        setPhoto(d.url);
+      } catch (e) { phMsg.textContent = '⚠ ' + e.message; }
+      phBusy = false; phUp.disabled = false;
+    };
+    // Si se guarda mientras la foto sube, se perdería
+    form.addEventListener('submit', function (e) { if (phBusy) { e.preventDefault(); e.stopImmediatePropagation(); phMsg.textContent = 'Espera un momento: la foto aún se está subiendo.'; phMsg.scrollIntoView({ block: 'center' }); } }, true);
+    // El selector va dentro de la página: en iPhone, si está suelto, a veces no avisa de la foto elegida
+    var phFile = document.createElement('input'); phFile.type = 'file'; phFile.accept = 'image/*'; phFile.hidden = true; phDrop.appendChild(phFile);
+    phFile.addEventListener('change', function () { var f = phFile.files[0]; sendPhoto(f).then(function () { phFile.value = ''; }); });
+    phUp.addEventListener('click', function () { phFile.click(); });
     phDel.addEventListener('click', function () { setPhoto(''); });
     phDrop.addEventListener('dragover', function (e) { e.preventDefault(); e.stopPropagation(); phDrop.classList.add('is-drag'); });
     phDrop.addEventListener('dragleave', function () { phDrop.classList.remove('is-drag'); });
