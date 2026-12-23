@@ -46,7 +46,7 @@
       <% if (!rows.length) { %><tr data-dt-empty><td colspan="10" class="muted">No hay gatos con esos filtros. <a href="/admin/felino/gatos/nuevo">Añade uno</a>.</td></tr><% } %>
       <% rows.forEach(function (c) { var sw = swatchOf(c.color); var spent = Math.round((c.ster_cost || 0) + (c.other_cost || 0)); %>
         <tr id="gato-<%= c.id %>"<%= c.deceased ? ' class=is-dead' : '' %>>
-          <td><span class="cat-pic cat-pic-xs"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span></td>
+          <td><span class="cat-pic cat-pic-xs"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>" title="Sin foto"><img src="/static/img/gato-sin-foto-mini.jpg" alt="Sin foto" loading="lazy"></span><% } %></span></td>
           <td data-sort="<%= c.name %>"><a href="/admin/felino/gatos/<%= c.id %>"><strong><%= c.name %></strong></a></td>
           <td data-sort="<%= c.sex === 'm' ? 'macho' : c.sex === 'f' ? 'hembra' : 'zz' %>"><% if (c.sex) { %><span class="ster-sex ster-sex-<%= c.sex %>"><%= c.sex === 'm' ? '♂' : '♀' %></span> <%= c.sex === 'm' ? 'Macho' : 'Hembra' %><% } else { %><span class="muted">—</span><% } %></td>
           <td class="small" data-sort="<%= c.colony_name || 'zz' %>"><%= c.colony_name || 'Sin colonia' %></td>
@@ -67,7 +67,7 @@
     <% if (!rows.length) { %><p class="muted">No hay gatos con esos filtros. <a href="/admin/felino/gatos/nuevo">Añade uno</a>.</p><% } %>
     <% rows.forEach(function (c) { var sw = swatchOf(c.color); var spent = Math.round((c.ster_cost || 0) + (c.other_cost || 0)); %>
       <a class="cat-card<%= c.deceased ? ' is-dead' : '' %>" href="/admin/felino/gatos/<%= c.id %>" id="gato-<%= c.id %>">
-        <span class="cat-pic"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span>
+        <span class="cat-pic"><% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>" title="Sin foto"><img src="/static/img/gato-sin-foto-mini.jpg" alt="Sin foto" loading="lazy"></span><% } %></span>
         <span class="cat-body">
           <strong><%= c.name %> <% if (c.sex) { %><span class="ster-sex ster-sex-<%= c.sex %>"><%= c.sex === 'm' ? '♂' : '♀' %></span><% } %><% if (c.deceased) { %> <span class="ster-dead-badge">✝</span><% } %></strong>
           <small><%= c.colony_name || 'Sin colonia' %><% if (c.color) { %> · <% if (sw) { %><i class="cat-sw" style="background: <%= sw %>"></i><% } %><%= c.color %><% } %></small>

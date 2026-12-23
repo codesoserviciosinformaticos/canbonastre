@@ -80,7 +80,7 @@
   var st = document.createElement('style');
   st.textContent = '.cat-dlg{border:0;padding:0;border-radius:18px;width:min(380px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font:inherit}' +
     '.cat-dlg::backdrop{background:rgba(17,24,39,.55)}.cat-dlg-pic{position:relative;background:#f3efe6;aspect-ratio:4/3;max-height:50vh;width:100%;overflow:hidden;display:grid;place-items:center}' +
-    '.cat-dlg-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}.cat-dlg-ph{font-size:64px;opacity:.5}' +
+    '.cp-cats li img.cp-cat-m{border-color:#2f6db5}.cp-cats li img.cp-cat-f{border-color:#c2417a}.cat-dlg-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}' +
     '.cat-dlg-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}' +
     '.cat-dlg-b{padding:16px 18px 18px}.cat-dlg-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}' +
     '.cat-dlg-sx{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:14px;font-weight:700}.cat-dlg-sx.m{background:#2f6db5}.cat-dlg-sx.f{background:#c2417a}' +
@@ -101,7 +101,7 @@
     var rows = [[T('Sexo', 'Sexe'), sx[2]], [T('Colonia', 'Colònia'), r.col], c.co ? [T('Pelaje', 'Pelatge'), c.co] : null,
       [T('Esterilizado', 'Esterilitzat'), fd(c.d)], c.c ? [T('Clínica', 'Clínica'), c.c] : null].filter(Boolean);
     catDlg.classList.toggle('is-dead', !!c.x);
-    catDlg.innerHTML = '<div class="cat-dlg-pic">' + (c.p ? '<img src="' + esc(c.p) + '" alt="' + esc(c.n) + '">' : '<span class="cat-dlg-ph">🐱</span>') +
+    catDlg.innerHTML = '<div class="cat-dlg-pic">' + '<img src="' + esc(c.p || '/static/img/gato-sin-foto.jpg') + '" alt="' + (c.p ? esc(c.n) : T('Sin foto', 'Sense foto')) + '">' +
       '<button type="button" class="cat-dlg-x" data-cat-x aria-label="' + T('Cerrar', 'Tancar') + '">×</button></div>' +
       '<div class="cat-dlg-b"><h3 class="cat-dlg-h">' + esc(c.n) + ' <span class="cat-dlg-sx ' + sx[0] + '">' + sx[1] + '</span></h3>' +
       (c.x ? '<p class="cat-dlg-dead">✝ ' + T('Fallecid', 'Mort') + (ca ? (c.s === 'f' ? 'a' : '') : (c.s === 'f' ? 'a' : 'o')) + (c.xd ? ' · ' + fd(c.xd) : '') + '</p>' : '') +
@@ -148,7 +148,7 @@
         var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
         var fd = function (d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MES[+p[1] - 1] + ' ' + p[0].slice(2) : ''; };
         var list = x.cats.slice(0, 12).map(function (c) {
-          var pic = c.p ? '<img src="' + esc(c.p) + '" alt="" loading="lazy">' : '<span class="cp-cat-ico cp-cat-' + (c.s === 'm' ? 'm' : 'f') + '">' + (c.s === 'm' ? '♂' : '♀') + '</span>';
+          var pic = c.p ? '<img src="' + esc(c.p) + '" alt="" loading="lazy">' : '<img class="cp-cat-no cp-cat-' + (c.s === 'm' ? 'm' : 'f') + '" src="/static/img/gato-sin-foto-mini.jpg" alt="" loading="lazy">';
           CATREG.push({ c: c, col: x.n }); return '<li' + (c.x ? ' class="is-dead"' : '') + '><button type="button" class="cp-cat-btn" data-cp-cat="' + (CATREG.length - 1) + '" title="' + T('Ver su ficha', 'Veure la fitxa') + '">' + pic + '<span><b>' + esc(c.n) + (c.x ? ' ✝' : '') + '</b><small>' + fd(c.d) + (c.c ? ' · ' + esc(c.c) : '') + (c.x ? ' · ' + T('fallecido', 'mort') : '') + '</small></span></button></li>';
         }).join('');
         return '<div class="cp-cats"><p class="cp-cats-t">✂️ ' + T('Esterilizados aquí', 'Esterilitzats aquí') + ' <b>' + x.cats.length + '</b></p><ul>' + list + '</ul>' +

@@ -2110,7 +2110,6 @@ a.stat-link.is-on { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235
 .ster-cat-pic { flex: none; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f3efe6; border: 1px solid #e7e1d4; }
 .ster-cat-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 a.ster-cat-pic:hover { box-shadow: 0 0 0 2px #2f6db5; }
-.ster-cat-ph { font-size: 18px; opacity: .55; }
 .ster-cat-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .ster-cat-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ster-cat-txt .ster-color { margin-top: 0; }
@@ -2127,3 +2126,9 @@ a.ster-cat-pic:hover { box-shadow: 0 0 0 2px #2f6db5; }
 .rep-grid label { display: block; font-weight: 600; margin: 0; } .rep-grid .rep-col { grid-column: 1 / -1; }
 .rep-grid input, .rep-grid select { width: 100%; margin-top: 4px; }
 .rep-n { margin: 14px 0 0; font-weight: 600; }
+
+/* Gato sin foto: carita dibujada, con el borde del color del sexo */
+.cat-pic-ph { padding: 2px; } .cat-pic .cat-pic-ph { border-radius: 50%; }
+.cat-pic-ph.cat-pic-m, .cat-pic-ph.cat-pic-f { background-image: none; }
+.cat-pic-ph img, .cat-pick-row .cat-pic-ph img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+[data-photo-ph]:not([hidden]) { display: block; width: 100%; height: 100%; } [data-photo-ph] img { display: block; width: 100%; height: 100%; object-fit: cover; }

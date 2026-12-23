@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.0.32",
+    "fecha": "2026-12-23",
+    "titulo": "Dibujo de gatitos para los gatos sin foto",
+    "cambios": [
+      "Los gatos sin foto salen con un dibujo de gatitos con el logo de Piera Felina en el informe y en la ficha del mapa.",
+      "En las listas y en la ficha del panel sale la carita de un gatito.",
+      "Al subir la foto del gato, el dibujo desaparece solo."
+    ]
+  },
+  {
     "version": "1.0.31",
     "fecha": "2026-12-23",
     "titulo": "Orden del informe de esterilizaciones",

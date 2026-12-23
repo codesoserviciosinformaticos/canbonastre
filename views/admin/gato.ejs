@@ -4,7 +4,7 @@
 <p class="small"><a href="/admin/felino/gatos">← Gatos</a></p>
 <div class="page-head">
   <div class="cat-head">
-    <span class="cat-pic cat-pic-lg"><% if (c.photo) { %><img src="<%= c.photo %>" alt=""><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %></span>
+    <span class="cat-pic cat-pic-lg"><% if (c.photo) { %><img src="<%= c.photo %>" alt=""><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %>" title="Sin foto"><img src="/static/img/gato-sin-foto-mini.jpg" alt="Sin foto" loading="lazy"></span><% } %></span>
     <div>
       <h1><%= isNew ? 'Nuevo gato' : c.name %><% if (c.deceased) { %> <span class="ster-dead-badge">✝ Fallecid<%= c.sex === 'f' ? 'a' : 'o' %></span><% } %></h1>
       <% if (!isNew) { %><p class="muted"><%= c.colony_name || 'Sin colonia' %><%= c.color ? ' · ' + c.color : '' %><%= age ? ' · ' + age : '' %> · <%= c.neutered ? '✂️ esterilizad' + (c.sex === 'f' ? 'a' : 'o') + ' el ' + fd(c.neutered_date) : 'sin esterilizar' %></p><% } %>
@@ -23,7 +23,7 @@
     <div class="field ster-photo-field"><label>Foto</label>
       <input type="hidden" name="photo" value="<%= c.photo || '' %>" data-photo>
       <div class="ster-photo" data-photo-drop>
-        <span class="ster-photo-img"><img src="<%= c.photo || '' %>" alt="" <%= c.photo ? '' : 'hidden' %> data-photo-img><span data-photo-ph <%= c.photo ? 'hidden' : '' %>>🐱</span></span>
+        <span class="ster-photo-img"><img src="<%= c.photo || '' %>" alt="" <%= c.photo ? '' : 'hidden' %> data-photo-img><span data-photo-ph <%= c.photo ? 'hidden' : '' %>><img src="/static/img/gato-sin-foto-mini.jpg" alt=""></span></span>
         <span class="ster-photo-txt"><strong data-photo-msg><%= c.photo ? 'Foto añadida' : 'Arrastra aquí una foto o hazla con el móvil' %></strong><small>Cualquier foto, también las del móvil</small></span>
         <a class="btn btn-sm btn-ghost" href="<%= c.photo || '#' %>" target="_blank" rel="noopener" data-inv-view data-photo-view data-inv-title="Foto de <%= c.name || 'el gato' %>" data-inv-name="foto-gato" <%= c.photo ? '' : 'hidden' %>>👁 Ver foto</a>
         <button type="button" class="btn btn-sm" data-photo-up><%= c.photo ? 'Cambiar' : '📷 Subir foto' %></button>

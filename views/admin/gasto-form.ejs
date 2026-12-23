@@ -16,7 +16,7 @@
         <% cats.forEach(function (c) { %>
           <label class="cat-pick-row<%= c.deceased ? ' is-dead' : '' %>" data-cat-row>
             <input type="checkbox" name="cat_ids" value="<%= c.id %>" <%= sel.indexOf(String(c.id)) >= 0 ? 'checked' : '' %> data-cat-check data-name="<%= c.name %>">
-            <% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %> cat-pic-xs"><%= c.sex === 'm' ? '♂' : c.sex === 'f' ? '♀' : '🐱' %></span><% } %>
+            <% if (c.photo) { %><img src="<%= c.photo %>" alt="" loading="lazy"><% } else { %><span class="cat-pic-ph cat-pic-<%= c.sex || 'u' %> cat-pic-xs" title="Sin foto"><img src="/static/img/gato-sin-foto-mini.jpg" alt="Sin foto" loading="lazy"></span><% } %>
             <span><strong><%= c.name %><%= c.deceased ? ' ✝' : '' %></strong><small><%= c.colony_name || 'Sin colonia' %><%= c.color ? ' · ' + c.color : '' %></small></span>
           </label>
         <% }) %>

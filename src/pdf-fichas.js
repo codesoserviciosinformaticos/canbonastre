@@ -196,6 +196,8 @@ class Pdf {
 }
 
 const dmy = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');
+// Dibujo de gatitos con el logo de Piera Felina para los gatos sin foto
+const SIN_FOTO = (pdf) => pdf.image(path.join(__dirname, '..', 'public', 'img', 'gato-sin-foto.jpg'));
 const colony = (r) => r.colony_now || r.colony_name || 'Sin colonia';
 
 // rows: esterilizaciones de S.list (con cat_photo y birth_date) · opts: { org, desde, hasta, colonia }
@@ -257,7 +259,7 @@ function informe(rows, opts) {
     pdf.rect(left + W - 5 - pw, top + 4.5, pw, 7.2, { fill: SEXC[r.sex], r: 3.5 });
     pdf.text(SEX[r.sex], left + W - 5 - pw / 2, top + 9.3, 9.5, { bold: true, align: 'center', color: '#ffffff' });
     const py = top + 15; const url = r.photo || r.cat_photo;
-    const im = url && url.startsWith('/media/') ? pdf.image(path.join(config.dataDir, 'uploads', path.basename(url))) : null;
+    const im = url && url.startsWith('/media/') ? pdf.image(path.join(config.dataDir, 'uploads', path.basename(url))) || SIN_FOTO(pdf) : SIN_FOTO(pdf);
     if (im) pdf.draw(im, left + 5, py, PH_W, PH_H, 3);
     else {
       pdf.rect(left + 5, py, PH_W, PH_H, { fill: SOFT, stroke: LINE, r: 3 });
