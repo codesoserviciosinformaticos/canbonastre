@@ -18,6 +18,9 @@
       rep.querySelector('[data-rep-go]').disabled = !n;
       rep.querySelectorAll('[data-rep-p]').forEach(function (x) { var r = range(x.dataset.repP); x.classList.toggle('is-on', r[0] === a && r[1] === b); });
     };
+    // Se recuerda en este navegador qué datos se marcaron la última vez
+    var repF = [].slice.call(rep.querySelectorAll('[name=campos]'));
+    try { var sv = JSON.parse(localStorage.getItem('rep-campos')); if (Array.isArray(sv)) repF.forEach(function (c) { c.checked = sv.indexOf(c.value) >= 0; }); } catch (e) { /* sin memoria */ }
     var repSet = function (k) { var r = range(k); rf.desde.value = r[0]; rf.hasta.value = r[1]; repSync(); };
     document.querySelector('[data-rep-open]').addEventListener('click', function () { if (!rep.dataset.ready) { rep.dataset.ready = '1'; repSet('anio'); } rep.showModal(); });
     rep.addEventListener('click', function (e) {
@@ -25,7 +28,7 @@
       if (p) repSet(p.dataset.repP); else if (e.target === rep || e.target.closest('[data-rep-close]')) rep.close();
     });
     rf.addEventListener('input', repSync);
-    rf.addEventListener('submit', function () { setTimeout(function () { rep.close(); }, 300); });
+    rf.addEventListener('submit', function () { try { localStorage.setItem('rep-campos', JSON.stringify(repF.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }))); } catch (e) { /* sin memoria */ } setTimeout(function () { rep.close(); }, 300); });
   }
   // Vista previa de la factura
   var viewer = null;

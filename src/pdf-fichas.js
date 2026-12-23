@@ -198,13 +198,21 @@ class Pdf {
 const dmy = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');
 // Dibujo de gatitos con el escudo y «Felina CanBonastre» para los gatos sin foto
 const SIN_FOTO = (pdf) => pdf.image(path.join(__dirname, '..', 'public', 'img', 'gato-sin-foto-felina.jpg'));
+const money = (c) => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.') + ' €';
+// Datos que se pueden añadir o quitar de las fichas (el nombre, el sexo, la fecha y la colonia salen siempre)
+const CAMPOS = { calle: 'Calle', pelaje: 'Pelaje', clinica: 'Clínica', nacimiento: 'Fecha de nacimiento', fallecido: 'Fallecimiento', precio: 'Precio', tratamiento: 'Tratamiento realizado', pagador: 'Quién lo ha pagado', notas: 'Notas' };
+const CAMPOS_BASE = ['calle', 'pelaje', 'clinica', 'nacimiento', 'fallecido'];
 const colony = (r) => r.colony_now || r.colony_name || 'Sin colonia';
 
-// rows: esterilizaciones de S.list (con cat_photo y birth_date) · opts: { org, desde, hasta, colonia }
+// Sin desglose de la factura consta, al menos, la esterilización
+const trat = (r) => (r.trat && r.trat.length ? r.trat : [{ c: 'Esterilización', a: r.cost_cents || 0 }]);
+
+// rows: esterilizaciones de S.list (con cat_photo y birth_date), más trat [{ c: concepto, a: céntimos }] y pagador
+// opts: { org, desde, hasta, colonia, hoy, campos }
 function informe(rows, opts) {
   const periodo = opts.desde && opts.hasta ? `Del ${dmy(opts.desde)} al ${dmy(opts.hasta)}` : opts.desde ? `Desde el ${dmy(opts.desde)}` : opts.hasta ? `Hasta el ${dmy(opts.hasta)}` : 'Todas las fechas';
   const pdf = new Pdf('Informe de esterilizaciones · ' + periodo);
-  const L = 14; const CW = PW - L * 2;
+  const L = 14; const CW = PW - L * 2; const ver = new Set(opts.campos || CAMPOS_BASE);
   const head = () => {
     pdf.page();
     pdf.text('Informe de esterilizaciones', L, 13, 9, { bold: true, color: RED });
@@ -223,33 +231,71 @@ function informe(rows, opts) {
   pdf.text(periodo, L, 64, 13);
   pdf.text(cut(clean(`${opts.colonia ? 'Colonia: ' + opts.colonia : 'Todas las colonias'} · Generado el ${dmy(opts.hoy)}`), 10, false, CW), L, 71, 10, { color: GREY });
   const by = new Map();
-  for (const r of rows) { const k = colony(r); const t = by.get(k) || { m: 0, f: 0 }; t[r.sex]++; by.set(k, t); }
+  for (const r of rows) { const k = colony(r); const t = by.get(k) || { m: 0, f: 0, c: 0 }; t[r.sex]++; t.c += r.cost_cents || 0; by.set(k, t); }
   const nm = rows.filter((r) => r.sex === 'm').length;
-  [[rows.length, rows.length === 1 ? 'Gato esterilizado' : 'Gatos esterilizados', RED], [nm, nm === 1 ? 'Macho' : 'Machos', SEXC.m], [rows.length - nm, rows.length - nm === 1 ? 'Hembra' : 'Hembras', SEXC.f]].forEach(([n, t, c], i) => {
-    const w = (CW - 10) / 3; const x = L + i * (w + 5);
+  const total = rows.reduce((a, r) => a + (r.cost_cents || 0), 0); const otros = rows.reduce((a, r) => a + ((r.payer || 'asociacion') === 'asociacion' ? 0 : r.cost_cents || 0), 0);
+  const kpis = [[rows.length, rows.length === 1 ? 'Gato esterilizado' : 'Gatos esterilizados', RED], [nm, nm === 1 ? 'Macho' : 'Machos', SEXC.m], [rows.length - nm, rows.length - nm === 1 ? 'Hembra' : 'Hembras', SEXC.f]];
+  if (ver.has('precio')) kpis.push([money(total), 'Coste total', INK]);
+  kpis.forEach(([n, t, c], i) => {
+    const w = (CW - 5 * (kpis.length - 1)) / kpis.length; const x = L + i * (w + 5);
     pdf.rect(x, 80, w, 27, { fill: SOFT, stroke: LINE, r: 3 });
-    pdf.text(String(n), x + w / 2, 94, 26, { bold: true, align: 'center', color: c });
+    pdf.text(String(n), x + w / 2, 94, typeof n === 'string' ? Math.min(20, 20 * (w - 6) / width(n, 20, true)) : 26, { bold: true, align: 'center', color: c });
     pdf.text(t, x + w / 2, 101.5, 10, { align: 'center', color: GREY });
   });
   let y = 122;
-  pdf.text('Por colonia', L, y, 13, { bold: true, color: RED });
-  const thead = () => {
-    pdf.rect(L, y, CW, 8, { fill: SOFT });
-    pdf.text('Colonia', L + 3, y + 5.5, 9.5, { bold: true });
-    [['Machos', 130], ['Hembras', 160], ['Total', 193]].forEach(([t, x]) => pdf.text(t, x, y + 5.5, 9.5, { bold: true, align: 'right' }));
-    y += 8;
+  if (ver.has('precio') && otros) pdf.text(`De ese coste, ${money(otros)} no los ha pagado la asociación.`, L, 113, 9, { color: GREY });
+  // Tabla con cabecera que se repite si salta de página · cols: [título, x (borde derecho)]
+  const table = (title, first, cols, body) => {
+    const thead = () => {
+      pdf.rect(L, y, CW, 8, { fill: SOFT });
+      pdf.text(first, L + 3, y + 5.5, 9.5, { bold: true });
+      cols.forEach(([t, x]) => pdf.text(t, x, y + 5.5, 9.5, { bold: true, align: 'right' }));
+      y += 8;
+    };
+    const need = 12 + 7.2 * body.length;
+    if (y > 255 || (y > 130 && y + need > 281 && need < 250)) { head(); y = 28; } // mejor entera en la página siguiente que partida
+    pdf.text(title, L, y, 13, { bold: true, color: RED }); y += 4; thead();
+    for (const [name, ...vals] of body) {
+      if (y > 274) { head(); y = 24; thead(); }
+      pdf.text(cut(clean(name), 10, false, cols[0][1] - L - 22), L + 3, y + 5, 10);
+      vals.forEach((v, i) => pdf.text(String(v), cols[i][1], y + 5, 10, { align: 'right', bold: cols[i][2] }));
+      y += 7.2; pdf.rect(L, y, CW, 0.2, { fill: LINE });
+    }
+    y += 14;
   };
-  y += 4; thead();
-  for (const [name, t] of [...by].sort((a, b) => (b[1].m + b[1].f) - (a[1].m + a[1].f) || a[0].localeCompare(b[0], 'es'))) {
-    if (y > 272) { head(); y = 24; thead(); }
-    pdf.text(cut(clean(name), 10, false, 95), L + 3, y + 5.5, 10);
-    pdf.text(String(t.m), 130, y + 5.5, 10, { align: 'right' }); pdf.text(String(t.f), 160, y + 5.5, 10, { align: 'right' });
-    pdf.text(String(t.m + t.f), 193, y + 5.5, 10, { bold: true, align: 'right' });
-    y += 8; pdf.rect(L, y, CW, 0.2, { fill: LINE });
+  const conP = ver.has('precio');
+  table('Por colonia', 'Colonia', conP ? [['Machos', 115], ['Hembras', 138], ['Total', 158, true], ['Coste', 193]] : [['Machos', 130], ['Hembras', 160], ['Total', 193, true]],
+    [...by].sort((a, b) => (b[1].m + b[1].f) - (a[1].m + a[1].f) || a[0].localeCompare(b[0], 'es')).map(([k, t]) => [k, t.m, t.f, t.m + t.f, ...(conP ? [money(t.c)] : [])]));
+  if (ver.has('tratamiento')) {
+    const tr = new Map();
+    for (const r of rows) for (const i of trat(r)) { const t = tr.get(i.c) || { n: 0, a: 0 }; t.n++; t.a += i.a || 0; tr.set(i.c, t); }
+    table('Tratamientos realizados', 'Tratamiento', conP ? [['Veces', 158, true], ['Coste', 193]] : [['Veces', 193, true]],
+      [...tr].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0], 'es')).map(([k, t]) => [k, t.n, ...(conP ? [money(t.a)] : [])]));
   }
 
   // Fichas: dos por fila, cuatro por página
-  const G = 6; const W = (CW - G) / 2; const H = 126; const PH_W = W - 10; const PH_H = 64;
+  const G = 6; const W = (CW - G) / 2; const H = 126; const PH_W = W - 10; const FW = (PH_W - 4) / 2;
+  // Datos de cada ficha en filas: [celda] a lo ancho o [celda, celda]; los que no constan no dejan hueco
+  const layout = (r, lines) => {
+    const half = [['Esterilización', dmy(r.date)], ['Colonia', colony(r)], ver.has('calle') && ['Calle', r.colony_street], ver.has('pelaje') && ['Pelaje', r.color], ver.has('clinica') && ['Clínica', r.clinic],
+      ver.has('nacimiento') && ['Nacimiento', dmy(r.birth_date)], ver.has('fallecido') && r.deceased && ['Fallecido', dmy(r.deceased_date) || 'Sí'],
+      ver.has('precio') && ['Precio', r.cost_cents ? money(r.cost_cents) : 'Sin coste'], ver.has('pagador') && ['Pagado por', r.pagador]]
+      .filter(Boolean).map(([k, v]) => ({ k, v: wrap(clean(v), 10, false, FW, lines).map((t) => [t]) })).filter((c) => c.v.length);
+    const out = []; for (let k = 0; k < half.length; k += 2) out.push(half.slice(k, k + 2));
+    if (ver.has('tratamiento')) {
+      const ts = trat(r); const max = lines === 1 && ts.length > 2 ? 2 : 3;
+      out.push([{ k: 'Tratamiento', v: ts.slice(0, max).map((i, n) => {
+        const more = n === max - 1 && ts.length > max ? ` (y ${ts.length - max} más)` : ''; const p = conP && ts.length > 1 ? money(i.a || 0) : '';
+        return [cut(clean(i.c), 10, false, PH_W - (p ? width(p, 10) + 3 : 0) - width(more, 10)) + more, p];
+      }) }]);
+    }
+    if (ver.has('notas') && clean(r.notes)) out.push([{ k: 'Notas', v: wrap(clean(r.notes), 10, false, PH_W, lines).map((t) => [t]) }]);
+    return { rows: out, h: out.reduce((a, c) => a + 4.4 * Math.max(...c.map((x) => x.v.length)) + 5.2, 0) - 5.2 };
+  };
+  // Todas las fotos del informe con la misma altura: la que deja sitio a la ficha con más datos
+  const room = (l) => H - 15 - 7 - 3.5 - l.h;
+  const plan = rows.map((r) => { const l = layout(r, 2); return room(l) >= 46 ? l : layout(r, 1); });
+  const PH_H = Math.max(32, plan.reduce((a, l) => Math.min(a, room(l)), 64));
   rows.forEach((r, i) => {
     if (i % 4 === 0) head();
     const left = L + (i % 2) * (W + G); const top = 22 + ((i % 4) >> 1) * (H + G);
@@ -265,29 +311,25 @@ function informe(rows, opts) {
       pdf.rect(left + 5, py, PH_W, PH_H, { fill: SOFT, stroke: LINE, r: 3 });
       pdf.text(url ? 'Foto no disponible' : 'Sin foto', left + W / 2, py + PH_H / 2 + 1, 11, { align: 'center', color: GREY });
     }
-    // Datos en dos columnas; los que no constan no dejan hueco
-    const fields = [['Esterilización', dmy(r.date)], ['Colonia', colony(r)], ['Calle', r.colony_street], ['Pelaje', r.color], ['Clínica', r.clinic], ['Nacimiento', dmy(r.birth_date)], ['Fallecido', r.deceased ? dmy(r.deceased_date) || 'Sí' : '']].map(([k, v]) => [k, clean(v)]).filter((f) => f[1]);
-    const fw = (PH_W - 4) / 2; const lines = fields.length > 6 ? 1 : 2; let fy = py + PH_H + 7;
-    for (let k = 0; k < fields.length; k += 2) {
-      let n = 1;
-      fields.slice(k, k + 2).forEach(([label, value], c) => {
-        const x = left + 5 + c * (fw + 4); const ls = wrap(value, 10, false, fw, lines);
-        pdf.text(label.toUpperCase(), x, fy, 6.5, { bold: true, color: GREY });
-        ls.forEach((l, j) => pdf.text(l, x, fy + 4.4 * (j + 1), 10));
-        n = Math.max(n, ls.length);
+    let fy = py + PH_H + 7;
+    for (const cells of plan[i].rows) {
+      cells.forEach((c, k) => {
+        const x = left + 5 + k * (FW + 4);
+        pdf.text(c.k.toUpperCase(), x, fy, 6.5, { bold: true, color: GREY });
+        c.v.forEach(([t, p], j) => { pdf.text(t, x, fy + 4.4 * (j + 1), 10); if (p) pdf.text(p, left + 5 + PH_W, fy + 4.4 * (j + 1), 10, { align: 'right' }); });
       });
-      fy += 4.4 * n + 5.2;
+      fy += 4.4 * Math.max(...cells.map((c) => c.v.length)) + 5.2;
     }
   });
 
-  const total = pdf.pages.length;
+  const nPages = pdf.pages.length;
   pdf.pages.forEach((ops, i) => {
     const last = pdf.pages; pdf.pages = [ops];
     pdf.text(cut(clean(opts.org), 8, false, 130), L, 289, 8, { color: GREY });
-    pdf.text(`Página ${i + 1} de ${total}`, PW - L, 289, 8, { align: 'right', color: GREY });
+    pdf.text(`Página ${i + 1} de ${nPages}`, PW - L, 289, 8, { align: 'right', color: GREY });
     pdf.pages = last;
   });
   return pdf.end();
 }
 
-module.exports = { informe };
+module.exports = { informe, CAMPOS, CAMPOS_BASE };

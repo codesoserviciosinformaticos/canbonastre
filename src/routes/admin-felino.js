@@ -267,7 +267,7 @@ router.get('/esterilizaciones', (req, res) => {
   const years = all("SELECT DISTINCT substr(date, 1, 4) AS y FROM sterilizations ORDER BY y DESC").map((r) => r.y);
   const byColony = all(`SELECT COALESCE(c.name, s.colony_name, 'Sin colonia') AS name, COUNT(*) AS n, SUM(s.cost_cents) AS cost, SUM(s.sex = 'm') AS m, SUM(s.sex = 'f') AS f
     FROM sterilizations s LEFT JOIN colonies c ON c.id = s.colony_id GROUP BY COALESCE(c.id, -1), COALESCE(c.name, s.colony_name) ORDER BY n DESC`);
-  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', backUrl: req.originalUrl, rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, repRows: S.list({}).map((r) => [r.date, r.colony_id || 0]), colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
+  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', backUrl: req.originalUrl, rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, CAMPOS: require('../pdf-fichas').CAMPOS, CAMPOS_BASE: require('../pdf-fichas').CAMPOS_BASE, repRows: S.list({}).map((r) => [r.date, r.colony_id || 0]), colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
 });
 // Informe en PDF: portada con el resumen y una ficha con foto por cada gato esterilizado en el periodo
 router.get('/esterilizaciones/informe.pdf', (req, res) => {
@@ -278,7 +278,10 @@ router.get('/esterilizaciones/informe.pdf', (req, res) => {
   const rows = S.list({ desde, hasta, colonia: col && col.id }); // recientes primero
   if (req.query.orden === 'antiguos') rows.reverse();
   if (!rows.length) { res.flash('error', 'No hay gatos esterilizados en ese periodo.'); return res.redirect('/admin/felino/esterilizaciones'); }
-  const pdf = require('../pdf-fichas').informe(rows, { org: res.locals.site.legal_name, desde, hasta, colonia: col && col.name, hoy: S.today() });
+  const F = require('../pdf-fichas');
+  const campos = req.query.campos == null && !req.query.elegidos ? F.CAMPOS_BASE : [].concat(req.query.campos || []).filter((c) => Object.hasOwn(F.CAMPOS, c));
+  for (const r of rows) { r.trat = S.itemsOf(r); r.pagador = S.PAYERS[r.payer || 'asociacion']; }
+  const pdf = F.informe(rows, { campos, org: res.locals.site.legal_name, desde, hasta, colonia: col && col.name, hoy: S.today() });
   audit(req.user, 'informe_esterilizaciones', `${desde || 'inicio'} a ${hasta || 'hoy'} · ${rows.length} gatos`);
   res.set({ 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="informe-esterilizaciones${desde ? '-desde-' + desde : ''}${hasta ? '-hasta-' + hasta : ''}.pdf"` });
   res.send(pdf);

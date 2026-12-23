@@ -76,7 +76,7 @@
   </div>
   <form method="get" action="/admin/felino/esterilizaciones/informe.pdf">
     <div class="cs-dlg-body">
-      <p class="cs-lead">Un único PDF con el resumen y la ficha de cada gato esterilizado en el periodo: foto, fecha, sexo, colonia, pelaje y clínica.</p>
+      <p class="cs-lead">Un único PDF con el resumen y la ficha de cada gato esterilizado en el periodo: foto, sexo, fecha, colonia y los datos que marques.</p>
       <div class="rep-quick" role="group" aria-label="Periodos rápidos">
         <button type="button" class="btn btn-sm btn-ghost" data-rep-p="mes">Este mes</button>
         <button type="button" class="btn btn-sm btn-ghost" data-rep-p="mes-ant">Mes pasado</button>
@@ -91,6 +91,11 @@
         <label class="rep-col">Colonia <select name="colonia"><option value="">Todas las colonias</option><% colonies.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></label>
         <label class="rep-col">Orden de las fichas <select name="orden"><option value="recientes">Recientes primero</option><option value="antiguos">Antiguos primero</option></select></label>
       </div>
+      <fieldset class="rep-f" data-rep-f><legend>Qué más quieres que salga</legend>
+        <input type="hidden" name="elegidos" value="1">
+        <% Object.keys(CAMPOS).forEach(function (k) { %><label><input type="checkbox" name="campos" value="<%= k %>" <%= CAMPOS_BASE.indexOf(k) >= 0 ? 'checked' : '' %>> <%= CAMPOS[k] %></label><% }) %>
+        <small>Con «Precio» o «Tratamiento», la portada añade también el coste total y la lista de tratamientos.</small>
+      </fieldset>
       <p class="rep-n" data-rep-n aria-live="polite"></p>
     </div>
     <div class="cs-dlg-foot">

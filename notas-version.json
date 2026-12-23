@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.0.34",
+    "fecha": "2026-12-23",
+    "titulo": "Informe de esterilizaciones: elige qué datos salen",
+    "cambios": [
+      "Al generar el informe marcas qué datos quieres: precio, tratamiento realizado, quién lo ha pagado, notas, calle, pelaje, clínica, nacimiento y fallecimiento.",
+      "Con el precio, la portada muestra el coste total y el de cada colonia. Con el tratamiento, la lista de tratamientos y cuántas veces se ha hecho cada uno.",
+      "El portal recuerda lo que marcaste la última vez en ese navegador."
+    ]
+  },
+  {
     "version": "1.0.33",
     "fecha": "2026-12-23",
     "titulo": "Dibujo de los gatos sin foto: Felina CanBonastre",
