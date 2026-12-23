@@ -101,7 +101,7 @@
     var rows = [[T('Sexo', 'Sexe'), sx[2]], [T('Colonia', 'Colònia'), r.col], c.co ? [T('Pelaje', 'Pelatge'), c.co] : null,
       [T('Esterilizado', 'Esterilitzat'), fd(c.d)], c.c ? [T('Clínica', 'Clínica'), c.c] : null].filter(Boolean);
     catDlg.classList.toggle('is-dead', !!c.x);
-    catDlg.innerHTML = '<div class="cat-dlg-pic">' + '<img src="' + esc(c.p || '/static/img/gato-sin-foto.jpg') + '" alt="' + (c.p ? esc(c.n) : T('Sin foto', 'Sense foto')) + '">' +
+    catDlg.innerHTML = '<div class="cat-dlg-pic">' + '<img src="' + esc(c.p || '/static/img/gato-sin-foto-felina.jpg') + '" alt="' + (c.p ? esc(c.n) : T('Sin foto', 'Sense foto')) + '">' +
       '<button type="button" class="cat-dlg-x" data-cat-x aria-label="' + T('Cerrar', 'Tancar') + '">×</button></div>' +
       '<div class="cat-dlg-b"><h3 class="cat-dlg-h">' + esc(c.n) + ' <span class="cat-dlg-sx ' + sx[0] + '">' + sx[1] + '</span></h3>' +
       (c.x ? '<p class="cat-dlg-dead">✝ ' + T('Fallecid', 'Mort') + (ca ? (c.s === 'f' ? 'a' : '') : (c.s === 'f' ? 'a' : 'o')) + (c.xd ? ' · ' + fd(c.xd) : '') + '</p>' : '') +

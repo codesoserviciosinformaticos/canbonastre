@@ -196,8 +196,8 @@ class Pdf {
 }
 
 const dmy = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');
-// Dibujo de gatitos con el logo de Piera Felina para los gatos sin foto
-const SIN_FOTO = (pdf) => pdf.image(path.join(__dirname, '..', 'public', 'img', 'gato-sin-foto.jpg'));
+// Dibujo de gatitos con el escudo y «Felina CanBonastre» para los gatos sin foto
+const SIN_FOTO = (pdf) => pdf.image(path.join(__dirname, '..', 'public', 'img', 'gato-sin-foto-felina.jpg'));
 const colony = (r) => r.colony_now || r.colony_name || 'Sin colonia';
 
 // rows: esterilizaciones de S.list (con cat_photo y birth_date) · opts: { org, desde, hasta, colonia }

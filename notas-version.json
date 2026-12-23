@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.33",
+    "fecha": "2026-12-23",
+    "titulo": "Dibujo de los gatos sin foto: Felina CanBonastre",
+    "cambios": [
+      "El dibujo de los gatos sin foto pone ahora «Felina CanBonastre», con el escudo de Can Bonastre en lugar del logo de Piera Felina."
+    ]
+  },
+  {
     "version": "1.0.32",
     "fecha": "2026-12-23",
     "titulo": "Dibujo de gatitos para los gatos sin foto",
