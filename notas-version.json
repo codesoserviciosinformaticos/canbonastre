@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.31",
+    "fecha": "2026-12-23",
+    "titulo": "Orden del informe de esterilizaciones",
+    "cambios": [
+      "Al generar el informe puedes elegir si salen primero los gatos esterilizados más recientes o los más antiguos."
+    ]
+  },
+  {
     "version": "1.0.30",
     "fecha": "2026-12-23",
     "titulo": "Fotos de gatos desde el móvil e informe a dos columnas",

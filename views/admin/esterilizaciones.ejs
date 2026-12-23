@@ -89,6 +89,7 @@
         <label>Desde <input type="date" name="desde"></label>
         <label>Hasta <input type="date" name="hasta"></label>
         <label class="rep-col">Colonia <select name="colonia"><option value="">Todas las colonias</option><% colonies.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></label>
+        <label class="rep-col">Orden de las fichas <select name="orden"><option value="recientes">Recientes primero</option><option value="antiguos">Antiguos primero</option></select></label>
       </div>
       <p class="rep-n" data-rep-n aria-live="polite"></p>
     </div>

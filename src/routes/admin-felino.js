@@ -275,7 +275,8 @@ router.get('/esterilizaciones/informe.pdf', (req, res) => {
   let desde = day(req.query.desde); let hasta = day(req.query.hasta);
   if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
   const col = int(req.query.colonia) ? get('SELECT id, name FROM colonies WHERE id = ?', int(req.query.colonia)) : null;
-  const rows = S.list({ desde, hasta, colonia: col && col.id }).reverse();
+  const rows = S.list({ desde, hasta, colonia: col && col.id }); // recientes primero
+  if (req.query.orden === 'antiguos') rows.reverse();
   if (!rows.length) { res.flash('error', 'No hay gatos esterilizados en ese periodo.'); return res.redirect('/admin/felino/esterilizaciones'); }
   const pdf = require('../pdf-fichas').informe(rows, { org: res.locals.site.legal_name, desde, hasta, colonia: col && col.name, hoy: S.today() });
   audit(req.user, 'informe_esterilizaciones', `${desde || 'inicio'} a ${hasta || 'hoy'} · ${rows.length} gatos`);
