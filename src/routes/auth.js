@@ -142,6 +142,55 @@ router.post('/salir', (req, res) => {
   res.redirect(safeNext(req.body.next, '/', req));
 });
 
+// ---------- Recuperar la contraseña (enlace por correo) ----------
+const mailReady = () => require('../mailer').configured();
+router.get('/recuperar', (req, res) => {
+  if (req.user) return res.redirect('/cuenta');
+  res.render('auth/recuperar', { title: 'Recuperar la contraseña', email: str(req.query.email, 200), sent: false, mailOk: mailReady() });
+});
+router.post('/recuperar', async (req, res) => {
+  const email = str(req.body.email, 200).toLowerCase();
+  const view = (extra) => res.render('auth/recuperar', { title: 'Recuperar la contraseña', email, sent: false, mailOk: mailReady(), ...extra });
+  if (!mailReady()) return view({});
+  if (!isEmail(email)) return view({ error: 'Escribe el email con el que entras al portal.' });
+  if (rateLimited('reset:' + req.ip, 5, 15 * 60_000) || rateLimited('reset-user:' + email, 3, 60 * 60_000)) {
+    return view({ error: 'Has pedido varios enlaces seguidos. Espera un rato y mira también en la carpeta de correo no deseado.' });
+  }
+  const R = require('../recuperar');
+  const user = get('SELECT id, name, email, status FROM users WHERE email = ?', email);
+  // Misma respuesta exista o no la cuenta (no se revela quién está registrado)
+  if (user && user.status !== 'bloqueado') {
+    try { await R.enviar(user, R.crear(user.id)); audit(user, 'recuperar_password_pedido', null); } catch (e) {
+      console.error('[recuperar] No se ha podido enviar el correo:', e.message);
+      return view({ error: 'Ahora mismo no se ha podido enviar el correo. Inténtalo más tarde o pide a la junta que te restablezca la contraseña.' });
+    }
+  }
+  res.render('auth/recuperar', { title: 'Recuperar la contraseña', email, sent: true, mailOk: true });
+});
+router.get('/recuperar/:token', (req, res) => {
+  const u = require('../recuperar').comprobar(req.params.token);
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.render('auth/recuperar-nueva', { title: 'Contraseña nueva', ok: !!u, token: u ? req.params.token : '', name: u ? u.name.split(' ')[0] : '' });
+});
+router.post('/recuperar/:token', (req, res) => {
+  const R = require('../recuperar');
+  const u = R.comprobar(req.params.token);
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  const again = (msg) => res.status(400).render('auth/recuperar-nueva', { title: 'Contraseña nueva', ok: true, token: req.params.token, name: u.name.split(' ')[0], error: msg });
+  if (!u) return res.status(400).render('auth/recuperar-nueva', { title: 'Contraseña nueva', ok: false, token: '', name: '' });
+  if (rateLimited('reset-set:' + req.ip, 10, 15 * 60_000)) return again('Demasiados intentos. Espera unos minutos.');
+  const pw = str(req.body.password, 200);
+  if (pw.length < 8) return again('La contraseña debe tener al menos 8 caracteres.');
+  if (pw !== str(req.body.password2, 200)) return again('Las dos contraseñas no coinciden.');
+  run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), u.id);
+  R.gastar(u.reset_id, u.id);
+  run('DELETE FROM sessions WHERE user_id = ?', u.id); // cierra la sesión en todos los dispositivos
+  audit(u, 'recuperar_password_hecho', null);
+  createSession(res, u.id, req);
+  res.flash('ok', 'Contraseña cambiada. Ya has entrado con la nueva.');
+  res.redirect(permsOf(get('SELECT u.*, r.perms AS role_perms FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = ?', u.id)).length && req.hostKind === 'portal' ? '/admin' : '/');
+});
+
 // ---------- Registro (portal) ----------
 router.get('/registro', (req, res) => {
   if (req.user) return res.redirect('/');

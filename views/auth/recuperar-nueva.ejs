@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<section class="card narrow">
+  <h1>Contraseña nueva</h1>
+<% if (!ok) { %>
+  <div class="alert alert-error" role="alert">Este enlace ya no sirve: ha caducado (dura 1 hora) o ya se ha usado.</div>
+  <p><a class="btn" href="/recuperar">Pedir un enlace nuevo</a></p>
+<% } else { %>
+  <p class="muted"><%= name ? 'Hola, ' + name + '. ' : '' %>Elige la contraseña con la que entrarás a partir de ahora. Al guardarla se cerrará la sesión en tus otros dispositivos.</p>
+  <form method="post" action="/recuperar/<%= token %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="password">Contraseña nueva <span class="opt">(mínimo 8 caracteres)</span></label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password2">Repítela</label>
+      <input id="password2" name="password2" type="password" autocomplete="new-password" minlength="8" required>
+    </div>
+    <button class="btn btn-block" type="submit">Guardar y entrar</button>
+  </form>
+<% } %>
+</section>
+<%- include('../partials/footer') %>

@@ -2114,3 +2114,6 @@ a.ster-cat-pic:hover { box-shadow: 0 0 0 2px #2f6db5; }
 .ster-cat-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .ster-cat-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ster-cat-txt .ster-color { margin-top: 0; }
+
+/* Entrar: enlace para recuperar la contraseña */
+.login-forgot { margin: -4px 0 14px; text-align: right; }

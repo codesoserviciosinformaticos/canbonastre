@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.28",
+    "fecha": "2026-12-23",
+    "titulo": "Recuperar la contraseña",
+    "cambios": [
+      "En la pantalla de entrar, enlace «¿Has olvidado la contraseña?»: escribes tu email y te llega un correo con un enlace para elegir una contraseña nueva (sirve una vez y caduca en 1 hora; al cambiarla se cierra la sesión en los demás dispositivos).",
+      "Si el correo del portal no está configurado (Ajustes → Correo), la página indica que pidas a la junta que te la restablezca."
+    ]
+  },
+  {
     "version": "1.0.27",
     "fecha": "2026-12-17",
     "titulo": "Lista de gatos del mapa bien maquetada",

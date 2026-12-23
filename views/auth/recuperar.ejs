@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<section class="card narrow">
+  <h1>Recuperar la contraseña</h1>
+<% if (sent) { %>
+  <div class="alert alert-ok" role="status">📬 Si <strong><%= email %></strong> tiene cuenta en el portal, te acabamos de enviar un correo con un enlace para elegir una contraseña nueva.</div>
+  <p class="small muted">El enlace sirve una sola vez y caduca en 1 hora. Si no lo ves en unos minutos, mira en la carpeta de correo no deseado o <a href="/recuperar?email=<%= encodeURIComponent(email) %>">pide otro</a>.</p>
+  <p><a class="btn btn-ghost" href="/entrar">← Volver a entrar</a></p>
+<% } else if (!mailOk) { %>
+  <p>Pide a la junta que te restablezca la contraseña<% if (site.contact_email) { %> escribiendo a <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a><% } %>. Te darán una temporal para entrar y luego podrás cambiarla en «Mi cuenta».</p>
+  <p><a class="btn btn-ghost" href="/entrar">← Volver a entrar</a></p>
+<% } else { %>
+  <p class="muted">Escribe el email con el que entras al portal y te enviaremos un enlace para elegir una contraseña nueva.</p>
+  <form method="post" action="/recuperar" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required value="<%= email %>" autofocus>
+    </div>
+    <button class="btn btn-block" type="submit">Enviarme el enlace</button>
+  </form>
+  <hr>
+  <p class="small"><a href="/entrar">← Volver a entrar</a></p>
+<% } %>
+</section>
+<%- include('../partials/footer') %>
