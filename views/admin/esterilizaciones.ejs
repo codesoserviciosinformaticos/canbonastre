@@ -8,6 +8,7 @@
   <div class="actions">
     <button type="button" class="btn btn-new" data-upload-invoice data-csrf="<%= csrf %>"><span aria-hidden="true">📄</span> Subir facturas</button>
     <a class="btn btn-ghost" href="/admin/felino/esterilizaciones/nueva"><span aria-hidden="true">＋</span> Registrar a mano</a>
+    <button type="button" class="btn btn-ghost" data-rep-open><span aria-hidden="true">📋</span> Generar informe</button>
     <a class="btn btn-ghost" href="/admin/felino/esterilizaciones.csv">CSV</a>
   </div>
 </div>
@@ -68,6 +69,35 @@
   </table></div>
 </section>
 <% } %>
+<dialog class="cs-dlg rep-dlg" data-rep-dlg data-rows="<%= JSON.stringify(repRows) %>" aria-labelledby="rep-title">
+  <div class="cs-dlg-head">
+    <h2 id="rep-title">Generar informe en PDF</h2>
+    <button type="button" class="cs-x" data-rep-close aria-label="Cerrar">×</button>
+  </div>
+  <form method="get" action="/admin/felino/esterilizaciones/informe.pdf">
+    <div class="cs-dlg-body">
+      <p class="cs-lead">Un único PDF con el resumen y la ficha de cada gato esterilizado en el periodo: foto, fecha, sexo, colonia, pelaje y clínica.</p>
+      <div class="rep-quick" role="group" aria-label="Periodos rápidos">
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="mes">Este mes</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="mes-ant">Mes pasado</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="trim">Este trimestre</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="anio">Este año</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="anio-ant">Año pasado</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-rep-p="todo">Todo</button>
+      </div>
+      <div class="rep-grid">
+        <label>Desde <input type="date" name="desde"></label>
+        <label>Hasta <input type="date" name="hasta"></label>
+        <label class="rep-col">Colonia <select name="colonia"><option value="">Todas las colonias</option><% colonies.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></label>
+      </div>
+      <p class="rep-n" data-rep-n aria-live="polite"></p>
+    </div>
+    <div class="cs-dlg-foot">
+      <button type="button" class="btn btn-ghost" data-rep-close>Cancelar</button>
+      <button type="submit" class="btn" data-rep-go>⬇ Descargar PDF</button>
+    </div>
+  </form>
+</dialog>
 <div class="ster-dropzone" data-invoice-drop hidden><div><strong>Suelta aquí las facturas</strong><span>Una o varias (PDF o foto) · se leen y vas registrándolas una tras otra</span></div></div>
 <script src="/static/js/esterilizaciones.js?v=<%= assetV %>" defer></script>
 <%- include('../partials/admin-bottom') %>

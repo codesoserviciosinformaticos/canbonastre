@@ -1,6 +1,32 @@
 /* Esterilizaciones: subir la factura (PDF o foto) arrastrándola o con el botón; se guarda fuera de la carpeta pública */
 (function () {
   'use strict';
+  // Informe en PDF por periodos
+  var rep = document.querySelector('[data-rep-dlg]');
+  if (rep) {
+    var repRows = JSON.parse(rep.dataset.rows || '[]'); var rf = rep.querySelector('form');
+    var iso = function (y, m, d) { var t = new Date(y, m, d, 12); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); };
+    var range = function (k) {
+      var n = new Date(); var y = n.getFullYear(); var m = n.getMonth(); var q = m - m % 3;
+      return { mes: [iso(y, m, 1), iso(y, m + 1, 0)], 'mes-ant': [iso(y, m - 1, 1), iso(y, m, 0)], trim: [iso(y, q, 1), iso(y, q + 3, 0)], anio: [iso(y, 0, 1), iso(y, 11, 31)], 'anio-ant': [iso(y - 1, 0, 1), iso(y - 1, 11, 31)], todo: ['', ''] }[k];
+    };
+    var repSync = function () {
+      var a = rf.desde.value; var b = rf.hasta.value; var c = +rf.colonia.value;
+      var bad = a && b && a > b;
+      var n = bad ? 0 : repRows.filter(function (r) { return (!a || r[0] >= a) && (!b || r[0] <= b) && (!c || r[1] === c); }).length;
+      rep.querySelector('[data-rep-n]').textContent = bad ? 'La fecha «Desde» es posterior a «Hasta».' : n ? (n === 1 ? 'Saldrá 1 ficha.' : 'Saldrán ' + n + ' fichas.') : 'No hay gatos esterilizados en ese periodo.';
+      rep.querySelector('[data-rep-go]').disabled = !n;
+      rep.querySelectorAll('[data-rep-p]').forEach(function (x) { var r = range(x.dataset.repP); x.classList.toggle('is-on', r[0] === a && r[1] === b); });
+    };
+    var repSet = function (k) { var r = range(k); rf.desde.value = r[0]; rf.hasta.value = r[1]; repSync(); };
+    document.querySelector('[data-rep-open]').addEventListener('click', function () { if (!rep.dataset.ready) { rep.dataset.ready = '1'; repSet('anio'); } rep.showModal(); });
+    rep.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-rep-p]');
+      if (p) repSet(p.dataset.repP); else if (e.target === rep || e.target.closest('[data-rep-close]')) rep.close();
+    });
+    rf.addEventListener('input', repSync);
+    rf.addEventListener('submit', function () { setTimeout(function () { rep.close(); }, 300); });
+  }
   // Vista previa de la factura
   var viewer = null;
   var openInvoice = function (a) {
@@ -192,6 +218,12 @@
       if (f.size > 8 * 1024 * 1024) { phMsg.textContent = 'La foto pasa de 8 MB.'; return; }
       phMsg.textContent = 'Subiendo…'; phUp.disabled = true;
       try {
+        // WebP no se puede incrustar en el informe PDF: se sube como JPG
+        if (f.type === 'image/webp') {
+          var bmp = await createImageBitmap(f); var cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0);
+          f = (await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); })) || f;
+        }
         var r = await fetch('/admin/felino/esterilizaciones/foto', { method: 'POST', body: f, credentials: 'same-origin', headers: { 'Content-Type': f.type, 'X-CSRF-Token': form.dataset.csrf, 'X-Cat-Name': encodeURIComponent((form.querySelector('[name=cat_name]') || {}).value || '') } });
         var d = await r.json().catch(function () { return {}; });
         if (!r.ok || !d.url) throw new Error(d.error || 'No se ha podido subir.');

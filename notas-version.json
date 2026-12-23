@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.0.29",
+    "fecha": "2026-12-23",
+    "titulo": "Informe de esterilizaciones en PDF",
+    "cambios": [
+      "Botón «Generar informe» en Esterilizaciones: eliges el periodo (y la colonia si quieres) y descargas un único PDF.",
+      "El PDF lleva un resumen por colonia y una ficha por gato con foto, fecha de esterilización, sexo, colonia, calle, pelaje y clínica.",
+      "Las fotos WebP se guardan como JPG al subirlas, para que salgan en el informe."
+    ]
+  },
+  {
     "version": "1.0.28",
     "fecha": "2026-12-23",
     "titulo": "Recuperar la contraseña",

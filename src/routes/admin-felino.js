@@ -267,7 +267,20 @@ router.get('/esterilizaciones', (req, res) => {
   const years = all("SELECT DISTINCT substr(date, 1, 4) AS y FROM sterilizations ORDER BY y DESC").map((r) => r.y);
   const byColony = all(`SELECT COALESCE(c.name, s.colony_name, 'Sin colonia') AS name, COUNT(*) AS n, SUM(s.cost_cents) AS cost, SUM(s.sex = 'm') AS m, SUM(s.sex = 'f') AS f
     FROM sterilizations s LEFT JOIN colonies c ON c.id = s.colony_id GROUP BY COALESCE(c.id, -1), COALESCE(c.name, s.colony_name) ORDER BY n DESC`);
-  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', backUrl: req.originalUrl, rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
+  res.render('admin/esterilizaciones', { title: 'Esterilizaciones · Can Bonastre Felino', backUrl: req.originalUrl, rows, f, ESTADOS: S.ESTADOS, years, stats: S.stats(rows), all: S.stats(S.list({})), byColony, repRows: S.list({}).map((r) => [r.date, r.colony_id || 0]), colonies: colonyOptions(), SEX: S.SEX, eur, swatchOf: S.swatchOf, itemsOf: S.itemsOf });
+});
+// Informe en PDF: portada con el resumen y una ficha con foto por cada gato esterilizado en el periodo
+router.get('/esterilizaciones/informe.pdf', (req, res) => {
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+  let desde = day(req.query.desde); let hasta = day(req.query.hasta);
+  if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
+  const col = int(req.query.colonia) ? get('SELECT id, name FROM colonies WHERE id = ?', int(req.query.colonia)) : null;
+  const rows = S.list({ desde, hasta, colonia: col && col.id }).reverse();
+  if (!rows.length) { res.flash('error', 'No hay gatos esterilizados en ese periodo.'); return res.redirect('/admin/felino/esterilizaciones'); }
+  const pdf = require('../pdf-fichas').informe(rows, { org: res.locals.site.legal_name, desde, hasta, colonia: col && col.name, hoy: S.today() });
+  audit(req.user, 'informe_esterilizaciones', `${desde || 'inicio'} a ${hasta || 'hoy'} · ${rows.length} gatos`);
+  res.set({ 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="informe-esterilizaciones${desde ? '-desde-' + desde : ''}${hasta ? '-hasta-' + hasta : ''}.pdf"` });
+  res.send(pdf);
 });
 router.get('/esterilizaciones.csv', (req, res) => {
   const rows = S.list({});

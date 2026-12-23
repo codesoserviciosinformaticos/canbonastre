@@ -443,6 +443,8 @@ function list(f = {}) {
   const w = []; const p = [];
   if (f.colonia) { w.push('s.colony_id = ?'); p.push(f.colonia); }
   if (f.anio) { w.push('substr(s.date, 1, 4) = ?'); p.push(String(f.anio)); }
+  if (f.desde) { w.push('s.date >= ?'); p.push(f.desde); }
+  if (f.hasta) { w.push('s.date <= ?'); p.push(f.hasta); }
   if (f.sexo && SEX[f.sexo]) { w.push('s.sex = ?'); p.push(f.sexo); }
   // Atajos desde las cifras de arriba (los mismos criterios que stats)
   const own = "COALESCE(s.payer, 'asociacion') = 'asociacion'";
@@ -456,7 +458,7 @@ function list(f = {}) {
   };
   if (f.estado && EST[f.estado]) w.push(EST[f.estado]);
   if (f.q) { w.push('(s.cat_name LIKE ? OR s.color LIKE ? OR s.clinic LIKE ? OR s.notes LIKE ?)'); p.push(`%${f.q}%`, `%${f.q}%`, `%${f.q}%`, `%${f.q}%`); }
-  return all(`SELECT s.*, c.name AS colony_now, c.street AS colony_street FROM sterilizations s LEFT JOIN colonies c ON c.id = s.colony_id
+  return all(`SELECT s.*, c.name AS colony_now, c.street AS colony_street, g.photo AS cat_photo, g.birth_date FROM sterilizations s LEFT JOIN colonies c ON c.id = s.colony_id LEFT JOIN cats g ON g.id = s.cat_id
     ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY s.date DESC, s.id DESC LIMIT 1000`, ...p);
 }
 

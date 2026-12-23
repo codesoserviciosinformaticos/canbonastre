@@ -2117,3 +2117,13 @@ a.ster-cat-pic:hover { box-shadow: 0 0 0 2px #2f6db5; }
 
 /* Entrar: enlace para recuperar la contraseña */
 .login-forgot { margin: -4px 0 14px; text-align: right; }
+
+/* Esterilizaciones: ventana del informe en PDF */
+.rep-dlg { width: min(560px, calc(100vw - 24px)); }
+.rep-dlg form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.rep-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.rep-quick .is-on { background: #a3141b; border-color: #a3141b; color: #fff; }
+.rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rep-grid label { display: block; font-weight: 600; margin: 0; } .rep-grid .rep-col { grid-column: 1 / -1; }
+.rep-grid input, .rep-grid select { width: 100%; margin-top: 4px; }
+.rep-n { margin: 14px 0 0; font-weight: 600; }
