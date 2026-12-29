@@ -23,7 +23,7 @@ function portalHome(req, res) {
 router.get('/', (req, res) => {
   if (!res.locals.webMode) return portalHome(req, res);
   res.locals.editLinks = [{ href: '/admin/web/portada/visual' + (require('../i18n').current() === 'ca' ? '?lang=ca' : ''), label: 'Editar la portada (editor visual)', perm: 'web' }, { href: '/admin/web/portada', label: 'Carrusel y opciones', perm: 'web' }, { href: '/admin/web', label: 'Menú y páginas', perm: 'web' }];
-  res.render('web/home', { title: null, webHome: true, pruebaBd: require('../db').getSetting('prueba_restauracion'), ...homeData(), homeBlocks: web.resolveBlocks(web.homeBlocks(require('../i18n').current())) });
+  res.render('web/home', { title: null, webHome: true, ...homeData(), homeBlocks: web.resolveBlocks(web.homeBlocks(require('../i18n').current())) });
 });
 // Datos que usan las partes fijas de la portada (también los pide el editor visual de la portada)
 function homeData() {

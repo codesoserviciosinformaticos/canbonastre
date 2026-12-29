@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.36",
+    "fecha": "2026-12-29",
+    "titulo": "Prueba de restauración: franja de archivos (temporal)",
+    "cambios": [
+      "La portada muestra una franja verde PRUEBA ARCHIVOS, independiente de la franja amarilla PRUEBA BBDD. Se quitarán al terminar la prueba."
+    ]
+  },
+  {
     "version": "1.0.35",
     "fecha": "2026-12-29",
     "titulo": "Prueba de restauración (temporal)",
