@@ -4,6 +4,12 @@
   // (carrusel, agenda, entidades…) son bloques de tipo «home» que pintan _home_part.
   var hb = locals.homeBlocks || ['carrusel', 'participa', 'intro', 'socio', 'servicios', 'destacado', 'agenda', 'decide', 'entidades', 'contacto'].map(function (p) { return { type: 'home', part: p }; });
 %>
+<% if (!locals.editing) { /* PRUEBA DE RESTAURACIÓN (temporal): la 1.ª línea está en los archivos; la 2.ª, en la base de datos (settings.prueba_restauracion) */ %>
+<div style="background:#ffe14d;color:#111;text-align:center;padding:28px 16px;overflow-wrap:anywhere">
+  <div style="font-size:clamp(3rem,14vw,9rem);font-weight:900;line-height:1">PRUEBA</div>
+  <% if (locals.pruebaBd) { %><div style="font-size:clamp(1.1rem,4vw,2rem);font-weight:700;margin-top:12px"><%= pruebaBd %></div><% } %>
+</div>
+<% } %>
 <div class="b-page b-home" data-canvas>
 <%- include('_blocks', { blocks: hb, editing: locals.editing, parent: null, page: null }) %>
 </div>

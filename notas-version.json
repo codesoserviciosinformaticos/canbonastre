@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.35",
+    "fecha": "2026-12-29",
+    "titulo": "Prueba de restauración (temporal)",
+    "cambios": [
+      "La portada muestra PRUEBA en letra grande para comprobar que la restauración de copias funciona. Se quitará al terminar."
+    ]
+  },
+  {
     "version": "1.0.34",
     "fecha": "2026-12-23",
     "titulo": "Informe de esterilizaciones: elige qué datos salen",
